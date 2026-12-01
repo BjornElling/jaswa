@@ -250,13 +250,14 @@ spent beside the monster's own; the captured summon spent none, so whether
 the answer restates that stack too is not yet established, and if it does not,
 the stack keeps its count until the next login.
 
-The same evening, crafting Engraved Conversion Stones raised *BuyShopItem
-answered with a Summoned shrine list*: the craft spends Summoned stacks, and a
-non-empty top-level `unit_storage_list` under an unseen operation stays a gap
-until a capture shows whether it is the whole tab or the stacks touched. That
-gap is still open. Its answer was lost because the error report kept only the
-first failure of the session, which was `AssembleUnit_V2`; the report now keeps
-each later distinct failure too, so the next craft's report carries it.
+Crafting Engraved Conversion Stones raised *BuyShopItem answered with a
+Summoned shrine list*. A December 1, 2026 capture shows that
+`BuyShopItem.unit_storage_list` names the monsters spent in the request and
+restates the same stacks at their new totals in the answer. One stack went
+from six to three and a later craft restated an exhausted stack at zero.
+The helper now applies those totals alongside the currency and rewards. The
+captured crafts used only Summoned monsters. Other material sources and
+answers missing a spent stack still report a gap.
 
 ### Raid response-key negotiation
 

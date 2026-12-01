@@ -505,7 +505,7 @@ impl ProfileStore {
                 set_collection(&mut profile, "unit_storage_list", next);
                 changed = true;
             }
-        } else if command == "sacrificeunit_v4" || command == STORAGE_CONVERSION {
+        } else if matches!(command.as_str(), "sacrificeunit_v4" | STORAGE_CONVERSION | "buyshopitem") {
             changed |= merge_touched_stacks(&mut profile, collection(response, "unit_storage_list"));
         }
         let normal_storage_list = response
@@ -982,6 +982,9 @@ fn unmodeled_summoned_stacks(request: &Value, response: &Value) -> Option<String
     if lower == WHOLE_SUMMONED_TAB_COMMAND || lower == "movestoragefromto" || lower == STORAGE_CONVERSION {
         return None;
     }
+    if lower == "buyshopitem" {
+        return unmodeled_shop_materials(request, response);
+    }
     let restated = collection(response, "unit_storage_list")
         .iter()
         .filter_map(|stack| identifier(stack, "unit_master_id"))
@@ -1019,6 +1022,36 @@ fn unmodeled_summoned_stacks(request: &Value, response: &Value) -> Option<String
         return Some(format!(
             "{command} answered with a Summoned shrine list, which JASWA does not model yet."
         ));
+    }
+    None
+}
+
+/* Shop crafts list the Summoned monsters spent in the request and restate
+the same stacks at their new totals in the answer, including zero. */
+fn unmodeled_shop_materials(request: &Value, response: &Value) -> Option<String> {
+    let stack_key = "unit_storage_list";
+    let no_materials = |entry: &Value, key: &str| {
+        entry.get(key).is_none_or(|value| value.as_array().is_some_and(Vec::is_empty))
+    };
+    if !no_materials(request, "source_list") || !no_materials(response, "source_list") {
+        return Some("BuyShopItem used materials outside the Summoned shrine that JASWA cannot read yet.".into());
+    }
+    let spent = collection(request, stack_key);
+    let remaining = collection(response, stack_key);
+    if !no_materials(request, "source_storage_list")
+        || !valid_identifier_collection(request.get(stack_key), "unit_master_id")
+        || !valid_identifier_collection(response.get(stack_key), "unit_master_id")
+        || spent.len() != remaining.len()
+        || spent.iter().any(|stack| {
+            let id = identifier(stack, "unit_master_id");
+            !stack.get("quantity").and_then(Value::as_u64).is_some_and(|quantity| quantity > 0)
+                || !remaining.iter().any(|restated| {
+                    identifier(restated, "unit_master_id") == id
+                        && restated.get("quantity").and_then(Value::as_u64).is_some()
+                })
+        })
+    {
+        return Some("BuyShopItem did not restate the remaining quantities of the Summoned stacks it spent.".into());
     }
     None
 }
@@ -3147,6 +3180,57 @@ mod tests {
                 assert!(store.take_declined().missed.is_empty());
                 assert_eq!(store.read().unwrap().data, after);
             }
+        }
+    }
+
+    #[test]
+    fn shop_crafts_apply_spent_shrine_stacks_and_rewards_together() {
+        let stack = |master, quantity| json!({"unit_master_id": master, "class": 4, "quantity": quantity});
+        let currency = |quantity| json!({"rid": 30, "item_master_id": 1, "item_master_type": 75, "item_quantity": quantity});
+        let request = json!({"command": "BuyShopItem", "item_id": 1300018, "source_list": [],
+            "unit_storage_list": [stack(20002, 3), stack(18003, 5)]});
+        let stone = json!({"rid": 31, "wizard_id": 7, "master_id": 101020004218_u64, "type": 1, "quantity": 1});
+        let response = json!({"ret_code": 0, "source_list": [],
+            "unit_storage_list": [stack(18003, 0), stack(20002, 3)],
+            "item_list": [currency(10881)], "reward": {"crate": {"artifact_crafts": [stone]}}});
+
+        for populated in [false, true] {
+            let mut store = ProfileStore::default();
+            let stacks = if populated { vec![stack(20002, 6), stack(18003, 5), stack(26001, 4)] } else { vec![] };
+            assert!(store.accept_snapshot(json!({"wizard_id": 7, "unit_list": [], "runes": [],
+                "unit_storage_list": stacks, "inventory_info": [currency(11001)]})));
+            let before = store.read().unwrap().data;
+            let mut failed = response.clone();
+            failed["ret_code"] = json!(1);
+            assert!(!store.apply_update(&failed, &request));
+            assert!(store.take_declined().missed.is_empty());
+
+            for incomplete in [
+                json!([stack(20002, 3)]),
+                json!([stack(18003, 0), stack(20002, -1)]),
+                json!([stack(18003, 0), stack(26001, 3)]),
+                json!([stack(20002, 3), stack(20002, 4)]),
+            ] {
+                let mut answer = response.clone();
+                answer["unit_storage_list"] = incomplete;
+                assert!(!store.apply_update(&answer, &request));
+                assert!(!store.take_declined().missed.is_empty());
+                assert_eq!(store.read().unwrap().data, before);
+            }
+
+            assert!(store.apply_update(&response, &request));
+            assert!(store.take_declined().missed.is_empty());
+            let after = store.read().unwrap().data;
+            let mut expected = vec![stack(20002, 3)];
+            if populated {
+                expected.push(stack(26001, 4));
+            }
+            assert_eq!(after["unit_storage_list"], json!(expected));
+            assert_eq!(after["inventory_info"], json!([currency(10881)]));
+            assert_eq!(after["artifact_crafts"], json!([stone]));
+            assert!(!store.apply_update(&response, &request));
+            assert!(store.take_declined().missed.is_empty());
+            assert_eq!(store.read().unwrap().data, after);
         }
     }
 
