@@ -8,6 +8,7 @@ for (const [item, index] of [['Gem', 0], ['Grindstone', 1]] as const)
   const account = JSON.parse(readFileSync(new URL('./fixtures/craft-account.json', import.meta.url), 'utf8'));
   const original = account.rune_craft_item_list[index];
   const selected = { ...original, wizard_id: 7, amount: (populated ? original.amount : 0) + 1 };
+  const pickedRune = { ...account.runes[0], rune_id: 999, wizard_id: 7 };
   account.wizard_id = 7;
   for (const unit of account.unit_list) unit.wizard_id = 7;
   if (!populated) account.rune_craft_item_list = [];
@@ -20,6 +21,10 @@ for (const [item, index] of [['Gem', 0], ['Grindstone', 1]] as const)
     // Another readable reward must still follow the selection normally.
     { request: { command: 'BattleDungeonResult_V2' }, response: { ret_code: 0,
       changed_item_list: [{ type: 27, info: { ...selected, amount: selected.amount + 1 } }],
+    } },
+    { request: { command: 'pickGuildMazeBattleClearReward' }, response: { ret_code: 0,
+      pick_changestone_list: [],
+      pick_rune_list: [{ item_master_type: 8, item_rid: pickedRune.rune_id, after: pickedRune }],
     } },
   ];
   const profiles = events.map((_, index) => {
@@ -73,4 +78,14 @@ for (const [item, index] of [['Gem', 0], ['Grindstone', 1]] as const)
   await expect(badge).toContainText(`${oldTotal + 2} gems & grinds`);
   await expect(page.getByRole('status', { name: 'Live import stopped' })).toHaveCount(0);
   expect(await controls()).toEqual(after);
+  const runeCount = new Set<number>([...account.runes, ...account.unit_list.flatMap((unit: { runes: unknown[] }) => unit.runes)]
+    .map((rune) => rune.rune_id)).size;
+  await expect(badge).toContainText(`${runeCount} runes`);
+  await page.screenshot({ path: testInfo.outputPath('maze-before-rune.png'), fullPage: true });
+  current = 3;
+  await expect(badge).toContainText(`${runeCount + 1} runes`);
+  await expect(badge).toContainText(`${oldTotal + 2} gems & grinds`);
+  await expect(page.getByRole('status', { name: 'Some game changes were missed' })).toHaveCount(0);
+  expect(await controls()).toEqual(after);
+  await page.screenshot({ path: testInfo.outputPath('maze-after-rune.png'), fullPage: true });
 });

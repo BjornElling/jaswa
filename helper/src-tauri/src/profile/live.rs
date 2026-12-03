@@ -18,7 +18,7 @@
 use super::{
     ENTITIES, Entity, candidate, gear_moving_command, identifier, item_from_account,
     known_account_entity, merge_record, new_account_entity, request_entity_identifiers,
-    response_removals, successful_response, valid_identifier,
+    response_removals, successful_response, valid_expiring_inventory, valid_identifier,
 };
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -124,10 +124,16 @@ pub fn requires_account_response(request: &Value) -> bool {
 
 pub(super) struct Reading {
     pub records: Vec<(Entity, Value)>,
+    pub expiring_inventory: Option<ExpiringInventory>,
     /// Changes this exchange made that JASWA did not apply, one sentence each.
     pub missed: Vec<String>,
     /// Set when the answer contradicts itself, so no part of it can be trusted.
     pub contradiction: Option<String>,
+}
+
+pub(super) enum ExpiringInventory {
+    Claimed(Vec<Value>),
+    AfterSummon(Vec<Value>),
 }
 
 struct Scope<'a> {
@@ -139,8 +145,35 @@ struct Scope<'a> {
 }
 
 impl Scope<'_> {
-    fn picked_crafts(&self, path: &str) -> bool {
-        self.command == "pickguildmazebattleclearreward" && path == "pick_changestone_list"
+    fn picked_reward(&self, path: &str) -> Option<Entity> {
+        if self.command != "pickguildmazebattleclearreward" {
+            return None;
+        }
+        match path {
+            "pick_rune_list" => Some(ENTITIES[1]),
+            "pick_changestone_list" => Some(ENTITIES[4]),
+            _ => None,
+        }
+    }
+
+    fn reads_expiring_inventory(&self) -> bool {
+        matches!(self.command.as_str(), "receivemail" | "summonunit")
+    }
+
+    fn expiring_inventory(&self, response: &Value, missed: &mut Vec<String>) -> Option<ExpiringInventory> {
+        if !self.reads_expiring_inventory() {
+            return None;
+        }
+        let list = response.get("inventory_item_expire_list")?;
+        if !valid_expiring_inventory(Some(list), self.wizard.as_deref()) {
+            missed.push("the inventory_item_expire_list is malformed or contains another account's items".into());
+            return None;
+        }
+        let items = list.as_array().expect("validated expiring inventory").clone();
+        Some(match self.command.as_str() {
+            "receivemail" => ExpiringInventory::Claimed(items),
+            _ => ExpiringInventory::AfterSummon(items),
+        })
     }
 
     /* Answers that state the one inventory stack they spent from or added to,
@@ -165,7 +198,7 @@ impl Scope<'_> {
     that change or restate it have any; the few command-specific envelopes are
     named here, beside the rule they extend, rather than discovered by shape. */
     fn root_edge(&self, key: &str, entry: &Value) -> bool {
-        if self.picked_crafts(key) {
+        if self.picked_reward(key).is_some() {
             return true;
         }
         match self.command.as_str() {
@@ -244,6 +277,7 @@ pub(super) fn read(profile: &Value, request: &Value, response: &Value) -> Readin
         }
     }
     let mut reading = found.settle();
+    reading.expiring_inventory = scope.expiring_inventory(response, &mut reading.missed);
     /* Even a query is looked through: one that shows a rune the account does
     not have is evidence of a change JASWA missed. A history notification is
     the exception, because repeating old awards is all it does. */
@@ -300,31 +334,45 @@ impl Found {
         }
         records.retain(|(entity, item)| !positions.contains_key(&(entity.collection, identifier(item, entity.identifier))));
         records.extend(committed);
-        Reading { records, missed, contradiction }
+        Reading { records, expiring_inventory: None, missed, contradiction }
     }
 }
 
 fn walk(value: &Value, path: &str, parent: &str, scope: &Scope<'_>, found: &mut Found) {
-    /* Picking a Tartarus reward commits this stack's `after` total. A bare
+    /* Picking a Tartarus reward commits the `after` record. A bare
     `after` elsewhere may still be a proposal, so only this successful pick
     opens it; its `before` copy can never restore the previous quantity. */
-    if scope.picked_crafts(path) {
+    if let Some(entity) = scope.picked_reward(path) {
         if let Some(entries) = value.as_array() {
             for entry in entries {
                 walk(entry, path, parent, scope, found);
             }
         } else if let Some(after) = value.get("after") {
             let items = after.as_array().map(Vec::as_slice).unwrap_or_else(|| std::slice::from_ref(after));
+            let reward_path = format!("{path}.after");
+            if items.is_empty() {
+                found.missed.push(format!("the selected {} at {reward_path} is missing", noun(entity)));
+            }
             for item in items {
                 if scope.foreign(item) { continue; }
-                if !valid_identifier(item, "craft_item_id") || item.get("amount").and_then(Value::as_u64).is_none() {
-                    found.missed.push("the selected Gem or Grindstone at pick_changestone_list.after is incomplete".into());
+                let complete = match entity.collection {
+                    "runes" => item.get("set_id").and_then(Value::as_u64).is_some()
+                        && item.get("slot_no").and_then(Value::as_u64).is_some()
+                        && item.get("class").and_then(Value::as_u64).is_some()
+                        && item.get("extra").and_then(Value::as_u64).is_some()
+                        && item.get("upgrade_curr").and_then(Value::as_u64).is_some()
+                        && item.get("pri_eff").and_then(Value::as_array).is_some()
+                        && item.get("sec_eff").and_then(Value::as_array).is_some(),
+                    _ => item.get("amount").and_then(Value::as_u64).is_some(),
+                };
+                if !valid_identifier(item, entity.identifier) || !complete {
+                    found.missed.push(format!("the selected {} at {reward_path} is incomplete", noun(entity)));
                 } else {
-                    found.take(scope, ENTITIES[4], item.clone(), "pick_changestone_list.after", true);
+                    found.take(scope, entity, item.clone(), &reward_path, true);
                 }
             }
         } else {
-            found.missed.push("the selected Gem or Grindstone at pick_changestone_list.after is missing".into());
+            found.missed.push(format!("the selected {} at {path}.after is missing", noun(entity)));
         }
         return;
     }
@@ -442,7 +490,8 @@ fn unread(response: &Value, request: &Value, scope: &Scope<'_>, read_ids: &HashS
                     && value.get("changed_item_list").is_some_and(Value::is_array);
                 for (key, entry) in map {
                     if understood_elsewhere(key)
-                        || (scope.picked_crafts(path) && key == "before")
+                        || (scope.picked_reward(path).is_some() && key == "before")
+                        || (path.is_empty() && key == "inventory_item_expire_list" && scope.reads_expiring_inventory())
                         || (path.is_empty() && scope.reappraisal_candidate(key))
                         || (has_subjugation_rewards && key == "clear_reward_crate_info")
                     {

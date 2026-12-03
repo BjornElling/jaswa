@@ -249,6 +249,7 @@ impl ProfileStore {
             "rune_craft_item_list",
             "artifact_crafts",
             "inventory_info",
+            "inventory_item_expire_list",
         ] {
             let records = collection(profile, key);
             if snapshot.contains_key(key) || !records.is_empty() {
@@ -304,10 +305,10 @@ impl ProfileStore {
         if !is_array(object.get("unit_list")) || !is_array(object.get("runes")) {
             return false;
         }
-        if !valid_snapshot_collections(object) {
+        let wizard = identifier(&snapshot, "wizard_id");
+        if !valid_snapshot_collections(object, wizard.as_deref()) {
             return false;
         }
-        let wizard = identifier(&snapshot, "wizard_id");
         let mut normalized = object.clone();
         if wizard.is_some()
             && collection(&snapshot, "unit_list")
@@ -430,6 +431,23 @@ impl ProfileStore {
         }
         let mut profile = self.profile.clone().expect("checked above");
         let mut changed = false;
+        const EXPIRING: &str = "inventory_item_expire_list";
+        match reading.expiring_inventory {
+            Some(live::ExpiringInventory::Claimed(items)) => {
+                for item in &items {
+                    changed |= merge_into(&mut profile, EXPIRING, item, "rid");
+                }
+            }
+            // The summon states the remaining stock, including an empty list
+            // when the last items were used. An absent list says nothing.
+            Some(live::ExpiringInventory::AfterSummon(items)) => {
+                if profile.get(EXPIRING).and_then(Value::as_array) != Some(&items) {
+                    set_collection(&mut profile, EXPIRING, items);
+                    changed = true;
+                }
+            }
+            None => {}
+        }
         let mutation = account_request(request) == AccountRequest::Mutation;
         let moves_gear = mutation && gear_moving_command(&command);
         let mut response_items = reading.records;
@@ -1360,6 +1378,17 @@ fn valid_identifier_collection(value: Option<&Value>, key: &str) -> bool {
     true
 }
 
+fn valid_expiring_inventory(value: Option<&Value>, wizard: Option<&str>) -> bool {
+    valid_identifier_collection(value, "rid")
+        && value.and_then(Value::as_array).into_iter().flatten().all(|item| {
+            valid_identifier(item, "item_master_id")
+                && valid_identifier(item, "item_master_type")
+                && item.get("item_quantity").and_then(Value::as_u64).is_some()
+                && item.get("ts_expire").and_then(Value::as_u64).is_some_and(|at| at > 0)
+                && wizard.is_none_or(|owner| identifier(item, "wizard_id").is_none_or(|id| id == owner))
+        })
+}
+
 fn valid_craft_collection(value: Option<&Value>) -> bool {
     let Some(value) = value else {
         return true;
@@ -1389,7 +1418,7 @@ fn valid_craft_collection(value: Option<&Value>) -> bool {
 /* A full snapshot is the baseline for every visible account total. Rejecting
 malformed or duplicate entities here keeps the helper from quietly
 producing a smaller profile by normalizing them away. */
-fn valid_snapshot_collections(object: &Map<String, Value>) -> bool {
+fn valid_snapshot_collections(object: &Map<String, Value>, wizard: Option<&str>) -> bool {
     if !valid_identifier_collection(object.get("unit_list"), "unit_id")
         || !valid_identifier_collection(object.get("unit_storage_normal_list"), "unit_id")
         || !valid_identifier_collection(object.get("runes"), "rune_id")
@@ -1398,6 +1427,7 @@ fn valid_snapshot_collections(object: &Map<String, Value>) -> bool {
         || !valid_craft_collection(object.get("rune_craft_item_list"))
         || !valid_identifier_collection(object.get("artifact_crafts"), "rid")
         || !valid_identifier_collection(object.get("inventory_info"), "rid")
+        || !valid_expiring_inventory(object.get("inventory_item_expire_list"), wizard)
     {
         return false;
     }
@@ -3136,6 +3166,45 @@ mod tests {
             assert!(!store.apply_update(&json!({"ret_code": 0, "archive": {
                 "pick_changestone_list": {"after": stone}}}), &request));
             assert_eq!(store.read().unwrap().data, before, "a known name inside an unknown wrapper does not restart the read path");
+        }
+    }
+
+    #[test]
+    fn expiring_mail_items_keep_their_own_stock_until_the_summon_reports_what_is_left() {
+        let stack = |rid, quantity| json!({"rid": rid, "wizard_id": 7, "item_master_type": 116,
+            "item_master_id": 3, "item_quantity": quantity, "ts_expire": 1798790399});
+        for populated in [false, true] {
+            let mut store = ProfileStore::default();
+            let inventory = json!([{"rid": 30, "item_master_type": 9, "item_master_id": 4, "item_quantity": 1}]);
+            let previous = if populated { json!([stack(30, 2), stack(31, 1)]) } else { json!([]) };
+            assert!(store.accept_snapshot(json!({"wizard_id": 7, "unit_list": [], "runes": [],
+                "inventory_info": inventory, "inventory_item_expire_list": previous})));
+            let mail = json!({"command": "ReceiveMail", "mail_id_list": [{"mail_id": 71}]});
+            let claim = json!({"ret_code": 0, "inventory_item_expire_list": [stack(30, 10)]});
+            assert!(!store.apply_update(&claim, &json!({"command": "GetMailList"})));
+            assert!(!store.take_declined().missed.is_empty());
+            assert!(!store.apply_update(&json!({"ret_code": 1, "inventory_item_expire_list": [stack(30, 10)]}), &mail));
+            assert!(store.apply_update(&claim, &mail));
+            assert!(store.take_declined().missed.is_empty());
+            let claimed = store.read().unwrap().data;
+            assert_eq!(claimed["inventory_info"], inventory);
+            assert_eq!(claimed["inventory_item_expire_list"], if populated {
+                json!([stack(30, 10), stack(31, 1)])
+            } else {
+                json!([stack(30, 10)])
+            });
+            assert_eq!(store.swex_snapshot().unwrap()["inventory_item_expire_list"], claimed["inventory_item_expire_list"]);
+            assert!(!store.apply_update(&claim, &mail));
+            assert!(store.take_declined().missed.is_empty());
+            let summon = json!({"command": "SummonUnit"});
+            assert!(!store.apply_update(&json!({"ret_code": 0}), &summon));
+            assert!(!store.apply_update(&json!({"ret_code": 0, "inventory_item_expire_list": [{"rid": 30}]}), &summon));
+            assert!(!store.take_declined().missed.is_empty());
+            assert_eq!(store.read().unwrap().data, claimed);
+            let remaining = if populated { json!([stack(31, 1)]) } else { json!([]) };
+            assert!(store.apply_update(&json!({"ret_code": 0, "inventory_item_expire_list": remaining}), &summon));
+            assert!(store.take_declined().missed.is_empty());
+            assert_eq!(store.swex_snapshot().unwrap()["inventory_item_expire_list"], remaining);
         }
     }
 

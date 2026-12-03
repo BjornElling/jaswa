@@ -56,11 +56,13 @@ this (`guild_boss_crate_history_cannot_restore_sold_runes`,
    `guildsiege_my_unit_list` in `BattleGuildSiegeStart_v2`, the root
    `upgrade_rune_list` of `UpgradeRuneList`, `result_from` of a Shrine move,
    `item_info` of `BuyBlackMarketItem`, `sellSummonPieces` and `RevalueRune`,
-   `pick_changestone_list.after` of a successful `pickGuildMazeBattleClearReward`,
+   `pick_changestone_list.after` and `pick_rune_list.after` of a successful
+   `pickGuildMazeBattleClearReward`,
    and a bundled gear operation (for example `UpdateArtifactOccupation` inside
    `UpdateUnitEquip`) with its own successful `ret_code`. Only the mail entries
    a successful `ReceiveMail` names are opened; the rest of the inbox stays a
-   preview.
+   preview. The root `inventory_item_expire_list` has its own reader: mail
+   supplies the claimed stacks and a summon can supply their remaining stock.
    Numeric `_v…` suffixes identify the same operation in both request
    classification and response paths; they never grant a new path by themselves.
 4. A record marked `confirmed_…` or `…_confirmed`, including its list form, is
@@ -214,6 +216,15 @@ copy is historical and is never imported. A missing identifier or total is a
 visible gap, including for a stack the account already knows. Other commands'
 `after` fields retain their candidate meaning, and an archive cannot reopen
 this path just by containing its name.
+
+The December 3, 2026 capture showed a selected Tartarus rune in
+`pick_rune_list.after`, with an empty `pick_changestone_list`. The same
+committed-record rule reads the rune and leaves the other offers alone.
+`ReceiveMail` also returned ten time-limited summoning items in the separate
+`inventory_item_expire_list`, including their expiry. The helper keeps these
+stacks by `rid` in that collection, apart from permanent inventory. The
+subsequent summon spent all ten and returned an explicit empty list. A summon
+that omits the list leaves the recorded stock alone.
 
 Daily quest claims use the same current-record boundary (November 16, 2026).
 The diagnostic log recorded three inventory records at `item_list` and one

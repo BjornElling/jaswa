@@ -1,9 +1,9 @@
 {
-  "version": "1.0.67",
-  "fingerprint": "7f99943a04eb36f8fc55c9a72dc8ea5b88a919ba99e4d31a7b12fb14593c9100",
+  "version": "1.0.68",
+  "fingerprint": "e2748095828795746957fde17bf5ca56e186ad76c462c9ed3e2d8e4d991f7910",
   "installer": {
-    "bytes": 2001248,
-    "sha256": "a0cc2fac4e448eedd036b5f503773f737fce1a55fb7cb61a60981dee9c51622e"
+    "bytes": 2002536,
+    "sha256": "b95f19783b110fc11aaa85cfced7d7b4d6b906545828b1c6ea94eeb1e8456c7f"
   },
-  "packagedAt": "2026-12-01T21:29:35.534Z"
+  "packagedAt": "2026-12-03T22:07:52.093Z"
 }
