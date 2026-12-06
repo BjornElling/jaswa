@@ -32,8 +32,8 @@ least 3 seconds between pages. It:
 
 - makes no request while the local snapshot is younger than 7 days
   (`retrievedAt` in the snapshot);
-- stores only the fields JASWA needs: `com2us_id`, `name`, `image_filename`
-  and `archetype`;
+- stores only the fields JASWA needs: `com2us_id`, `name`, `image_filename`,
+  `archetype`, `skill_group_id` and `skill_ups_to_max`;
 - writes atomically, so the existing data survives a network or response
   error;
 - stops on HTTP 429/503 and honours a reported `Retry-After` by leaving the
@@ -87,9 +87,9 @@ If the build fails, or a newly imported id is still missing, keep the previous
 working snapshot and investigate the deviation before another round of
 requests.
 
-`app/data/swarfarm-monster-details.json` (each master id's family id and
-skill-ups to max, read by `monster-catalog.ts`) is a second Swarfarm snapshot;
-no refresh command writes it.
+Names, skill-up groups and skill-up totals come from the same API response.
+Usage follows `skill_group_id`, which Swarfarm uses to identify monsters that
+can feed each other for skill-ups, including collaboration counterparts.
 
 ## Collaboration monsters
 
@@ -102,3 +102,4 @@ refresh never overwrites it.
 
 - [Swarfarm README — API](https://github.com/swarfarm/swarfarm/blob/master/README.md)
 - [Swarfarm Bestiary API](https://swarfarm.com/api/v2/monsters/?page_size=1)
+- [Swarfarm monster model — skill-up groups](https://github.com/swarfarm/swarfarm/blob/master/bestiary/models/monsters.py)

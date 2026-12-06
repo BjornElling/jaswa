@@ -1,5 +1,4 @@
 import swarfarmMonsterData from '../../data/swarfarm-monsters.json';
-import swarfarmMonsterDetails from '../../data/swarfarm-monster-details.json';
 import { localMonsterImageFilenames } from '../../data/local-monster-images';
 import { isCollaborationSpecies, monsterSpeciesId, monsterSpeciesMemberIds } from './monster-species';
 import { elementName } from '../runes/rune-sets';
@@ -9,14 +8,14 @@ export type MonsterArchetype = typeof monsterArchetypes[number];
 
 type MonsterPresentation = { name: string; searchAliases: string[]; shortName: string; imageFilename?: string; archetype?: MonsterArchetype };
 
-type SwarfarmMonster = { com2us_id: number; name: string; image_filename?: string; archetype?: unknown };
-type SwarfarmMonsterDetail = [com2usId: number, familyId: number, skillUpsToMax: number | null];
-
-const swarfarmDetailsByCom2usId = new Map(
-  (swarfarmMonsterDetails.monsters as SwarfarmMonsterDetail[]).map(([com2usId, familyId, skillUpsToMax]) => [
-    String(com2usId), { familyId, skillUpsToMax },
-  ]),
-);
+type SwarfarmMonster = {
+  com2us_id: number;
+  name: string;
+  image_filename: string;
+  archetype: MonsterArchetype;
+  skill_group_id: number | null;
+  skill_ups_to_max: number | null;
+};
 
 const swarfarmByCom2usId = Object.fromEntries((swarfarmMonsterData.monsters as SwarfarmMonster[])
   .map((monster) => [String(monster.com2us_id), monster]));
@@ -91,21 +90,20 @@ export function highestAwakeningMasterId(masterId: unknown): string {
   return highestAwakeningByMasterId.get(key) ?? key;
 }
 
-/**
- * The raw family id from the source catalogue.
- *
- * This is not the public skill-up family key: a collaboration re-release can
- * have a different raw family id. Callers comparing monsters must use
- * `monsterSkillFamilyId` from `monster-identity.ts` instead.
- */
-export function monsterCatalogueFamilyId(masterId: unknown): number | undefined {
-  return swarfarmDetailsByCom2usId.get(String(masterId ?? ''))?.familyId;
+/** Swarfarm's skill-up group can span two catalogue families after a re-release. */
+export function monsterCatalogueSkillGroupId(masterId: unknown): number | undefined {
+  const key = String(masterId ?? '');
+  const monster = swarfarmByCom2usId[key];
+  if (!monster) return undefined;
+  // A 2A can feed its regular family. Usage applies the tighter rule when
+  // the recipient is itself 2A.
+  const firstAwakening = awakeningTier(key) === 3 ? `${key.slice(0, -2)}1${key.at(-1)}` : key;
+  return swarfarmByCom2usId[firstAwakening]?.skill_group_id ?? monster.skill_group_id ?? undefined;
 }
 
 /** How many skill-ups the game says this master id needs to reach max. */
 export function monsterSkillUpsToMax(masterId: unknown): number | undefined {
-  const value = swarfarmDetailsByCom2usId.get(String(masterId ?? ''))?.skillUpsToMax;
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+  return swarfarmByCom2usId[String(masterId ?? '')]?.skill_ups_to_max ?? undefined;
 }
 
 // These entries are intentionally separate from the imported source mapping.

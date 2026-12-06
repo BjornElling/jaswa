@@ -27,7 +27,9 @@ try {
 
   const ryu = createMonsterSelectionIndex([{ masterId: 24012, level: 40, maxSkilled: true, copies: 1 }]);
   assert.equal(ryu.matches(24502, both), false,
-    'a generic Striker must not satisfy conditions from a separate RYU collaboration monster');
+    'RYU does not satisfy the generic Striker ownership condition');
+  assert.equal(ryu.matches(24502, familyMaxSkilled), true,
+    'the family condition includes a levelled collaboration twin');
 
   assert.equal(monsterIdentityId(10101), monsterIdentityId(10131),
     'an unawakened monster and its second awakening must share one identity');
@@ -98,9 +100,8 @@ try {
   assert.equal(fodder.matches(10105, { alreadyHaveLevel40: false, familyFullySkilled: false, fodderMon: true, notNeeded: false, candidateLevel: 1 }), false,
     'a unique specific monster without a Lv. 40 copy is not fodder');
 
-  /* A family-wide Lv. 40 target does not make every element a spare copy.
-     Praline and Madeleine Cookie are separate catalogue families, so an
-     unskilled Lv. 40 Praline is not a target for either Cookie. */
+  /* Skill-up eligibility crosses elements, but safeguarding a lone copy
+     still takes a levelled copy of its own element. */
   const madeleineFamily = createMonsterSelectionIndex([
     { masterId: 27113, level: 40, maxSkilled: false, copies: 1 },
     { masterId: 26611, level: 1, maxSkilled: false, copies: 1 },
@@ -108,13 +109,13 @@ try {
   ]);
   const fodderOnly = { alreadyHaveLevel40: false, familyFullySkilled: false, fodderMon: true, notNeeded: false, candidateLevel: 1 };
   assert.equal(madeleineFamily.matches(26611, fodderOnly), false,
-    'a unique Water Madeleine Cookie is not fodder for an unrelated Wind family target');
+    'a unique Water Madeleine Cookie is protected by the same-element safeguard');
   assert.equal(madeleineFamily.matches(26612, fodderOnly), false,
-    'a unique Fire Madeleine Cookie is not fodder for an unrelated Wind family target');
+    'a unique Fire Madeleine Cookie is protected by the same-element safeguard');
   assert.notEqual(monsterIdentityId(26611), monsterIdentityId(26612),
     'same-name monsters of different elements must have different identities');
-  assert.notEqual(monsterSkillFamilyId(26611), monsterSkillFamilyId(27113),
-    'a collaboration monster and a generic monster keep separate skill-up families');
+  assert.equal(monsterSkillFamilyId(26611), monsterSkillFamilyId(27113),
+    'Madeleine Cookie and Choco Knight share a skill-up family');
   assert.notEqual(monsterIdentity(26612).identityId, monsterIdentity(26611).identityId,
     'the canonical identity record must preserve the element distinction');
   const separateMadeleineFamily = createMonsterSelectionIndex([
@@ -123,20 +124,27 @@ try {
     { masterId: 26611, level: 1, maxSkilled: false, copies: 1 },
     { masterId: 26612, level: 1, maxSkilled: false, copies: 1 },
   ]);
-  assert.equal(separateMadeleineFamily.matches(26612, fodderOnly), false,
-    'a generic Praline family target does not make Fire Madeleine Cookie fodder');
+  assert.equal(separateMadeleineFamily.matches(26612, fodderOnly), true,
+    'a max-skilled Fire Choco Knight safeguards Fire Madeleine Cookie, which can feed Praline');
   assert.equal(separateMadeleineFamily.matches(26611, fodderOnly), false,
     'a generic Praline family target does not make Water Madeleine Cookie fodder');
 
-  /* Every collaboration pairing is a statistics relationship only. It must
-     never make the two catalogue lineages merge for storage, fodder or row
-     quantities. This protects all pairings, not just the Cookie families. */
+  /* The statistics pairing leaves every owned lineage distinct. */
   for (const [speciesId, entry] of Object.entries(collaborationSpecies)) {
     for (const memberId of entry.members) {
       assert.notEqual(monsterIdentityId(speciesId), monsterIdentityId(memberId),
         `collaboration member ${memberId} must keep a separate monster identity from ${speciesId}`);
-      assert.notEqual(monsterSkillFamilyId(speciesId), monsterSkillFamilyId(memberId),
-        `collaboration member ${memberId} must keep a separate skill-up family from ${speciesId}`);
+      if (entry.collab !== "Frieren: Beyond Journey's End") continue;
+      for (const [target, candidate] of [[memberId, speciesId], [speciesId, memberId]]) {
+        const twins = createMonsterSelectionIndex([
+          { masterId: target, level: 40, maxSkilled: false, copies: 1 },
+          { masterId: candidate, level: 1, maxSkilled: false, copies: 1 },
+        ]);
+        assert.equal(twins.matches(candidate, fodderOnly), true,
+          `${candidate} can feed its levelled alternate release ${target}`);
+        assert.equal(twins.matches(candidate, haveLevel40), false,
+          `${target} leaves the separate ownership of ${candidate} intact`);
+      }
     }
   }
 
@@ -194,7 +202,7 @@ try {
       `${masterId} must not be both fodder and not needed`);
   }
 
-  console.log('Monster selection canonicalizes awakenings while keeping collaboration lineages and families separate.');
+  console.log('Monster selection preserves owned lineages and recognizes shared skill-up groups.');
 } finally {
   await server.close();
 }

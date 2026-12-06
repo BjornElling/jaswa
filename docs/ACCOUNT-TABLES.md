@@ -117,6 +117,19 @@ Usage shows a copy only when its level is 40 and its own skills do not confirm
 it is max skilled. Other copies of the same monster have no bearing on the match.
 `tests/storage-needs-skillups.spec.ts` drives the filter.
 
+### 4.3 *Fodder mon* finds spare skill-up material
+
+The candidate must be below Lv. 40, have skill-ups left and be able to feed a
+Lv. 40 copy that needs skill-ups. Skill-up groups follow Swarfarm and include
+both collaboration and original releases where the game shares the group. A
+second-awakened target takes only second-awakened material from its group.
+
+The filter protects a lone candidate unless the account has already levelled
+that lineage or its same-element alternate release to Lv. 40. Two unlevelled
+copies qualify as duplicates when they share an owned lineage, with second
+awakenings counted separately for second-awakened candidates. The quantity
+column still counts each release under its own name.
+
 ## 5. The artifact recommendation figures add up
 
 Every count the recommendation view prints reconciles with the others on the

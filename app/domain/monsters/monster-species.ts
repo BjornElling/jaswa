@@ -2,8 +2,8 @@ import collaborationSpeciesData from '../../data/collaboration-species.json';
 
 // A collaboration event can launch a monster under a licensed name and later
 // expose a documented generic statistic row. That relationship belongs to
-// statistics and scoring only; Storage's monster identity deliberately keeps
-// catalogue lineages separate for ownership, fodder and row merging.
+// statistics and scoring; Storage reads ownership and skill-up groups from
+// the catalogue.
 //
 // Both master ids stay in circulation, and a copy keeps the name it was summoned
 // under. `unit_master_id` therefore remains the identity of that owned line,

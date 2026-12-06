@@ -38,19 +38,18 @@ comparable monster — they are one population served under two names.
 That is why the merge **takes one row rather than summing**. Summing would
 double every count and claim twice the evidence that exists.
 
-## Why the duties split the way they do
+## Owned identity and skill-up groups
 
 The split follows from what each identifier means. `unit_master_id` is what the
 game calls *this copy*; the statistics species is only the population key behind
-captured data. Storage, fodder and row merging use the canonical monster
-identity and skill-up family instead. Those follow the catalogue's own awakening
-lineage and raw family id, so a collaboration line and a generic line never
-become one owned monster merely because the statistics table relates them.
+captured data. Storage groups owned monsters by awakening lineage. Exact form
+counts and the *Already have lvl 40 of this mon* filter keep a collaboration
+unit and its generic release separate.
 
-Choco Knight and Madeleine Cookie are an explicit non-pair. They are separate
-monster families, and no Choco Knight copy may make a Madeleine Cookie copy a
-duplicate for fodder or quantity purposes. The same ownership rule applies to
-every other collaboration pairing in the table.
+Skill-up eligibility follows Swarfarm's `skill_group_id`. A group spans the
+elements and can span both releases, as with Choco Knight and Madeleine Cookie.
+Usage's *Fodder mon* accepts a levelled twin of the candidate's element as
+evidence that the player has a copy to keep. See `ACCOUNT-TABLES.md` §4.3.
 
 ## Pooling happens at read time
 
@@ -65,9 +64,11 @@ Unawakened collaboration monsters carry Korean placeholder names in the
 catalogue, so a species falls back to the generic name alone rather than pairing
 a readable name with an unreadable one.
 
-Jujutsu Kaisen's pairs are *pending*: the collaboration side is in the
-catalogue and the `Exorcist Association *` generics are not. The verifier fails
-once they appear, so the table is completed rather than forgotten.
+Pending pairs can be recorded when only the collaboration release is present.
+Jujutsu Kaisen and Frieren both have generic entries in the current catalogue.
+The December 2026 review also restored the Choco Knight and Madeleine Cookie
+pairs. All 26 newly paired forms with artifact distributions captured on both
+sides have identical secondary effect distributions.
 
 ## What the verifier checks
 

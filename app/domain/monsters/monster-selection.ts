@@ -1,4 +1,4 @@
-import { monsterIdentity } from './monster-identity';
+import { monsterIdentity, type MonsterIdentity } from './monster-identity';
 
 export type MonsterSelectionRecord = {
   masterId: unknown;
@@ -30,6 +30,12 @@ export type MonsterCopyRecord = {
 export type MonsterCopyIndex = {
   copies: (masterId: unknown) => number;
 };
+
+/** A levelled alternate release can safeguard a candidate of the same element. */
+function fodderTwinKey(monster: MonsterIdentity): string | undefined {
+  if (monster.skillFamilyId === undefined || monster.skillFamilyId <= 0 || !/[01][1-5]$/.test(monster.masterId)) return undefined;
+  return `${monster.skillFamilyId}:${monster.masterId.at(-1)}`;
+}
 
 /**
  * How many copies of one exact form a set of records holds: one master id, so
@@ -68,6 +74,7 @@ export function createMonsterSelectionIndex(records: readonly MonsterSelectionRe
   const level40SecondAwakeningCopiesByIdentity = new Map<string, number>();
   const secondAwakeningCopiesByIdentity = new Map<string, number>();
   const unskilledLevel40FamilyTiers = new Map<number, Set<number | undefined>>();
+  const level40FodderTwinKeys = new Set<string>();
 
   for (const record of records) {
     /* Skill-up fodder can be an unawakened form of the same monster, so the
@@ -87,6 +94,8 @@ export function createMonsterSelectionIndex(records: readonly MonsterSelectionRe
     }
 
     if (record.level === null || record.level < 40) continue;
+    const twinKey = fodderTwinKey(canonical);
+    if (twinKey !== undefined) level40FodderTwinKeys.add(twinKey);
     const knownIdentity = canonical.known ? canonical.identityId : undefined;
     if (knownIdentity) level40Identities.add(knownIdentity);
     level40CopiesByIdentity.set(identity, (level40CopiesByIdentity.get(identity) ?? 0) + copies);
@@ -114,6 +123,7 @@ export function createMonsterSelectionIndex(records: readonly MonsterSelectionRe
       const identity = canonical.known ? canonical.identityId : undefined;
       const familyId = canonical.skillFamilyId;
       const candidateIdentity = canonical.identityId;
+      const twinKey = fodderTwinKey(canonical);
       const candidateTier = canonical.awakeningTier;
       const fodderTiers = familyId === undefined ? undefined : unskilledLevel40FamilyTiers.get(familyId);
       const candidateCopies = candidateTier === 3
@@ -129,7 +139,9 @@ export function createMonsterSelectionIndex(records: readonly MonsterSelectionRe
       const alreadyHaveAnotherLevel40 = requirements.candidateLevel !== null && requirements.candidateLevel >= 40
         ? level40Copies > 1
         : level40Copies > 0;
-      const safeSpecificMonster = alreadyHaveAnotherLevel40
+      const alreadyHaveLevel40Twin = twinKey !== undefined && level40FodderTwinKeys.has(twinKey)
+        && (requirements.candidateLevel === null || requirements.candidateLevel < 40);
+      const safeSpecificMonster = alreadyHaveAnotherLevel40 || alreadyHaveLevel40Twin
         || candidateCopies > 1;
       const hasNonSecondAwakeningTarget = fodderTiers !== undefined
         && [...fodderTiers].some((tier) => tier !== 3);
@@ -142,7 +154,8 @@ export function createMonsterSelectionIndex(records: readonly MonsterSelectionRe
         /* A 2A target can only take another 2A family member as skill-up. A
            non-2A target keeps the game's broader family rule and can take any
            awakening stage. The second gate protects the only copy of a
-           monster line unless the account already has it at Lv. 40. */
+           monster unless the account holds another copy of its lineage or
+           has levelled its same-element collaboration twin. */
         && (!requirements.fodderMon || (suitableForUnskilledTarget && safeSpecificMonster))
         /* The mirror of the condition above: the monster is already levelled in
            another copy — read the same tier-aware way, so a 2A is not declared

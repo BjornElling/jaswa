@@ -3,7 +3,7 @@ import {
   highestAwakeningMasterId,
   monsterAwakeningLineageId,
   monsterAwakeningTier,
-  monsterCatalogueFamilyId,
+  monsterCatalogueSkillGroupId,
 } from './monster-catalog';
 import type { MonsterAwakeningTier } from './monster-catalog';
 import { monsterSpeciesId } from './monster-species';
@@ -15,10 +15,8 @@ function rawMasterId(masterId: unknown): string {
 /**
  * The stable identity of one owned monster line.
  *
- * Awakening stages in one catalogue lineage are the same monster for ownership
- * and skill-up questions. Collaboration names are deliberately not folded into
- * that identity: a licensed monster and a generic monster may look related in
- * a data table while still being separate monsters in the player's collection.
+ * Awakening stages in one catalogue lineage are the same owned monster. A
+ * licensed monster and its generic release keep their own collection entries.
  *
  * Unknown ids remain their own raw keys. They must never collapse into one
  * guessed monster merely because the catalogue does not know them yet.
@@ -45,13 +43,11 @@ export function knownMonsterIdentityId(masterId: unknown): string | undefined {
 /**
  * The canonical skill-up family for a master id.
  *
- * This groups the elements that the catalogue itself assigns to one skill-up
- * family: a skill-up takes any member of the family whatever its element, so
- * a Fire copy feeds a Water one. It deliberately does not infer a relationship from a collaboration
- * table: every collaboration family keeps its own raw catalogue family.
+ * Skill-ups cross elements and can cross releases when the game assigns the
+ * same skill group. Ownership has its own lineage key above.
  */
 export function monsterSkillFamilyId(masterId: unknown): number | undefined {
-  return monsterCatalogueFamilyId(masterId);
+  return monsterCatalogueSkillGroupId(masterId);
 }
 
 export type MonsterIdentity = {
@@ -131,6 +127,5 @@ export function withHigherAwakenings(
 
 /* These lower-level collaboration mappings remain available from this
    canonical surface for statistics and scoring datasets. `monsterStatisticsId`
-   is the finished-form statistics key; the ownership keys are deliberately
-   separate and answer row-merging and fodder questions. */
+   is the finished-form statistics key; owned rows keep their own lineage. */
 export { isCollaborationSpecies, monsterSpeciesId, monsterSpeciesMemberIds } from './monster-species';
