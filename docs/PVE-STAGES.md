@@ -1,7 +1,7 @@
 # PvE database
 
 **Status:** Binding
-**Reviewed:** November 5, 2026
+**Reviewed:** December 6, 2026
 **Code:** `app/domain/reference/pve-stages.ts`, `app/data/swarfarm-pve-stages.json`, `app/data/labyrinth-miniboss-stages.json`
 **Refresh:** `npm run refresh:pve-stages`
 **Check:** `npm run verify:pve-stages`
@@ -126,8 +126,13 @@ already covers.
   15 % Accuracy goal that the r/summonerswar FAQ also states.
 - **Temple of Chaos Level 100.** [SWCalc, *Summoners War Mechanics*](https://swcalc.cz/game-mechanics#temple-of-chaos)
   gives the boss 735,495 HP, 22,265 ATK, 1,000 DEF and a constant 50 %
-  Resistance. Its speed is not stated, so the fastest-enemy figure remains
-  unknown. The Resistance gives the 35 % Accuracy goal.
+  Resistance, which gives the 35 % Accuracy goal. [Com2uS's Tomorrow Update
+  preview](https://sw.com2us.com/fr/skyarena/news/list/6109?category=update)
+  describes the boss acting on a turn counter of four allied turns in place of
+  an Attack Bar. The floor records this rule in `bossTurnCounter`, and the area
+  block shows **Combat speed goal vs. boss: None**. Combat speed still sets the
+  order among allies. The boss's numeric combat speed remains unknown for
+  effects that compare the attacker's and target's speed.
 
 ## 5. Tartarus' Labyrinth
 

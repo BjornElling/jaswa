@@ -44,12 +44,14 @@ export function areaFacts(preset: Pick<Preset, 'kind' | 'content'> | undefined, 
   const parts = ranks.map(({ speed, title }) => ({
     value: formatNumber(speed, general), title,
   }));
+  const speedLine = floor?.bossTurnCounter
+    ? { label: 'Combat speed goal vs. boss', value: 'None', title: floor.bossTurnCounter.note }
+    : parts.length === 0
+      ? { label: 'Fastest enemy (combat speed)', value: fastest, title: floor?.source.note }
+      : { label: 'Enemy combat speeds', value: parts.map((part) => part.value).join('/'), parts, title: floor?.source.note };
   return {
     heading,
-    lines: [accuracy, parts.length === 0 ? { label: 'Fastest enemy (combat speed)', value: fastest }
-      : { label: 'Enemy combat speeds', value: parts.map((part) => part.value).join('/'), parts }].map((line) => ({
-      ...line, title: floor?.source.note,
-    })),
+    lines: [{ ...accuracy, title: floor?.source.note }, speedLine],
     thresholds: combatThresholdsForMonster(masterId, floor).map((row) => row.reference === undefined
       ? row : { ...row, reference: `${areaName} (${row.reference})` }),
   };

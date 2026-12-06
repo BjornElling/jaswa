@@ -93,12 +93,13 @@ for (const expected of raids) {
   check(accuracyCeilings(expected.area)[0]?.percent === expected.accuracy, `${expected.area} shows its Resistance-based Accuracy goal`);
 }
 
-/* SWCalc states Temple of Chaos's maximum-level boss resistance, but gives no
-   speed, so its Accuracy goal is known and its fastest enemy is not. */
+/* A boss turn counter does not provide a numeric target for speed comparisons. */
 const temple = hardestPveFloor('temple-of-chaos');
 check(temple.waves[0][0].name === 'Temple of Chaos Boss' && temple.waves[0][0].hp === 735_495
   && temple.waves[0][0].attack === 22_265 && temple.waves[0][0].defense === 1_000, 'Temple of Chaos Level 100 carries its SWCalc figures');
 check(highestResistanceOn(temple) === 50 && fastestEnemyOn(temple) === undefined, 'Temple of Chaos has stated Resistance and no stated speed');
+check(temple.bossTurnCounter?.name.startsWith('Com2uS') && temple.bossTurnCounter.note.includes('four turns'),
+  'Temple of Chaos records its sourced allied turn counter');
 check(accuracyCeilings('temple-of-chaos')[0]?.part === 'Level 100' && accuracyCeilings('temple-of-chaos')[0]?.percent === 35,
   'Temple of Chaos derives its Accuracy goal from SWCalc Resistance');
 

@@ -67,6 +67,8 @@ export type PveFloor = {
   /** How many monsters the player brings, or `null` where the source does not say. */
   teamSize: number | null;
   source: PveSource;
+  /** A boss that counts allied turns instead of using an Attack Bar. */
+  bossTurnCounter?: PveSource & { note: string };
 } & ({ waves: readonly (readonly PveEnemy[])[]; observedMaxima?: never }
   | { waves: readonly []; observedMaxima: PveObservedMaxima });
 
@@ -208,8 +210,6 @@ const statedFloors: readonly PveFloor[] = [{
   }]],
   source: { name: 'Theria Games, Summoners War Chaos Beast Guide', url: 'https://theriagames.com/guide/summoners-war-chaos-beast-guide/', read: '2026-10-21' },
 }, {
-  /* SWCalc gives the Level 100 boss's HP, ATK, DEF and constant Resistance.
-     Its turn cadence is not a speed figure, so this floor keeps speed unknown. */
   area: 'temple-of-chaos',
   name: 'Level 100',
   teamSize: null,
@@ -218,6 +218,12 @@ const statedFloors: readonly PveFloor[] = [{
     hp: 735_495, attack: 22_265, defense: 1_000, criRate: null, criDamageReduction: null,
   }]],
   source: { name: 'SWCalc, Summoners War Mechanics', url: 'https://swcalc.cz/game-mechanics#temple-of-chaos', read: '2026-10-24' },
+  bossTurnCounter: {
+    name: 'Com2uS, Tomorrow Update preview',
+    url: 'https://sw.com2us.com/fr/skyarena/news/list/6109?category=update',
+    read: '2026-12-06',
+    note: 'The boss acts on an allied turn counter. With a full team, the counter is four turns. Tune your monsters for the order you want them to act in.',
+  },
 }, ...(labyrinthMinibossData as PveFloor[]), {
   /* The author's linked CSV is no longer public. The post itself states the
      boss's Resistance; its estimated Accuracy is deliberately not used. */

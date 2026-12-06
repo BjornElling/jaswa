@@ -69,6 +69,11 @@ test('the area block is named for the area, states its Accuracy goal and fastest
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto('/');
   await expect(page.getByText('Preparing your local workspace…')).toBeHidden();
+  const rail = page.getByRole('navigation');
+  await rail.getByRole('button', { name: 'Rune Optimization', exact: true }).click();
+  await expect(page.getByText(/^Import your game data first\./)).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('accuracy-empty-workspace.png') });
+  await rail.getByRole('button', { name: 'Home', exact: true }).click();
   /* One copy stands in Arena, ToA, Cairos, all Dimension Raid phases and
      Temple of Chaos. */
   const source = JSON.parse(readFileSync(account, 'utf8'));
@@ -80,7 +85,7 @@ test('the area block is named for the area, states its Accuracy goal and fastest
   await page.locator('input[type="file"][accept="application/json,.json"]').setInputFiles({
     name: 'automatic-team-bonuses.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(source)),
   });
-  await page.getByRole('navigation').getByRole('button', { name: 'Rune Optimization', exact: true }).click();
+  await rail.getByRole('button', { name: 'Rune Optimization', exact: true }).click();
   await page.getByLabel('Monster', { exact: true }).selectOption('11');
   await page.getByLabel('Preset', { exact: true }).selectOption('deck-1-1');
   await page.getByRole('button', { name: 'Open profile', exact: true }).click();
@@ -109,7 +114,7 @@ test('the area block is named for the area, states its Accuracy goal and fastest
     ['Dimension Raid Phase 1', 'Dimension Raid Phase 1 (Level 5)', ['Accuracy goal', 'Fastest enemy (combat speed)'], ['34%', '150'], 'dimension-raid-1'],
     ['Dimension Raid Phase 2', 'Dimension Raid Phase 2 (Level 5)', ['Accuracy goal', 'Fastest enemy (combat speed)'], ['15%', '145'], 'dimension-raid-2'],
     ['Dimension Raid Phase 3', 'Dimension Raid Phase 3 (Level 5)', ['Accuracy goal', 'Fastest enemy (combat speed)'], ['34%', '150'], 'dimension-raid-3'],
-    ['Temple of Chaos', 'Temple of Chaos (Level 100)', ['Accuracy goal', 'Fastest enemy (combat speed)'], ['35%', 'Unknown'], 'temple-of-chaos'],
+    ['Temple of Chaos', 'Temple of Chaos (Level 100)', ['Accuracy goal', 'Combat speed goal vs. boss'], ['35%', 'None'], 'temple-of-chaos'],
   ];
   for (const [name, title, labels, values, shot] of cases) {
     await area.selectOption({ label: name });
@@ -120,6 +125,7 @@ test('the area block is named for the area, states its Accuracy goal and fastest
     expect(await boxes()).toEqual(before);
     await page.screenshot({ path: testInfo.outputPath(`accuracy-${shot}.png`) });
   }
+  await expect(dialog.getByTitle(/The boss acts on an allied turn counter/)).toBeVisible();
   /* The longest area name the game has ends in an ellipsis rather than a second line. */
   await heading.evaluate((element) => { element.textContent = 'Sanctuary of Dreaming Fairies (Level 5)'; });
   expect(await boxes()).toEqual(before);
