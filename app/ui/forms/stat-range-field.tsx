@@ -1,3 +1,4 @@
+import { Input } from './fields';
 import { useId } from 'react';
 import type { ReactNode, Ref } from 'react';
 
@@ -35,12 +36,12 @@ export function StatRangeField({
   return <div className="stat-range" data-figure={figure} data-invalid={invalid ? 'true' : undefined} role="group" aria-label={label}>
     <span className="overlay-stat-head">{label}</span>
     <div className="stat-range-fields">
-      <input ref={firstField} className="stat-range-input" type="number" min={0} step={1} inputMode="numeric"
+      <Input ref={firstField} className="stat-range-input" type="number" min={0} step={1} inputMode="numeric"
         placeholder="min" aria-label={`${label}: at least`} disabled={disabled} title={inputTitle || undefined}
         aria-invalid={invalid || undefined} aria-describedby={invalid ? errorId : undefined}
         value={atLeast ?? ''} onChange={(event) => onAtLeast(event.target.value)} />
       <span className="stat-range-dash" aria-hidden="true">–</span>
-      <input className="stat-range-input" type="number" min={0} step={1} inputMode="numeric"
+      <Input className="stat-range-input" type="number" min={0} step={1} inputMode="numeric"
         placeholder="max" aria-label={`${label}: at most`} disabled={disabled} title={inputTitle || undefined}
         aria-invalid={invalid || undefined} aria-describedby={invalid ? errorId : undefined}
         value={atMost ?? ''} onChange={(event) => onAtMost(event.target.value)} />

@@ -1,3 +1,4 @@
+import { Input } from '../../ui/forms/fields';
 import { skillUpOptions, skillUpProgress } from '../../domain/monsters/monster-skill-ups';
 import type { SkillUpProgress } from '../../domain/monsters/monster-skill-ups';
 import { filterIncludes, filterPair } from '../../domain/shared/filter-selection';
@@ -398,7 +399,7 @@ export function MonsterStats({ monsters, gameData, snapshot, presets, preference
         <div className="filter-group-controls">
           <div className="search-field">
             <span aria-hidden="true">⌕</span>
-            <input value={search} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))}
+            <Input value={search} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))}
               placeholder="Filter monsters" aria-label="Filter monsters by name or set" />
             <FilterButton onClick={() => setFilters((current) => ({ ...current, search: '' }))}
               hidden={!search} disabled={!search} aria-label="Clear filter">✕</FilterButton>

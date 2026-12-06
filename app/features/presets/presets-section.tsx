@@ -1,3 +1,4 @@
+import { Input } from '../../ui/forms/fields';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Button, InlineButton } from '../../ui/button';
@@ -454,7 +455,7 @@ function AddPresetDialog({ content: chosenContent, name: suggestedName, onCancel
       <p className="eyebrow">Presets</p>
       <h2 id="add-preset-title">Add preset</h2>
       <label className="field"><span>Name</span>
-        <input ref={nameField} type="text" value={name} maxLength={presetNameLimit} onChange={(event) => setName(event.target.value)} />
+        <Input ref={nameField} type="text" value={name} maxLength={presetNameLimit} onChange={(event) => setName(event.target.value)} />
       </label>
       <label className="field"><span>Content</span>
         <Dropdown value={content} placeholder="Any content" onChange={(event) => setContent(event.target.value as PresetContentId | '')}>

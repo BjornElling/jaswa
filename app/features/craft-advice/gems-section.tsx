@@ -1,3 +1,4 @@
+import { Input } from '../../ui/forms/fields';
 import { filterIncludes, filterPair } from '../../domain/shared/filter-selection';
 import { useMemo, useSyncExternalStore } from 'react';
 import { AncientName } from '../../ui/gear/ancient-mark';
@@ -350,7 +351,7 @@ export function GemsSection({ game, roles, preferences, onOpenRune, onIgnoreCraf
               <span className="filter-label">Quantity</span>
               <div className="filter-group-controls craft-quantity-filter">
                 <label className="checkbox-row">
-                  <input type="checkbox" checked={minimumQuantityEnabled}
+                  <Input type="checkbox" checked={minimumQuantityEnabled}
                     onChange={(event) => setFilters((current) => ({
                       ...current, minimumQuantityEnabled: event.target.checked,
                     }))} />

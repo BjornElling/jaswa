@@ -1,3 +1,4 @@
+import { Input } from '../../ui/forms/fields';
 import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../../ui/button';
 import { Disclosure } from '../../ui/page-chrome';
@@ -283,7 +284,7 @@ function PotentialSlider({ id, label, value, description, stepLabels, className,
   return <div className={className ? `slider ${className}` : 'slider'}>
     <label className="slider-label" htmlFor={id}>{label}</label>
     <p className="slider-note">{description}</p>
-    <input id={id} type="range" min={1} max={steps} step={1} value={value}
+    <Input id={id} type="range" min={1} max={steps} step={1} value={value}
       onChange={(event) => onChange(Number(event.target.value))}
       aria-describedby={`${id}-choice`} />
     <p id={`${id}-choice`} className="slider-choice" aria-live="polite">
@@ -449,7 +450,7 @@ function RoleEditor({ draft, isNew, onCancel, onSave }: {
       <div className="editor-body">
         <div className="editor-pair">
           <label className="field"><span>Name</span>
-            <input ref={nameField} value={role.name} placeholder="e.g. Fast DD" maxLength={roleNameMaximum}
+            <Input ref={nameField} value={role.name} placeholder="e.g. Fast DD" maxLength={roleNameMaximum}
               onChange={(event) => update({ name: event.target.value })} />
           </label>
           <label className="field"><span>Type</span>
@@ -491,7 +492,7 @@ function RoleEditor({ draft, isNew, onCancel, onSave }: {
               const value = role.targets[key];
               return <label className="field field-compact" key={key}>
                 <span>{column?.label ?? key}{column?.unit}</span>
-                <input type="number" min={0} max={roleTargetMaximum} step={1} inputMode="numeric"
+                <Input type="number" min={0} max={roleTargetMaximum} step={1} inputMode="numeric"
                   value={value === undefined ? '' : value}
                   placeholder="—"
                   onChange={(event) => {

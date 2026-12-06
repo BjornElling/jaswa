@@ -1,3 +1,4 @@
+import { Input } from '../../ui/forms/fields';
 import { useMemo, useState } from 'react';
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import { FilterButton } from '../../ui/button';
@@ -223,8 +224,8 @@ export function RuneSimulatorSection({ game, settings, roles, general, hardwareA
           <div className="filter-group-controls">
             {/* A text field rather than type="number": a quantity is typed, not nudged, and the
                 spinner arrows, arrow keys and scroll wheel only offered ways to change it by accident. */}
-            <input id="rune-simulator-count" className="rune-simulator-count-input" type="text"
-              inputMode="numeric" pattern="[0-9]*" maxLength={4} autoComplete="off" value={form.count}
+            <Input id="rune-simulator-count" className="rune-simulator-count-input" type="text"
+              inputMode="numeric" pattern="[0-9]*" maxLength={4} value={form.count}
               onChange={(event) => setFormValue(setForm, 'count', event.target.value.replace(/\D/g, ''))}
               aria-describedby="rune-simulator-count-note" />
           </div>

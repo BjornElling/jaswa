@@ -1,3 +1,4 @@
+import { Input } from '../../ui/forms/fields';
 import type { AccountSnapshot } from '../../domain/account/account-snapshot';
 import { monsterProfileAreas, monsterProfileAreaName } from '../../domain/profiles/monster-profile-scope';
 import type { MonsterProfileScope } from '../../domain/profiles/monster-profile-scope';
@@ -190,7 +191,7 @@ function Nickname({ value, editing, onEditingChange, onCommit }: {
   }
 
   return <>
-    {editing && <input ref={field} className="overlay-nickname-input" value={text}
+    {editing && <Input ref={field} className="overlay-nickname-input" value={text}
       aria-label="Nickname" placeholder="Nickname" maxLength={monsterLabelMaximum + 2}
       onChange={(event) => setText(event.target.value)}
       onBlur={() => finish(true, false)}
@@ -428,7 +429,7 @@ export function MonsterOverlay({ target, game, snapshot, general, profiles, pres
      and disabled, and says why. */
   const toggle = (label: string, checked: boolean, onChange: (checked: boolean) => void, heldBecause?: string) =>
     <label className="overlay-toggle" title={heldBecause} data-disabled={heldBecause ? true : undefined}>
-      <input type="checkbox" checked={checked} disabled={heldBecause !== undefined} onChange={(event) => onChange(event.target.checked)} />
+      <Input type="checkbox" checked={checked} disabled={heldBecause !== undefined} onChange={(event) => onChange(event.target.checked)} />
       <span>{label}</span>
     </label>;
 

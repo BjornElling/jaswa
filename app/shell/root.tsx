@@ -1,3 +1,4 @@
+import { Input } from '../ui/forms/fields';
 import { lazy, Suspense, type ChangeEvent, type DragEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AppRail } from './app-rail';
 import { HomeSection } from '../features/home/home-section';
@@ -795,9 +796,9 @@ export default function Home() {
       /></Suspense>}
     </section>
 
-    <input ref={gameInput} type="file" accept="application/json,.json" hidden
+    <Input ref={gameInput} type="file" accept="application/json,.json" hidden
       onChange={(event) => { void selectGameFile(event.target.files?.[0]); event.target.value = ''; }} />
-    <input ref={settingsInput} type="file" accept=".sw,application/json" hidden
+    <Input ref={settingsInput} type="file" accept=".sw,application/json" hidden
       onChange={(event) => void handleSettingsImport(event)} />
 
     {pendingGame && <ReplaceImportDialog

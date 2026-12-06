@@ -1,10 +1,11 @@
+import { Input } from './forms/fields';
 import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 import type { ImportRoute } from '../domain/model';
 
 export function CheckboxRow({ label, checked, onChange, disabled = false, title }: { label: ReactNode; checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean; title?: string }) {
   return <label className="checkbox-row" data-disabled={disabled || undefined} title={title}>
-    <input type="checkbox" disabled={disabled} checked={checked} onChange={(event) => onChange(event.target.checked)} />
+    <Input type="checkbox" disabled={disabled} checked={checked} onChange={(event) => onChange(event.target.checked)} />
     {label}
   </label>;
 }
@@ -30,7 +31,7 @@ export function OptionCard<Value extends string>({ option, name, namePlacement =
   const nameInBody = namePlacement === 'body';
   return <div className={chosen ? 'import-route chosen' : 'import-route'}>
     <label className={nameInBody ? 'route-head route-head-body-title' : 'route-head'}>
-      <input type="radio" name={radioName} value={value} checked={chosen}
+      <Input type="radio" name={radioName} value={value} checked={chosen}
         onChange={() => onChoose(value)} />
       <span className="route-head-text">
         <span className="route-option">{option}</span>
@@ -93,7 +94,7 @@ export function RadioLine<Value extends string>({ name, legend, options, current
     <div className="radio-line-options">
       {options.map((option) => <Fragment key={option.value}>
         <label className="radio-chip">
-          <input type="radio" name={name} value={option.value} checked={current === option.value}
+          <Input type="radio" name={name} value={option.value} checked={current === option.value}
             onChange={() => onChange(option.value)} />
           <span>{option.label}</span>
         </label>
@@ -113,7 +114,7 @@ export function RadioRow<Value extends string>({ name, label, note, value, curre
   onChange: (value: Value) => void;
 }) {
   return <label className="radio-row">
-    <input type="radio" name={name} value={value} checked={current === value}
+    <Input type="radio" name={name} value={value} checked={current === value}
       onChange={() => onChange(value)} />
     <span className="radio-text">
       <b>{label}</b>

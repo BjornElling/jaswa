@@ -1,3 +1,4 @@
+import { Input } from '../../ui/forms/fields';
 import { compareRankedFigures } from '../../domain/runes/optimization/rune-optimization-ranking';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -590,7 +591,7 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
           <div className="filter-group rune-optimization-depth">
             <div className="rune-optimization-depth-control">
               <label className="filter-label" htmlFor="rune-optimization-depth">Depth</label>
-              <input id="rune-optimization-depth" type="range" min="1" max="10" step="1" value={depthStep}
+              <Input id="rune-optimization-depth" type="range" min="1" max="10" step="1" value={depthStep}
                 aria-valuetext={`${depthStep} of 10. ${runeOptimizationDepthReach[settings.depth]}`}
                 aria-describedby="rune-optimization-depth-estimate rune-optimization-work-warning"
                 onChange={(event) => {
@@ -632,7 +633,7 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
               <span className="filter-label" id="rune-optimization-count-label">Builds listed</span>
               <div className="radio-line-options" role="radiogroup" aria-labelledby="rune-optimization-count-label">
                 {runeOptimizationResultCounts.map((count) => <label className="radio-chip" key={count}>
-                  <input type="radio" name="rune-optimization-count" value={count} checked={settings.resultCount === count}
+                  <Input type="radio" name="rune-optimization-count" value={count} checked={settings.resultCount === count}
                     onChange={() => onUpdate({ resultCount: count })} />
                   <span>{count}</span>
                 </label>)}
@@ -779,11 +780,11 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
               onChange={(include) => onUpdate({ includeHigherPriority: include })} disabled={!includeApplies} />
             <div className="rune-optimization-change-limit">
               <label className="checkbox-row">
-                <input type="checkbox" aria-label="Limit changes" checked={settings.limitChanges}
+                <Input type="checkbox" aria-label="Limit changes" checked={settings.limitChanges}
                   onChange={(event) => onUpdate({ limitChanges: event.target.checked })} />
                 <span>Max</span>
               </label>
-              <input className="stat-range-input" type="number" min={1} max={6} step={1}
+              <Input className="stat-range-input" type="number" min={1} max={6} step={1}
                 aria-label="Maximum changes" placeholder="1–6" required={settings.limitChanges} aria-invalid={settings.limitChanges && settings.maxChanges === undefined} value={settings.maxChanges ?? ''} disabled={!settings.limitChanges}
                 onChange={(event) => {
                   const raw = event.target.value;

@@ -1,3 +1,4 @@
+import { Input } from '../../ui/forms/fields';
 import { filterIncludes } from '../../domain/shared/filter-selection';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -504,7 +505,7 @@ export function RuneRecommendations({ game, profiles, runeHolds, lockedRunes, se
               <div className="filter-group-controls">
                 <div className="search-field">
                   <span aria-hidden="true">⌕</span>
-                  <input value={search}
+                  <Input value={search}
                     onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))}
                     placeholder="Filter runes" aria-label="Filter runes by set, stat, role or advice" />
                   <FilterButton
@@ -566,13 +567,13 @@ export function RuneRecommendations({ game, profiles, runeHolds, lockedRunes, se
               <span className="filter-label">Never sell if...</span>
               <div className="filter-group-controls">
                 <div className="checkbox-row">
-                  <input id="rune-speed-protection" type="checkbox" aria-label="Pre-grind SPD ≥"
+                  <Input id="rune-speed-protection" type="checkbox" aria-label="Pre-grind SPD ≥"
                     checked={settings.neverSellPreGrindSpeed}
                     onChange={(event) => onUpdate({ neverSellPreGrindSpeed: event.target.checked })} />
                   <label htmlFor={settings.neverSellPreGrindSpeed ? 'rune-speed-protection' : undefined}
                     aria-disabled={!settings.neverSellPreGrindSpeed}>Pre-grind SPD ≥</label>
                 </div>
-                <input className="rune-speed-minimum type-body" type="text" inputMode="numeric" maxLength={2}
+                <Input className="rune-speed-minimum type-body" type="text" inputMode="numeric" maxLength={2}
                   disabled={!settings.neverSellPreGrindSpeed}
                   aria-label="Minimum pre-grind SPD" value={settings.preGrindSpeedMinimum ?? ''}
                   onChange={(event) => {
@@ -585,13 +586,13 @@ export function RuneRecommendations({ game, profiles, runeHolds, lockedRunes, se
               </div>
               <div className="filter-group-controls">
                 <div className="checkbox-row">
-                  <input id="rune-potential-protection" type="checkbox" aria-label="Potential ≥"
+                  <Input id="rune-potential-protection" type="checkbox" aria-label="Potential ≥"
                     checked={settings.neverSellPotentialValue}
                     onChange={(event) => onUpdate({ neverSellPotentialValue: event.target.checked })} />
                   <label htmlFor={settings.neverSellPotentialValue ? 'rune-potential-protection' : undefined}
                     aria-disabled={!settings.neverSellPotentialValue}>Potential ≥</label>
                 </div>
-                <input className="rune-speed-minimum type-body" type="text" inputMode="numeric" maxLength={3}
+                <Input className="rune-speed-minimum type-body" type="text" inputMode="numeric" maxLength={3}
                   disabled={!settings.neverSellPotentialValue}
                   aria-label="Minimum potential" value={settings.potentialValueMinimum ?? ''}
                   onChange={(event) => {
@@ -605,7 +606,7 @@ export function RuneRecommendations({ game, profiles, runeHolds, lockedRunes, se
               </div>
               <div className="filter-group-controls">
                 <div className="checkbox-row">
-                  <input id="rune-engraving-protection" type="checkbox" aria-label="Engraved"
+                  <Input id="rune-engraving-protection" type="checkbox" aria-label="Engraved"
                     checked={settings.neverSellEngravedPlacements}
                     onChange={(event) => onUpdate({ neverSellEngravedPlacements: event.target.checked })} />
                   <label htmlFor="rune-engraving-protection">Engraved</label>
@@ -614,7 +615,7 @@ export function RuneRecommendations({ game, profiles, runeHolds, lockedRunes, se
               {/* The targets themselves are set on Settings, under Re-app/refine target. */}
               <div className="filter-group-controls">
                 <div className="checkbox-row">
-                  <input id="rune-reapp-protection" type="checkbox" aria-label="Re-app/refine target"
+                  <Input id="rune-reapp-protection" type="checkbox" aria-label="Re-app/refine target"
                     checked={settings.neverSellReappTargets}
                     onChange={(event) => onUpdate({ neverSellReappTargets: event.target.checked })} />
                   <label htmlFor="rune-reapp-protection">Re-app/refine target</label>

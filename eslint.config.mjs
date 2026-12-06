@@ -15,6 +15,18 @@ const restrictPackageImports = (patterns, message) => ['error', { patterns: [
 ] }];
 const noSelect = { selector: "JSXOpeningElement[name.name='select']", message: 'Use the shared Dropdown component instead of a raw select.' };
 const noWorker = { selector: "NewExpression[callee.name='Worker']", message: 'Create workers at the platform boundary (app/platform/feature-workers.ts).' };
+const nativeFieldTags = '/^(input|textarea|datalist)$/';
+const noNativeFields = {
+  selector: [
+    `JSXOpeningElement[name.name=${nativeFieldTags}]`,
+    `CallExpression:matches([callee.name='createElement'], [callee.property.name='createElement']) > Literal.arguments:first-child[value=${nativeFieldTags}]`,
+  ].join(', '),
+  message: 'Use Input or Textarea from app/ui/forms/fields.tsx to keep browser suggestions off.',
+};
+const noEditableHtml = {
+  selector: "JSXAttribute[name.name=/^contenteditable$/i]",
+  message: 'Use Input or Textarea for editable text to keep browser suggestions off.',
+};
 const browserGlobals = ['window', 'document', 'localStorage', 'sessionStorage', 'indexedDB', 'navigator', 'fetch']
   .map((name) => ({ name, message: 'The domain and ingestion layers run without a browser; reach it through app/platform.' }));
 const reactPackageSpecifiers = ['react', 'react/*', 'react-dom', 'react-dom/*'];
@@ -24,21 +36,25 @@ const eslintConfig = defineConfig([
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['app/**/*.{ts,tsx}'],
+    files: ['app/**/*.{js,jsx,ts,tsx}'],
     languageOptions: { globals: globals.browser },
     plugins: { 'react-hooks': reactHooks },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      'no-restricted-syntax': ['error', noSelect, noWorker],
+      'no-restricted-syntax': ['error', noSelect, noWorker, noNativeFields, noEditableHtml],
     },
   },
   {
     files: ['app/ui/dropdown.tsx'],
-    rules: { 'no-restricted-syntax': ['error', noWorker] },
+    rules: { 'no-restricted-syntax': ['error', noWorker, noNativeFields, noEditableHtml] },
+  },
+  {
+    files: ['app/ui/forms/fields.tsx'],
+    rules: { 'no-restricted-syntax': ['error', noSelect, noWorker, noEditableHtml] },
   },
   {
     files: ['app/platform/feature-workers.ts', 'app/platform/rune-simulator-factory.ts'],
-    rules: { 'no-restricted-syntax': ['error', noSelect] },
+    rules: { 'no-restricted-syntax': ['error', noSelect, noNativeFields, noEditableHtml] },
   },
   {
     files: ['app/domain/**/*.{ts,tsx}'],

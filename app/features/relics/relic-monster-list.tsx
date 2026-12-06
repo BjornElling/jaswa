@@ -1,3 +1,4 @@
+import { Input } from '../../ui/forms/fields';
 import { filterIncludes, filterPair } from '../../domain/shared/filter-selection';
 import { useMemo } from 'react';
 import { FilterButton } from '../../ui/button';
@@ -360,7 +361,7 @@ export function RelicMonsterList({ relics, monsters: roster, preferences, onOpen
           <div className="filter-group-controls">
             <div className="search-field">
               <span aria-hidden="true">⌕</span>
-              <input value={search}
+              <Input value={search}
                 onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))}
                 placeholder="Filter monsters" aria-label="Filter monsters by name, relic or advice" />
               <FilterButton

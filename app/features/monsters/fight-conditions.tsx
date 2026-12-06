@@ -1,3 +1,4 @@
+import { Input } from '../../ui/forms/fields';
 import { Fragment } from 'react';
 import type { AreaFacts } from '../../domain/reference/area-facts';
 import type { ArtifactSkillAccuracy } from '../../domain/artifacts/artifact-skill-accuracy';
@@ -45,7 +46,7 @@ export function LeadFields({ values, onChange, reading, names, artifactAccuracy,
     <div className="overlay-lead-grid">
       {leadRows.map((row) => <label className="overlay-lead" key={row.stat}>
         <span>{row.label}</span>
-        <input type="number" min={0} max={leadMaximum} step={1} inputMode="numeric"
+        <Input type="number" min={0} max={leadMaximum} step={1} inputMode="numeric"
           aria-label={`${row.label}, in percent`} placeholder="—" value={values[row.stat] ?? ''}
           onChange={(event) => onChange(row.stat, readLeadField(event.target.value))} />
         <span>%</span>

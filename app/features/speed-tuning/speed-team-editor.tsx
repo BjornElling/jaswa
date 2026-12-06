@@ -1,3 +1,4 @@
+import { Input } from '../../ui/forms/fields';
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '../../ui/button';
@@ -97,8 +98,8 @@ function WhatIfField({ member, label, describedBy, disabled, onChange }: {
      Empty until typed in: the combat speed on the runes leads the row. */
   const [draft, setDraft] = useState<string | null>(null);
   const value = draft ?? (member.whatIf ? String(member.combatSpeed) : '');
-  return <input className="speed-what-if" type="text" inputMode="numeric" pattern="[0-9]*" maxLength={3}
-    autoComplete="off" aria-label={label} aria-describedby={describedBy} value={value} disabled={disabled}
+  return <Input className="speed-what-if" type="text" inputMode="numeric" pattern="[0-9]*" maxLength={3}
+    aria-label={label} aria-describedby={describedBy} value={value} disabled={disabled}
     onChange={(event) => {
       const digits = event.target.value;
       if (!/^\d*$/.test(digits)) return;
@@ -284,7 +285,7 @@ export function SpeedTeamEditor({ reading, intervalState, title, names, general,
                 one not chosen stays quiet whatever it reaches. */}
             <td className="speed-leader-cell" rowSpan={2}>
               <label className="speed-leader" title={lead ? describeLeaderSkill(lead) : undefined}>
-                <input type="checkbox" checked={leads} disabled={leading === undefined || leading === 'synced' || (leads && leading === 'kept')}
+                <Input type="checkbox" checked={leads} disabled={leading === undefined || leading === 'synced' || (leads && leading === 'kept')}
                   title={leading === 'synced' ? alwaysSynchronizedReason : undefined}
                   onChange={() => onChange((current) => ({ ...current, leaderUnitId: leads ? null : member.unitId }))}
                   aria-label={`${name} leads ${title}`} />

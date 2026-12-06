@@ -1,3 +1,4 @@
+import { Input } from '../../ui/forms/fields';
 import { filterIncludes, filterPair } from '../../domain/shared/filter-selection';
 import { type ReactNode, useCallback, useEffect, useMemo } from 'react';
 import { FilterButton } from '../../ui/button';
@@ -391,7 +392,7 @@ export function ArtifactList({ game, monsters, preferences, onOpenMonster }: {
         <div className="filter-group-controls">
           <div className="search-field">
             <span aria-hidden="true">⌕</span>
-            <input value={search} onChange={(event) => setSearch(event.target.value)}
+            <Input value={search} onChange={(event) => setSearch(event.target.value)}
               placeholder="Filter artifacts" aria-label="Filter artifacts by monster or property" />
             <FilterButton onClick={() => setSearch('')}
               hidden={!search} disabled={!search} aria-label="Clear filter">✕</FilterButton>

@@ -1,3 +1,4 @@
+import { Input } from '../../ui/forms/fields';
 import { currentSkillUps, isMaxSkilled } from '../../domain/monsters/monster-skill-ups';
 import { filterIncludes, filterIncludesAny } from '../../domain/shared/filter-selection';
 import { useMemo } from 'react';
@@ -507,7 +508,7 @@ export function MonsterStorage({ monsters, snapshot, preferences, onOpenMonster 
         <div className="filter-group-controls">
           <div className="search-field">
             <span aria-hidden="true">⌕</span>
-            <input value={search} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))}
+            <Input value={search} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))}
               placeholder="Filter monsters" aria-label="Filter Numbers monsters by name" />
             <FilterButton onClick={() => setFilters((current) => ({ ...current, search: '' }))}
               hidden={!search} disabled={!search} aria-label="Clear Numbers filter">✕</FilterButton>
@@ -550,7 +551,7 @@ export function MonsterStorage({ monsters, snapshot, preferences, onOpenMonster 
         <span className="filter-label">Grade</span>
         <div className="filter-group-controls storage-grade-options">
           {storageGradeOptions.map((grade) => <label className="filter-checkbox-label" key={grade}>
-            <input className="filter-checkbox" type="checkbox" checked={selectedGrades.includes(grade)}
+            <Input className="filter-checkbox" type="checkbox" checked={selectedGrades.includes(grade)}
               onChange={() => toggleGrade(grade)} />
             <span>{grade}★</span>
           </label>)}
@@ -560,33 +561,33 @@ export function MonsterStorage({ monsters, snapshot, preferences, onOpenMonster 
         <span className="filter-label">Only show if</span>
         <div className="storage-special-options">
           <label className="checkbox-row">
-            <input type="checkbox" checked={alreadyHaveLevel40}
+            <Input type="checkbox" checked={alreadyHaveLevel40}
               onChange={(event) => setFilters((current) => ({ ...current, alreadyHaveLevel40: event.target.checked }))} />
             <span>Already have lvl 40 of this mon</span>
           </label>
           <label className="checkbox-row">
-            <input type="checkbox" checked={familyFullySkilled}
+            <Input type="checkbox" checked={familyFullySkilled}
               onChange={(event) => setFilters((current) => ({ ...current, familyFullySkilled: event.target.checked }))} />
             <span>All lvl 40 of this family max skilled</span>
           </label>
           <label className="checkbox-row">
-            <input type="checkbox" checked={needsSkillUps}
+            <Input type="checkbox" checked={needsSkillUps}
               onChange={(event) => setFilters((current) => ({ ...current, needsSkillUps: event.target.checked }))} />
             <span>Needs skill-ups</span>
           </label>
           <label className="checkbox-row">
-            <input type="checkbox" checked={fodderMon}
+            <Input type="checkbox" checked={fodderMon}
               onChange={(event) => setFilters((current) => ({ ...current, fodderMon: event.target.checked }))} />
             <span>Fodder mon</span>
           </label>
           <label className="checkbox-row">
-            <input type="checkbox" checked={notNeeded}
+            <Input type="checkbox" checked={notNeeded}
               onChange={(event) => setFilters((current) => ({ ...current, notNeeded: event.target.checked }))} />
             <span>Not needed</span>
           </label>
           <div className="storage-quantity-filter">
             <label className="checkbox-row">
-              <input type="checkbox" checked={minimumQuantityEnabled}
+              <Input type="checkbox" checked={minimumQuantityEnabled}
                 onChange={(event) => setFilters((current) => ({ ...current, minimumQuantityEnabled: event.target.checked }))} />
               <span>Have ≥</span>
             </label>
@@ -603,7 +604,7 @@ export function MonsterStorage({ monsters, snapshot, preferences, onOpenMonster 
         <span className="filter-label">Location</span>
         <div className="filter-group-controls storage-location-options">
           {storageLocationOptions.map((location) => <label className="filter-checkbox-label" key={location}>
-            <input className="filter-checkbox" type="checkbox" checked={selectedLocations.includes(location)}
+            <Input className="filter-checkbox" type="checkbox" checked={selectedLocations.includes(location)}
               onChange={() => toggleLocation(location)} />
             <span>{storageLocationLabels[location]}</span>
           </label>)}

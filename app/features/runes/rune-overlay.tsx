@@ -1,3 +1,4 @@
+import { Input } from '../../ui/forms/fields';
 import { useEffect, useMemo, useState } from 'react';
 import { AncientName } from '../../ui/gear/ancient-mark';
 import { CircularArrowsMark } from '../../ui/gear/converted-artifact-mark';
@@ -273,12 +274,12 @@ function Instructions({ rune, hold, onHold, locked, onLock }: {
     <h3 id="rune-overlay-hold-title" className="overlay-block-title">Instructions</h3>
     <div className="rune-overlay-hold-choices">
       <label className="checkbox-row">
-        <input type="checkbox" checked={hold?.unsellable === true} onChange={(event) => change('unsellable', event.target.checked)} />
+        <Input type="checkbox" checked={hold?.unsellable === true} onChange={(event) => change('unsellable', event.target.checked)} />
         <span>Unsellable</span>
       </label>
       <label className="checkbox-row" data-disabled={!lockable || undefined}
         title={lockable ? 'Keeps it on its monster in Scenario until the next import' : 'Only a rune on a monster in Scenario can be locked to it'}>
-        <input type="checkbox" checked={saving ?? locked} disabled={!lockable} aria-busy={saving !== null || undefined} onChange={(event) => lock(event.target.checked)} />
+        <Input type="checkbox" checked={saving ?? locked} disabled={!lockable} aria-busy={saving !== null || undefined} onChange={(event) => lock(event.target.checked)} />
         {/* It locks a rune to the monster it is on, which moves nothing. */}
         <span>{runeLockLabels.locked.onMonster}</span>
       </label>

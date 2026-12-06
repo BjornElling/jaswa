@@ -1,3 +1,4 @@
+import { Textarea } from '../../ui/forms/fields';
 import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import { Button } from '../../ui/button';
@@ -150,7 +151,7 @@ export function ReportDialog({ report, onChange, onCancel, onSend }: {
         </Dropdown>
       </label>
       <label className="field"><span>What happened?</span>
-        <textarea value={report.details} onChange={(event) => onChange({ ...report, details: event.target.value })}
+        <Textarea value={report.details} onChange={(event) => onChange({ ...report, details: event.target.value })}
           placeholder="Describe what you expected and what JASWA did instead." />
       </label>
       <p className="notice">The e-mail includes helper status, browser details and account counts, but never your full game data.</p>

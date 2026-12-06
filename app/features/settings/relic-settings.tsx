@@ -1,3 +1,4 @@
+import { Input } from '../../ui/forms/fields';
 import { useMemo } from 'react';
 import { Disclosure } from '../../ui/page-chrome';
 import { RelicSynergyMap } from './relic-synergy-map';
@@ -35,7 +36,7 @@ export function RelicSettingsBar({ synergy, powerUpThreshold, onChangeSynergy, o
           <div className="slider">
             <label className="slider-label" htmlFor="relic-power-up-threshold">Power-up threshold</label>
             <p className="slider-note">How picky should your power-up stones be?</p>
-            <input id="relic-power-up-threshold" type="range"
+            <Input id="relic-power-up-threshold" type="range"
               min={1} max={relicInvestmentSelectivityLevels.length} step={1}
               value={powerUpThreshold}
               onChange={(event) => {

@@ -1,3 +1,4 @@
+import { Input } from './forms/fields';
 import { useState } from 'react';
 
 /* A range input's thumb never reaches the very end of its track: the browser
@@ -106,7 +107,7 @@ export function RangeSlider({
        so losing the pointer and losing focus both close the grip: an input must
        not still be naming the interval's far end when the next one starts. */
     const release = () => setGrip(null);
-    return <input
+    return <Input
       className={`range-slider-input range-slider-input-${input}${topInput === input ? ' range-slider-input-top' : ''}`}
       type="range" min={minimum} max={maximum} step={step} value={value}
       onChange={(event) => {
@@ -193,7 +194,7 @@ export function ValueSlider({
     data-disabled={disabled ? 'true' : undefined}>
     {valueAbove && values}
     <div className="range-slider-track">
-      <input className="range-slider-input" type="range" min={minimum} max={maximum} step={step} value={value}
+      <Input className="range-slider-input" type="range" min={minimum} max={maximum} step={step} value={value}
         disabled={disabled}
         onChange={(event) => onChange(Number(event.target.value))}
         aria-label={label} aria-valuetext={valueText(value)} />

@@ -1,3 +1,4 @@
+import { Input } from '../../ui/forms/fields';
 import { Disclosure } from '../../ui/page-chrome';
 import { CheckboxRow, OptionCard } from '../../ui/form-controls';
 import { artifactAcceptableWorthChoices, artifactInsignificantDifferenceRange } from '../../domain/profiles/preference-defaults';
@@ -70,7 +71,7 @@ export function ArtifactSettingsBar({ settings, data, general, onUpdate }: {
           <div className="slider">
             <label className="slider-label" htmlFor="acceptable-worth">Acceptable stats ctr. preferred</label>
             <p className="slider-note">What is second choice worth against first choice?</p>
-            <input id="acceptable-worth" type="range"
+            <Input id="acceptable-worth" type="range"
               min={1} max={artifactAcceptableWorthChoices.length} step={1}
               value={step + 1}
               onChange={(event) => void onUpdate({
@@ -94,7 +95,7 @@ export function ArtifactSettingsBar({ settings, data, general, onUpdate }: {
             <p className="slider-note">
               Below this, two results count as the same and no move is recommended.
             </p>
-            <input id="insignificant-difference" type="range"
+            <Input id="insignificant-difference" type="range"
               min={artifactInsignificantDifferenceRange.minimum} max={artifactInsignificantDifferenceRange.maximum} step={1}
               value={settings.insignificantDifference} disabled={!settings.ignoreInsignificantDifferences}
               aria-label="Smallest difference worth acting on, in percentage points"
@@ -187,7 +188,7 @@ export function ArtifactSettingsBar({ settings, data, general, onUpdate }: {
               How well should a conversion roll be assumed to land? Every choice is measured against
               that property’s own conversion maximum, whatever the artifact or stone grade.
             </p>
-            <input id="conversion-stone-value" type="range" min={1} max={craftRollAssumptions.length} step={1}
+            <Input id="conversion-stone-value" type="range" min={1} max={craftRollAssumptions.length} step={1}
               value={conversionRollStep + 1} disabled={conversionsOff}
               onChange={(event) => {
                 const choice = craftRollAssumptions[Number(event.target.value) - 1];
