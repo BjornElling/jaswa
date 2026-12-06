@@ -631,6 +631,24 @@ positive-chance builds, then other permitted builds, then naming fallbacks.
 
 ## 10. Checks
 
+Run `npm run verify:rune-slot-neutrality -- --funnel` for keep counts in slots
+1–6, from 672 synthetic six-star drops per slot with the shipped roles and
+safeguards disabled. It applies each Power-up chance bar to the sampled union
+at both +0 and +9 and counts only runes that clear the quality bar at +12. The
+report uses 512 futures per power-up decision. The finished-rune check covers
+all five quality stops.
+
+With the top 4 % floor and the 30 % Power-up bar, the six slots kept 129, 161,
+122, 156, 139 and 126 runes. With the 80 % bar, they kept 15, 68, 7, 78, 30 and
+69. Repeating at the production resolution of 4,096 futures gave 130, 156,
+122, 158, 141 and 129 at the 30 % bar, and 15, 67, 6, 76, 29 and 67 at the
+80 % bar. At the previous top 5 % floor the 512-future report for the 80 % bar
+gave 24, 96, 13, 98, 41 and 96. A finished-rune comparison misses this effect.
+The main is already known at +0. On slots 2, 4 and 6, a compatible main can face
+a slot population that includes many unusable mains, which score zero. This can
+make the chance of clearing the quality bar higher for a rune with a usable main,
+even when the slots have similar shares of finished keepers.
+
 | Check | Holds |
 | --- | --- |
 | `verify:rune-substat-weights` | §§4–5 deterministically: a target is a weight, mains, artifacts and credited stones come off the requirement while a rune's set does not, a met target asks nothing, surplus keeps paying past 100 %, a point is priced alike at every star class and a five-star main costs exactly its `+15` shortfall, a richer candidate credit moves only the rune and never reads lower, and an exhaustive search finds the best maximal six-star rune at exactly 100 %, and each lower class below the one above it, in every slot and build of every shipped role. |
