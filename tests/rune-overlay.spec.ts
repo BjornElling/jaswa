@@ -114,7 +114,7 @@ test('Evaluation explains Best role with every role\'s reading, at one height', 
   /* The build's slot 2/4/6 mains are not repeated here: the line cost the overlay its fit. */
   await expect(facts).toHaveCount(6);
   await expect(evaluation.getByText('Selected Rune quality floor', { exact: true })).toBeVisible();
-  await expect(facts.nth(2)).toHaveText('Top 5 %');
+  await expect(facts.nth(2)).toHaveText('Top 4 %');
   await expect(evaluation.getByText('Required quality for this rune', { exact: true })).toBeVisible();
   await expect(facts.nth(3)).toHaveText(/^Top [\d.]+ %$/);
 });
@@ -129,7 +129,7 @@ test('the strictest quality floor explains the reading’s percentile bar', asyn
     con: 700, atk: 700, def: 700, spd: 105,
     critical_rate: 15, critical_damage: 50, resist: 15, accuracy: 0,
   });
-  /* This unfinished rune has a specific same-main reference in every reading. */
+  /* This unfinished rune gives the overlay a percentile bar even at the strictest stop. */
   game.runes.push({ rune_id: 999, set_id: 18, slot_no: 1, class: 6, rank: 5, extra: 5,
     upgrade_curr: 0, occupied_type: 2, occupied_id: 0, pri_eff: [3, 22], prefix_eff: [0, 0],
     sec_eff: [[8, 4, 0, 0], [11, 7, 0, 0], [12, 7, 0, 0], [4, 5, 0, 0]],
@@ -139,7 +139,20 @@ test('the strictest quality floor explains the reading’s percentile bar', asyn
   });
   await page.getByRole('navigation').getByRole('button', { name: 'Settings', exact: true }).click();
   await page.locator('main summary').filter({ hasText: 'Runes' }).click();
-  await page.getByLabel('Rune quality floor', { exact: true }).fill('5');
+  const slider = page.getByLabel('Rune quality floor', { exact: true });
+  const settings = page.locator('.slider-grid').filter({ has: slider });
+  const choice = page.locator('#rune-quality-choice');
+  await expect(choice).toContainText('Top 4 %');
+  await page.screenshot({ path: testInfo.outputPath('floor-settings-default.png') });
+  const sliderBoxes = () => settings.locator('.slider').evaluateAll((sliders) =>
+    sliders.map((element) => element.getBoundingClientRect().toJSON()));
+  const boxes = await sliderBoxes();
+  for (const [index, label] of ['15', '8', '4', '1.6', '0.8'].entries()) {
+    await slider.fill(String(index + 1));
+    await expect(choice).toContainText(`Top ${label} %`);
+    expect(await sliderBoxes()).toEqual(boxes);
+  }
+  await page.screenshot({ path: testInfo.outputPath('floor-settings-strictest.png') });
   await page.getByRole('navigation').getByRole('button', { name: 'Rune Clean-up', exact: true }).click();
   await page.getByRole('button', { name: 'Calculate', exact: true }).click();
   const row = page.getByRole('table', { name: 'Rune verdicts' }).locator('tbody tr').filter({ hasText: 'Destroy' });
@@ -148,10 +161,10 @@ test('the strictest quality floor explains the reading’s percentile bar', asyn
   const evaluation = dialog.getByRole('region', { name: 'Evaluation' });
   const facts = evaluation.locator('.rune-overlay-evaluation-facts dd');
   await expect(facts.nth(0)).not.toHaveText('—');
-  await expect(facts.nth(2)).toHaveText('Top 1 %');
+  await expect(facts.nth(2)).toHaveText('Top 0.8 %');
   await expect(facts.nth(3)).toHaveText(/^Top [\d.]+ %$/);
   const share = (text: string | null) => Number(text?.match(/^Top ([\d.]+) %$/)?.[1]);
-  expect(share(await facts.nth(3).textContent())).toBeLessThanOrEqual(1);
+  expect(share(await facts.nth(3).textContent())).toBeLessThanOrEqual(0.8);
   await expect(evaluation.getByText('Quality of this rune', { exact: true })).toBeVisible();
   await expect(facts.nth(4)).toHaveText(/^Top [\d.]+ %$/);
   const box = await evaluation.boundingBox();

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { defaultRuneRoles, withRefreshedMetrics } from '../app/domain/profiles/rune-roles.ts';
 import { defaultRunePotentialSettings } from '../app/domain/profiles/preference-defaults.ts';
 import { ordinarySample } from '../app/domain/runes/cleanup/rune-cleanup-model.ts';
-import { runeAdvice, qualityAllowances } from '../app/domain/runes/cleanup/rune-cleanup-advice.ts';
+import { qualityAllowances, readingAllowance, runeAdvice } from '../app/domain/runes/cleanup/rune-cleanup-advice.ts';
 import { slotMainProperties } from '../app/domain/runes/rune-properties.ts';
 
 /* This holds the quality gates themselves; the user's speed exception is checked separately. */
@@ -19,7 +19,10 @@ const base = new Map([
   ['Defence type', { hp: 10280, atk: 595, def: 749, spd: 103, criRate: 16, criDmg: 50, res: 17, acc: 5 }],
   ['HP type', { hp: 11836, atk: 653, def: 592, spd: 104, criRate: 16, criDmg: 50, res: 18, acc: 4 }],
 ]);
-assert.deepEqual(qualityAllowances, [0.20, 0.10, 0.05, 0.02, 0.01]);
+assert.deepEqual(qualityAllowances, [0.15, 0.08, 0.04, 0.016, 0.008]);
+const strict = { ...qualitySettings, runeQuality: 5, acceptedRunes: 5, intangibleRunes: 4 };
+assert.equal(readingAllowance(strict, 'acceptable', false), 4_400);
+assert.equal(readingAllowance(strict, 'acceptable', true), 15_400);
 base.set('No type', { hp: 10404, atk: 720, def: 608, spd: 104, criRate: 17, criDmg: 50, res: 17, acc: 4 });
 const roles = defaultRuneRoles();
 const population = [];

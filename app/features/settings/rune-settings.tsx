@@ -20,6 +20,7 @@ import { calculateRuneStatistics, cancelRuneStatistics, rememberedRuneStatistics
 import { runeCalculationKey } from '../../domain/runes/rune-calculation-inputs';
 import type { RuneCleanupStatistics } from '../../domain/runes/cleanup/rune-cleanup-statistics';
 import { withRuneStatisticsProtection } from '../../domain/runes/cleanup/rune-cleanup-statistics';
+import { qualityAllowances, runeQualityText } from '../../domain/runes/cleanup/rune-cleanup-advice';
 import { referenceLines } from '../../domain/reference/rune-reference-stats';
 import { ReappTargetList } from './reapp-target-list';
 import { SettingsCard } from './settings-card';
@@ -36,12 +37,12 @@ const potentialStepLabels = {
     'Take no chances — only roll guaranteed keepers',
   ],
   runeQuality: [
-    'I’m a newbie — 45 % Potential minimum, slot-balanced',
+    'I’m a newbie',
     'Been playing for a while — still some way to go',
     'I’ve got good runes, and I want more good runes',
     'G1 baby',
     'You’ve seen my replays',
-  ],
+  ].map((label, index) => `${runeQualityText(null, qualityAllowances[index], true)} · ${label}`),
   acceptedRunes: [
     'I love all my runes equally',
     'Forgiving — if there’s potential, they stay',
@@ -174,7 +175,7 @@ export function RuneSettings({ game, settings, roles, general, hardwareAccelerat
               stepLabels={potentialStepLabels.powerUpPolicy}
               onChange={(value) => void onUpdate({ powerUpPolicy: value })} />
             <PotentialSlider id="rune-quality" label="Rune quality floor" value={settings.runeQuality}
-              description="How high must a rune rank among drops of the same slot, stars and main property for a build?"
+              description="How high must a rune rank among ordinary six-star drops in the same slot?"
               stepLabels={potentialStepLabels.runeQuality}
               onChange={(value) => void onUpdate({ runeQuality: value })} />
             <PotentialSlider id="accepted-runes" label="Accepted runes" value={settings.acceptedRunes}

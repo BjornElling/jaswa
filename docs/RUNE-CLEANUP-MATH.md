@@ -544,13 +544,19 @@ and 14.2 %. A main no role can use never passes, so at the loosest stops slots 2
 Builds that differ only in the rune's own slot read one population, so a role naming
 two mains for a slot keeps one quota of that slot, not one per main.
 
-The base allowances are 20, 10, 5, 2 and 1 %. Preferred matches use the base
+The base allowances are 15, 8, 4, 1.6 and 0.8 %. Preferred matches use the base
 allowance. Accepted factors are 1, 0.95, 0.85, 0.70 and 0.55. Broken factors
 are 0.90, 0.85, 0.80 and 0.65, followed by No, which removes the event.
 Intangible multiplies the allowance by 1, 1.5, 2, 3.5 or 5. Cap the resulting
 share at 100 %. The arithmetic uses integer millionths before choosing the
 sample index. Each allowance applies to one reading. Actual retention depends
 on the union of all permitted uses and the makeup of the account.
+
+Tightening the floor reduced each base allowance by 20–25 %. The equivalence
+sweep over 582 synthetic runes and six scenarios found no increase in a rune's
+chance across readings. At the default settings, Keep fell from 40 to 35 and
+Power up fell from 81 to 72. The before and after baselines are local to `work/`
+as `rune-quality-floor-full-before.json` and `rune-quality-floor-full-after.json`.
 
 The Power-up policy stops are 1, 15, 30, 50 and 80 %. Adventurous and Balanced
 were 5 and 20 % until November 19, 2026: at the *G1 baby* quality floor the

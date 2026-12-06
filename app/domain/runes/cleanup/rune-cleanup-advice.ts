@@ -33,12 +33,12 @@ export const runeVerdictLabels: Record<RuneVerdict, string> = {
   'power-up': 'Power up', keep: 'Keep', reapp: 'Re-app', refine: 'Refine', sell: 'Sell', unavailable: 'Unavailable',
 };
 
-const qualityStops = [20, 10, 5, 2, 1];
+const qualityPermille = [150, 80, 40, 16, 8];
 const acceptedFactors = [100, 95, 85, 70, 55];
 const brokenFactors = [90, 85, 80, 65, 0];
 const intangibleFactors = [100, 150, 200, 350, 500];
 
-export const qualityAllowances = qualityStops.map((stop) => stop / 100);
+export const qualityAllowances = qualityPermille.map((stop) => stop / 1_000);
 /* Balanced and Adventurous were 20 and 5 %. At the G1 quality floor that rolled 18 and
    51 % of the Statistics births, where those stops mean about one rune in ten and one
    in five; 30 and 15 % roll 9.7 and 20.7 % of the same births. */
@@ -56,9 +56,9 @@ export const runeRankWorth = (settings: RunePotentialSettings, rank: MatchRank):
 export function readingAllowance(settings: RunePotentialSettings, rank: MatchRank, intangible: boolean): number | null {
   const rankPercent = rankFactor(settings, rank);
   if (rankPercent === 0) return null;
-  const quality = qualityStops[settings.runeQuality - 1] ?? qualityStops[2];
+  const quality = qualityPermille[settings.runeQuality - 1] ?? qualityPermille[2];
   const setPercent = intangible ? (intangibleFactors[settings.intangibleRunes - 1] ?? intangibleFactors[0]) : 100;
-  return Math.min(allowanceDenominator, quality * rankPercent * setPercent);
+  return Math.min(allowanceDenominator, quality * rankPercent * (setPercent / 10));
 }
 
 /**
