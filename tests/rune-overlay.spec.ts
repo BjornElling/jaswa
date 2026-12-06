@@ -1,4 +1,4 @@
-import { expect, test } from './test-fixtures';
+import { expect, openSettingsBar, test } from './test-fixtures';
 import type { Page } from './test-fixtures';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
@@ -123,7 +123,17 @@ test('the strictest quality floor explains the reading’s percentile bar', asyn
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto('/');
   await expect(page.getByText('Preparing your local workspace…')).toBeHidden();
+  const rail = page.getByRole('navigation');
+  const slider = page.getByLabel('Rune quality floor', { exact: true });
+  const choice = page.locator('#rune-quality-choice');
+  await rail.getByRole('button', { name: 'Settings', exact: true }).click();
+  await openSettingsBar(page, 'Runes');
+  await slider.fill('4');
+  await expect(choice).toHaveText('G1 baby');
   await page.screenshot({ path: testInfo.outputPath('floor-empty.png') });
+  await slider.fill('3');
+  await rail.getByRole('button', { name: 'Home', exact: true }).click();
+
   const game = JSON.parse(readFileSync(account, 'utf8'));
   for (const monster of game.unit_list) Object.assign(monster, {
     con: 700, atk: 700, def: 700, spd: 105,
@@ -137,23 +147,28 @@ test('the strictest quality floor explains the reading’s percentile bar', asyn
   await page.locator('input[type="file"][accept="application/json,.json"]').setInputFiles({
     name: 'floor-account.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(game)),
   });
-  await page.getByRole('navigation').getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.locator('main summary').filter({ hasText: 'Runes' }).click();
-  const slider = page.getByLabel('Rune quality floor', { exact: true });
+  await rail.getByRole('button', { name: 'Settings', exact: true }).click();
+  await openSettingsBar(page, 'Runes');
   const settings = page.locator('.slider-grid').filter({ has: slider });
-  const choice = page.locator('#rune-quality-choice');
-  await expect(choice).toContainText('Top 4 %');
+  const labels = [
+    'I’m a newbie',
+    'Been playing for a while — still some way to go',
+    'I’ve got good runes, and I want more good runes',
+    'G1 baby',
+    'You’ve seen my replays',
+  ];
+  await expect(choice).toHaveText(labels[2]);
   await page.screenshot({ path: testInfo.outputPath('floor-settings-default.png') });
   const sliderBoxes = () => settings.locator('.slider').evaluateAll((sliders) =>
     sliders.map((element) => element.getBoundingClientRect().toJSON()));
   const boxes = await sliderBoxes();
-  for (const [index, label] of ['15', '8', '4', '1.6', '0.8'].entries()) {
+  for (const [index, label] of labels.entries()) {
     await slider.fill(String(index + 1));
-    await expect(choice).toContainText(`Top ${label} %`);
+    await expect(choice).toHaveText(label);
     expect(await sliderBoxes()).toEqual(boxes);
   }
   await page.screenshot({ path: testInfo.outputPath('floor-settings-strictest.png') });
-  await page.getByRole('navigation').getByRole('button', { name: 'Rune Clean-up', exact: true }).click();
+  await rail.getByRole('button', { name: 'Rune Clean-up', exact: true }).click();
   await page.getByRole('button', { name: 'Calculate', exact: true }).click();
   const row = page.getByRole('table', { name: 'Rune verdicts' }).locator('tbody tr').filter({ hasText: 'Destroy' });
   await row.locator('.rune-link').click();

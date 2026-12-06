@@ -20,7 +20,6 @@ import { calculateRuneStatistics, cancelRuneStatistics, rememberedRuneStatistics
 import { runeCalculationKey } from '../../domain/runes/rune-calculation-inputs';
 import type { RuneCleanupStatistics } from '../../domain/runes/cleanup/rune-cleanup-statistics';
 import { withRuneStatisticsProtection } from '../../domain/runes/cleanup/rune-cleanup-statistics';
-import { qualityAllowances, runeQualityText } from '../../domain/runes/cleanup/rune-cleanup-advice';
 import { referenceLines } from '../../domain/reference/rune-reference-stats';
 import { ReappTargetList } from './reapp-target-list';
 import { SettingsCard } from './settings-card';
@@ -42,7 +41,7 @@ const potentialStepLabels = {
     'I’ve got good runes, and I want more good runes',
     'G1 baby',
     'You’ve seen my replays',
-  ].map((label, index) => `${runeQualityText(null, qualityAllowances[index], true)} · ${label}`),
+  ],
   acceptedRunes: [
     'I love all my runes equally',
     'Forgiving — if there’s potential, they stay',
