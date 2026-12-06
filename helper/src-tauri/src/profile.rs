@@ -5117,6 +5117,49 @@ mod phantom_rune_regression {
     }
 
     #[test]
+    fn temple_result_keeps_battle_teams_out_of_scenario_and_imports_current_rewards() {
+        let request = json!({"command": "BattleChaosTempleResult", "round": 2});
+        assert!(requires_account_response(&request));
+        let scenario_unit = json!({"unit_id": 11, "wizard_id": 7, "unit_master_id": 10101, "pos_id": 0});
+        let battle_unit = |id| json!({
+            "unit_id": id, "wizard_id": 7, "unit_master_id": 10101, "pos_id": 1,
+            "runes": [{"rune_id": 51, "wizard_id": 7, "set_id": 13}]
+        });
+        let reward = json!({"rune_id": 55, "wizard_id": 7, "set_id": 13});
+        for populated in [false, true] {
+            let units = if populated { json!([scenario_unit]) } else { json!([]) };
+            let mut store = ProfileStore::default();
+            assert!(store.accept_snapshot(json!({"wizard_id": 7, "unit_list": units, "runes": []})));
+            let before = store.read().unwrap();
+            let mut result = json!({"ret_code": 0, "battle_info": []});
+            assert!(!store.apply_update(&result, &request));
+            assert!(store.take_declined().missed.is_empty());
+
+            result["battle_info"] = json!({
+                "1": {"unit_list": [battle_unit(11)], "score": 100, "unit_score": [100]},
+                "2": {"unit_list": [battle_unit(12)], "score": 200, "unit_score": [200]}
+            });
+            assert!(!store.apply_update(&result, &request));
+            assert!(store.take_declined().missed.is_empty());
+            assert_eq!(store.read().unwrap().revision, before.revision);
+            assert_eq!(store.read().unwrap().data, before.data);
+
+            let other_request = json!({"command": "BattleDungeonResult_V2"});
+            assert!(store.missed_by(&result, &other_request).is_some());
+            result["changed_item_list"] = json!([{"type": 8, "info": reward}]);
+            assert!(store.apply_update(&result, &request));
+            assert!(store.take_declined().missed.is_empty());
+            let after = store.read().unwrap().data;
+            assert_eq!(after["unit_list"], units);
+            assert_eq!(after["runes"], json!([reward]));
+
+            result["battle_info"]["2"]["rune_list"] = json!([{"rune_id": 56, "wizard_id": 7, "set_id": 13}]);
+            assert_eq!(store.missed_by(&result, &request).as_deref(),
+                Some("1 rune record at battle_info.2.rune_list was not read"));
+        }
+    }
+
+    #[test]
     fn arena_reward_notification_cannot_replay_old_inventory() {
         let old_rune = |id| {
             json!({

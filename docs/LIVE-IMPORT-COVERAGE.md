@@ -470,6 +470,12 @@ model does not know this command yet" read differently.
   gear and stacks and describing awarded monsters without account unit IDs.
   The claim reads the root list alone. If that list is missing, account records
   in the crate panel still surface as unread.
+- `BattleChaosTempleResult` repeats the teams used in the run under
+  `battle_info.<round>.unit_list`. The December 6, 2026 capture matched their
+  level and experience to the roster and their gear to the Temple of Chaos
+  battle start. The result's team lists are combat snapshots, with combat
+  positions and preset gear. Current account records elsewhere in the answer
+  still follow the ordinary live import rules.
 - `getServerArenaRewardInfoForNoti_v2` is a historical award notification,
   never an account mutation. Its `user_reward_info.reward_result` repeats
   `changed_item_list` records from when the rewards were awarded; replaying

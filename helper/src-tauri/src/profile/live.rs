@@ -489,7 +489,12 @@ fn unread(response: &Value, request: &Value, scope: &Scope<'_>, read_ids: &HashS
                 let has_subjugation_rewards = path.is_empty() && scope.command == SUBJUGATION_CLAIM
                     && value.get("changed_item_list").is_some_and(Value::is_array);
                 for (key, entry) in map {
+                    // The round's monsters show their combat positions and preset gear.
+                    let temple_team = scope.command == "battlechaostempleresult"
+                        && matches!(path, "battle_info.1" | "battle_info.2" | "battle_info.3")
+                        && key == "unit_list" && entry.is_array();
                     if understood_elsewhere(key)
+                        || temple_team
                         || (scope.picked_reward(path).is_some() && key == "before")
                         || (path.is_empty() && key == "inventory_item_expire_list" && scope.reads_expiring_inventory())
                         || (path.is_empty() && scope.reappraisal_candidate(key))
