@@ -332,10 +332,8 @@ that preset. A rune's `occupiedId` on the imported item is its Scenario owner (`
 inventory); the page reads every rune through `runesInPreset`, which returns copies whose
 `occupiedId` is the owner **in that preset**, or `null` where none of the preset's monsters
 carries it. So in this calculation `occupiedId` means "engraved on this monster in this
-preset", and a rune engraved only in other presets counts as not engraved in this one,
-because a preset holds its own gear. A deck of a pool is the exception: what the pool's
-other decks hold (`poolRunes`, `DECK-PRESETS.md` §4) is withheld by the rule below, and an
-engrave that brings such a rune in takes it off those decks.
+preset". Other presets' placements affect which runes are available under the rule below.
+Engraving a rune from another deck of the pool takes it off that deck (`DECK-PRESETS.md` §4).
 
 A **candidate** is one rune in one end state: as it stands, or with the Gem and
 Grindstones the settings allow. A rune enters its own slot's list when:
@@ -370,14 +368,18 @@ Grindstones the settings allow. A rune enters its own slot's list when:
     room of both wordings, so choosing another preset or monster moves nothing;
   - the place a build names and this rule read one source, the preset's `runeOwner` —
     in Scenario its monsters' lists — through `runesInPreset`;
-  - a rune **another deck of the pool** holds is never ranked: it is taken only with
-    *Include runes from higher-priority monsters*, never under *Only runes not engraved in
-    preset*, and never while it is locked there. That goes for a rune this monster carries
-    too, where the game let the overlap be saved: it fields neither team, so it is neither
-    kept as the slot's answer — not even under *Fill empty slots only*, which reads that
-    slot as empty — nor kept in a found build, which is dimmed as engraved elsewhere. A
-    Lock on this monster is the user's word and keeps it; engraving a build that keeps it
-    takes it off the other deck;
+  - a rune **another deck of the pool** holds is available from later presets in the
+    menu order. If any earlier preset holds it, *Include runes from higher-priority
+    monsters* must be ticked. *Only runes not engraved in preset* withholds it, as
+    does a lock on any other deck of the pool. That goes for a rune this monster carries
+    too, where the game let the overlap be saved. If the rule withholds it, *Just fill
+    in empty slots* treats the slot as open and a found build keeping it is dimmed as
+    engraved elsewhere. A Lock on this monster keeps it, and engraving a build that
+    keeps it takes it off the other deck;
+  - a rune **only engraved in independent presets of the same confirmed content**
+    follows the same order. *Only runes not engraved in preset* withholds it, and an
+    earlier preset requires *Include runes from higher-priority monsters*. Existing
+    placements can be shared across these presets, so an engrave leaves them in place;
   - *Include* has nothing to decide while *Only runes not engraved in preset* is ticked;
     the page disables it there and keeps the stored choice for when it applies again.
     Scenario is no team, but it ranks by its own priority list, so *Include* decides
@@ -951,7 +953,8 @@ needs a running dev server and a card, and is not part of `npm test`.
    saved import, its former runes returning to inventory; in a game preset it rewrites that
    preset's saved gear, a preset that saved only its monsters first taking every member's
    Scenario gear; in a preset built in JASWA it writes the preference. A rune taken from
-   another monster of the same preset leaves that monster; no other preset changes. There
+   another monster of the same preset leaves that monster. A rune claimed from a shared
+   pool also leaves its other holders in that pool (§3). There
    is no separate plan or undo state. Gems, Grindstones and future power-ups remain
    modifications to perform in the game. Engraving in Scenario or a game preset is
    unavailable under *Always synchronized*; a preset built in JASWA may always be engraved.

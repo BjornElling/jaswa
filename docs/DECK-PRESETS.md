@@ -299,19 +299,17 @@ together.
 - Each deck knows what the pool's other decks hold (`poolRunes`, with the deck
   and monster holding each rune, `poolArtifactIds`, `poolTakenUnitIds`), so
   JASWA never forms an overlap:
-  - **whose runes a monster may take is one rule, `rune-sources.ts`.** Teams
-    are never ranked against each other: a rune another deck of the pool
-    holds is withheld unless *Include runes from higher-priority monsters* is
-    ticked, and *Only runes not engraved in preset* withholds it always. A
-    rune locked on another deck is withheld whatever the switches say. **A
-    rune the monster carries here and another deck holds too is no
-    exception:** the game let the overlap be saved but fields neither team
-    with it, so it is withheld from both monsters alike, and a build keeps it
-    only on the same terms as taking it. Inside the team, the priority list
-    rules as before (§5);
+  - **whose runes a monster may take is one rule, `rune-sources.ts`.** Any
+    monster may take a rune from a later preset in the pool. Preset order
+    follows the content menu, then preset number. An earlier holder requires
+    *Include runes from higher-priority monsters*. *Only runes not engraved
+    in preset* withholds every pool rune, and a lock on any other deck holds
+    whatever the switches say. A rune the monster already carries follows
+    these same rules whenever another deck in the pool holds it too. Inside
+    the team, the monster priority list rules (§5);
   - an engrave of a build **takes every such rune it keeps or brings in off
     every deck of the pool holding it**, remembering where it sat there — the
-    one write into another deck, and the price of including it. Engraving a
+    one write into another deck. Engraving a
     build that keeps an overlapping rune is the user settling the overlap in
     this deck's favour. A Lock claims only its own rune and an Exclude none,
     so neither settles an overlap of another rune;
@@ -398,9 +396,11 @@ an import, and are checked one preset at a time on load.
   this team: a monster may take a rune from one below it, from one above it
   only with *Include runes from higher-priority monsters*. In Scenario, whose
   list the user fills, a monster off the list outranks no one and takes no
-  engraved rune without that switch. Priority never
-  reaches another team; a rune another deck of the pool holds is taken only
-  with that same switch (`rune-sources.ts`).
+  engraved rune without that switch. Between presets of the same confirmed
+  content, or different contents in one pool, preset order takes precedence
+  over both teams' monster lists (`rune-sources.ts`). If two presets can share
+  a rune, this only ranks a rune held outside the selected preset. Engraving
+  that rune leaves the other independent placement in place.
 - Each monster has a shortcut to Rune Optimization in that preset. The preset
   has one *Speed tuning*, under *Add preset* and *Delete preset*, which opens
   its team over Presets — the overlay Speed Tuning's own lines open — disabled

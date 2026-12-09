@@ -862,8 +862,8 @@ for (const filled of [0, 1, 3, 5, 6]) {
   input.locks = {};
   input.runes = input.runes.map((rune) => ({ ...rune, occupiedId: rune.slot === 1 && rune === input.runes.find((entry) => entry.slot === 1) ? input.unitId : null }));
   const shared = input.runes.find((rune) => rune.occupiedId === input.unitId);
-  input.withheld = withheldRunes({ kind: 'game', runeOwner: new Map([[shared.id, input.unitId]]),
-    poolRunes: new Map([[shared.id, [{ presetId: 'deck-23-1', unitId: '99' }]]]) }, input.unitId, [], input.settings, {});
+  input.withheld = withheldRunes({ runeOwner: new Map([[shared.id, input.unitId]]), alternativeRunes: new Map(),
+    poolRunes: new Map([[shared.id, [{ presetId: 'deck-23-1', unitId: '99', higherPriority: true }]]]) }, input.unitId, [], input.settings, {});
   assert.deepEqual(input.withheld, { [shared.id]: '99' }, 'a shared rune on this monster is the other deck\'s as much as its own');
   input.requirements = { ...input.requirements, builds: [], allowBroken: true,
     allowIntangible: true, slotMains: { slot2: [], slot4: [], slot6: [] }, targets: {}, ceilings: {} };

@@ -1163,11 +1163,11 @@ test('a rune on the optimized monster in Scenario is inventory in another preset
   await detail.screenshot({ path: testInfo.outputPath('scenario-engraved-preset-engraved.png') });
 });
 
-test('a rune another team of a team pool holds is withheld until included, names its team, and leaves it on engrave', async ({ page }, testInfo) => {
+test('World Guild Battle takes runes in preset order and follows the selection switches', async ({ page }, testInfo) => {
   test.slow();
   await page.setViewportSize({ width: 1920, height: 1080 });
   await freshWorkspace(page);
-  /* Temple of Chaos 1 holds 11 on the account's only six runes; Temple of Chaos 2 holds 12 on none.
+  /* World Guild Battle 1 has the account's only six runes.
      The two teams fight in one battle, so a rune stands in one of them only. */
   const elevenRunes = base.unit_list.find((unit: { unit_id: number }) => unit.unit_id === 11).runes;
   const runeIds = elevenRunes.map((rune: { rune_id: number }) => rune.rune_id);
@@ -1176,15 +1176,16 @@ test('a rune another team of a team pool holds is withheld until included, names
     runes: [],
     unit_list: base.unit_list.map((unit: { unit_id: number; runes: unknown[] }) => ({ ...unit, runes: unit.unit_id === 11 ? elevenRunes : [] })),
     deck_list: [
-      { deck_type: 23, deck_seq: 1, unit_id_list: [11, 0, 0, 0, 0], equip: [{ unit_id: 11, rune_id_list: runeIds, artifact_id_list: [] }] },
-      { deck_type: 23, deck_seq: 2, unit_id_list: [12, 0, 0, 0, 0], equip: [{ unit_id: 12, rune_id_list: [], artifact_id_list: [] }] },
+      { deck_type: 2, deck_seq: 2, unit_id_list: [12, 0, 0], equip: [{ unit_id: 12, rune_id_list: [], artifact_id_list: [] }] },
+      { deck_type: 2, deck_seq: 1, unit_id_list: [11, 0, 0], equip: [{ unit_id: 11, rune_id_list: runeIds, artifact_id_list: [] }] },
     ],
   };
   await page.locator('input[type="file"][accept="application/json,.json"]').setInputFiles({
     name: 'team-pool.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(poolAccount)),
   });
   await openOptimization(page);
-  await page.getByLabel('Preset', { exact: true }).selectOption('deck-23-2');
+  const preset = page.getByLabel('Preset', { exact: true });
+  await preset.selectOption('deck-2-2');
   await page.getByLabel('Monster', { exact: true }).selectOption('12');
   const settings = page.getByRole('complementary', { name: 'Settings' });
   const freeOnly = settings.getByLabel('Only runes not engraved in preset');
@@ -1212,13 +1213,13 @@ test('a rune another team of a team pool holds is withheld until included, names
   const detail = page.getByRole('dialog', { name: 'Build 1' });
   await expect(detail.locator('.rune-build-card')).toHaveCount(6);
   for (const card of await detail.locator('.rune-build-card').all()) {
-    await expect(card.locator('.rune-build-card-where').first()).toContainText('· Temple of Chaos 1');
-    await expect(card.locator('.rune-build-card-where-value [title$="· Temple of Chaos 1"]')).toHaveCount(1);
+    await expect(card.locator('.rune-build-card-where').first()).toContainText('· World Guild Battle 1');
+    await expect(card.locator('.rune-build-card-where-value [title$="· World Guild Battle 1"]')).toHaveCount(1);
   }
   const circleBefore = await box(detail.locator('.rune-build-circle'));
   await detail.screenshot({ path: testInfo.outputPath('team-pool-included.png') });
 
-  /* Engraved, the runes leave Temple of Chaos 1, so the pool never holds one twice. */
+  /* Engraving claims the runes from the first team. */
   await detail.getByRole('button', { name: 'Engrave on monster' }).click();
   await expect(detail.getByRole('button', { name: 'Engraved', exact: true })).toBeDisabled();
   expect(await box(detail.locator('.rune-build-circle'))).toEqual(circleBefore);
@@ -1227,9 +1228,36 @@ test('a rune another team of a team pool holds is withheld until included, names
   const gearIn = (seq: number, unitId: number) => decks.find((entry) => entry.deck_seq === seq)?.equip?.find((entry) => entry.unit_id === unitId)?.rune_id_list;
   expect(gearIn(1, 11)).toEqual([]);
   expect([...gearIn(2, 12) ?? []].sort()).toEqual([...runeIds].sort());
+
+  await page.keyboard.press('Escape');
+  await preset.selectOption('deck-2-1');
+  await page.getByLabel('Monster', { exact: true }).selectOption('11');
+  if (await rank.inputValue() === '') await rank.selectOption('spd');
+  await include.uncheck();
+  const fillEmpty = settings.getByLabel('Just fill in empty slots');
+  const fillBox = await box(fillEmpty);
+  await freeOnly.check();
+  await fillEmpty.check();
+  await page.getByRole('button', { name: 'Calculate', exact: true }).click();
+  await expect(page.getByText(/No rune can fill slot 1, 2, 3, 4, 5, 6/)).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('world-guild-inventory-only.png'), fullPage: true });
+
+  await freeOnly.uncheck();
+  await expect(include).not.toBeChecked();
+  expect(await box(fillEmpty)).toEqual(fillBox);
+  await page.getByRole('button', { name: 'Calculate', exact: true }).click();
+  await page.getByRole('button', { name: 'Show build 1', exact: true }).click();
+  for (const card of await detail.locator('.rune-build-card').all()) {
+    await expect(card.locator('.rune-build-card-where').first()).toContainText('· World Guild Battle 2');
+  }
+  await page.screenshot({ path: testInfo.outputPath('world-guild-earlier-preset-build.png'), fullPage: true });
+  await detail.getByRole('button', { name: 'Engrave on monster' }).click();
+  await expect(detail.getByRole('button', { name: 'Engraved', exact: true })).toBeDisabled();
+  const updated = await savedDecks(page) as unknown as SavedTeam[];
+  expect(updated.find((entry) => entry.deck_seq === 2)?.equip?.[0]?.rune_id_list).toEqual([]);
 });
 
-test('a rune two teams of a pool both carry is kept by neither until included, and engraving settles it', async ({ page }, testInfo) => {
+test('a later team needs Include to keep overlapping runes, and engraving settles the overlap', async ({ page }, testInfo) => {
   test.slow();
   await page.setViewportSize({ width: 1920, height: 1080 });
   await freshWorkspace(page);

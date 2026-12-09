@@ -472,8 +472,8 @@ parts an agent must not quietly break:
   Rift Raid and World Guild Battle — while Siege Battle attacks
   do not; a deck whose content is only assumed joins no pool. A pool limits
   what JASWA does, never what it reads, so an overlap the game allowed is shown
-  as it stands and flagged, nothing here forms a new one, and no build keeps
-  one: the overlapping rune is withheld from both its monsters. A relic belongs
+  as it stands and flagged. An engrave that claims the overlapping rune
+  settles it. A relic belongs
   to Scenario and is read into every preset. Placement is resolved once at
   import; an item's own `occupiedId` names its Scenario monster only, and
   every reading of a monster's slots, stats or speed takes its context as an
@@ -487,9 +487,9 @@ parts an agent must not quietly break:
   applies the game's remembered-placement rule; no other workspace resolves a
   rune's current location from one preset. **Whose engraved runes a monster
   may take is one rule, `app/domain/placements/rune-sources.ts`:** a teammate's by the
-  team's priority list, another deck of its pool's only with *Include runes
-  from higher-priority monsters* — teams and phases are never ranked against
-  each other — and an engrave that takes such a rune takes it off that deck.
+  team's priority list, and another preset's by its order in the content or
+  shared pool. *Include runes from higher-priority monsters* lifts both priority
+  limits. An engrave that claims a pool rune takes it off the other holders.
   The search and the re-reading of a build read its answer (`withheld`); no
   other module decides it.
 - **One Gem rule and one Grindstone rule, however many workspaces spend them.**

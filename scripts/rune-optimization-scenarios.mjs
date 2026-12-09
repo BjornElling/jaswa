@@ -28,7 +28,7 @@ export function withheldIn(input, index, settings = input.settings) {
   const runeOwner = new Map(input.runes.filter((rune) => rune.occupiedId !== null).map((rune) => [rune.id, rune.occupiedId]));
   const above = index % 4 === 3 ? ['2'] : [];
   const rest = [...new Set(runeOwner.values())].filter((owner) => owner !== input.unitId && !above.includes(owner));
-  return withheldRunes({ kind: 'game', runeOwner, poolRunes: new Map() }, input.unitId, [...above, input.unitId, ...rest], settings, {});
+  return withheldRunes({ runeOwner, poolRunes: new Map(), alternativeRunes: new Map() }, input.unitId, [...above, input.unitId, ...rest], settings, {});
 }
 
 /** Scarce grades expose craft choices that an independent per-rune guide can miss. */

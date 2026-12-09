@@ -342,9 +342,9 @@ const occupiedIn = (presetId) => Object.fromEntries(runesInPreset(poolRunes, fin
 assert.equal(occupiedIn('deck-23-2')['5013'], null, 'each team is read alone: a rune on another team is not engraved in this one');
 assert.equal(occupiedIn('deck-23-2')['5007'], '12', 'and the team\'s own Scenario gear is its own');
 assert.deepEqual([...find(pooled, 'deck-23-2').poolRunes.keys()].sort(), [...arenaEleven].sort(), 'a team knows every rune another team of its pool holds');
-assert.deepEqual(find(pooled, 'deck-23-2').poolRunes.get('5013'), [{ presetId: 'deck-23-1', unitId: '11' }], 'and where');
+assert.deepEqual(find(pooled, 'deck-23-2').poolRunes.get('5013'), [{ presetId: 'deck-23-1', unitId: '11', higherPriority: true }], 'and where');
 
-/* Whose runes a monster may take (`rune-sources.ts`): another team's only when included, never ranked. */
+/* Preset order takes precedence over both teams' monster lists. */
 const sources = (runesOnOtherMonsters, includeHigherPriority) => ({ runesOnOtherMonsters, includeHigherPriority });
 assert.equal(withheldRunes(find(pooled, 'deck-23-2'), '12', [], sources(true, false), noRuneLocks)['5013'], '11',
   'a rune another team holds is withheld, and names its holder');
@@ -353,24 +353,41 @@ assert.equal(withheldRunes(find(pooled, 'deck-23-2'), '12', [], sources(true, tr
   'including higher-priority monsters opens the other teams too');
 assert.equal(withheldRunes(find(pooled, 'deck-23-2'), '12', [], sources(false, true), noRuneLocks)['5013'], '11',
   'only runes engraved nowhere: Include has nothing to decide');
+assert.equal(withheldRunes(find(pooled, 'deck-23-1'), '11', [], sources(true, false), noRuneLocks)['5007'], undefined,
+  'any monster can take from a later team');
+assert.equal(withheldRunes(find(pooled, 'deck-23-1'), '11', [], sources(false, true), noRuneLocks)['5007'], '12',
+  'inventory only also blocks later teams');
 assert.equal(includeHigherPriorityApplies(sources(false, true)), false, 'so the page disables it');
 assert.equal(includeHigherPriorityApplies(sources(true, true)), true, 'and nowhere else, Scenario included');
 /* Scenario is no team but ranks by its own list, and the switch lifts that list as anywhere. */
-const scenarioPreset = { kind: 'scenario', runeOwner: new Map([['a', '1'], ['b', '2']]), poolRunes: new Map() };
+const scenarioPreset = { runeOwner: new Map([['a', '1'], ['b', '2']]), poolRunes: new Map(), alternativeRunes: new Map() };
 assert.deepEqual(withheldRunes(scenarioPreset, '2', ['1', '2'], sources(true, false), noRuneLocks), { a: '1' }, 'Scenario spares the copy above');
 assert.deepEqual(withheldRunes(scenarioPreset, '2', ['1', '2'], sources(true, true), noRuneLocks), {}, 'and Include lifts it there too');
-assert.equal(withheldRunes(find(pooled, 'deck-1-1'), '11', [], sources(true, false), noRuneLocks)['5013'], undefined, 'outside a pool nothing is held back');
+assert.equal(withheldRunes(find(pooled, 'deck-1-1'), '11', [], sources(true, false), noRuneLocks)['5013'], undefined, 'other contents do not reserve runes');
+const arenaGame = { ...poolGame, data: { ...poolGame.data, deck_list: [
+  deck(1, 2, [12], [gear(12, [5007])]),
+  deck(1, 1, [11], [gear(11, [5013])]),
+] } };
+const arenaAlternatives = readPresets(arenaGame.data, []);
+const arenaFirst = find(arenaAlternatives, 'deck-1-1');
+const arenaSecond = find(arenaAlternatives, 'deck-1-2');
+assert.deepEqual(withheldRunes(arenaFirst, '11', ['11'], sources(true, false), noRuneLocks), {}, 'the first alternative can use the second’s runes');
+assert.deepEqual(withheldRunes(arenaFirst, '11', ['11'], sources(false, true), noRuneLocks), { 5007: '12' }, 'inventory only excludes runes held by other alternatives');
+assert.deepEqual(withheldRunes(arenaSecond, '12', ['12'], sources(true, false), noRuneLocks), { 5013: '11' }, 'the second alternative protects the first’s runes');
+assert.deepEqual(withheldRunes(arenaSecond, '12', ['12'], sources(true, true), noRuneLocks), {}, 'Include lifts alternative priority');
+assert.deepEqual(gearOf(engraveImportedGame(arenaGame, arenaFirst, '11', ['5007']).data, 1, 2), gearOf(arenaGame.data, 1, 2),
+  'claiming a rune outside a pool does not write into other presets');
 const lockedThere = { 'deck-23-1': { 11: { 5013: 'locked' } } };
 assert.equal(withheldRunes(find(pooled, 'deck-23-2'), '12', [], sources(true, true), lockedThere)['5013'], '11',
   'a rune locked on another team stays there, included or not');
 /* Inside one team the priority list rules: a copy takes from one below it, from one above only when included. */
-const teamPreset = { kind: 'game', runeOwner: new Map([['a', '1'], ['b', '2'], ['c', '3']]), poolRunes: new Map() };
+const teamPreset = { ...scenarioPreset, runeOwner: new Map([['a', '1'], ['b', '2'], ['c', '3']]) };
 assert.deepEqual(withheldRunes(teamPreset, '2', ['1', '2', '3'], sources(true, false), noRuneLocks), { a: '1' }, 'the copy above is spared, the one below is not');
 assert.deepEqual(withheldRunes(teamPreset, '2', ['1', '2', '3'], sources(true, true), noRuneLocks), {}, 'included, nothing is spared');
 assert.deepEqual(withheldRunes(teamPreset, '2', ['1', '2', '3'], sources(false, true), noRuneLocks), { a: '1', c: '3' }, 'only free runes: every teammate\'s are kept');
 assert.deepEqual(withheldRunes(teamPreset, '1', ['1'], sources(true, false), noRuneLocks), {}, 'a copy on the list takes from every copy off it');
 /* Off Scenario's list, a copy outranks no one: not those on it, not those off it. */
-const unlistedScenario = { kind: 'scenario', runeOwner: new Map([['a', '1'], ['b', '2'], ['c', '3']]), poolRunes: new Map() };
+const unlistedScenario = teamPreset;
 assert.deepEqual(withheldRunes(unlistedScenario, '3', ['1'], sources(true, false), noRuneLocks), { a: '1', b: '2' },
   'a copy off the list takes no engraved rune, from on the list or off it');
 assert.deepEqual(withheldRunes(unlistedScenario, '3', [], sources(true, false), noRuneLocks), { a: '1', b: '2' },
@@ -404,7 +421,10 @@ assert.deepEqual(find(shared, 'deck-23-2').runesOf.get('12'), poolBuild, 'a team
 assert.deepEqual(find(shared, 'deck-23-2').poolConflicts.runeIds, ['5013'], 'and the overlap is marked as a fault');
 assert.equal(withheldRunes(find(shared, 'deck-23-2'), '12', [], sources(true, false), noRuneLocks)['5013'], '11',
   'a shared rune the monster carries is the other team\'s as much as its own');
-assert.equal(withheldRunes(find(shared, 'deck-23-1'), '11', [], sources(true, false), noRuneLocks)['5013'], '12', 'on both sides');
+assert.equal(withheldRunes(find(shared, 'deck-23-1'), '11', [], sources(true, false), noRuneLocks)['5013'], undefined,
+  'the earlier team may settle the overlap in its favour without Include');
+assert.equal(withheldRunes(find(shared, 'deck-23-1'), '11', [], sources(true, true), { 'deck-23-2': { 12: { 5013: 'locked' } } })['5013'], '12',
+  'a lock in a later team still holds');
 assert.equal(withheldRunes(find(shared, 'deck-23-2'), '12', [], sources(true, true), noRuneLocks)['5013'], undefined,
   'kept only when higher-priority monsters are included');
 assert.equal(withheldRunes(find(shared, 'deck-23-2'), '12', [], sources(false, true), noRuneLocks)['5013'], '11',
@@ -470,8 +490,9 @@ assert.equal(find(raidPresets, 'deck-2-2').contentAssumed, false);
 assert.equal(find(raidPresets, 'deck-2-2').pool, 'pool:world-guild', 'World Guild Battle is a team pool');
 assert.deepEqual(find(raidPresets, 'deck-2-2').poolConflicts.runeIds, ['101'], 'its teams may not share a rune');
 assert.equal(withheldRunes(find(raidPresets, 'deck-2-2'), '2', [], sources(true, false), noRuneLocks)['101'], '1',
-  'and the rune both carry is kept by neither');
-assert.equal(withheldRunes(find(raidPresets, 'deck-2-1'), '1', [], sources(true, false), noRuneLocks)['101'], '2', 'on both sides');
+  'the second team cannot take from the first');
+assert.equal(withheldRunes(find(raidPresets, 'deck-2-1'), '1', [], sources(true, false), noRuneLocks)['101'], undefined,
+  'the first team can take from the second');
 /* An assumed content is listed and marked, but joins no pool: a guess withholds no rune. */
 const assumedPresets = readPresets(createImportedGame('assumed.json', clone({ ...raids, deck_list: [deck(25, 101, [1], [gear(1, [101])])] }),
   validateGameFile({ ...raids, deck_list: [deck(25, 101, [1], [gear(1, [101])])] })).data, []);
@@ -488,6 +509,8 @@ assert.equal(withheldRunes(find(raidPresets, 'deck-20-1'), '2', [], sources(true
   'Rune Optimization in one phase is not offered a rune another phase holds');
 assert.equal(withheldRunes(find(raidPresets, 'deck-20-1'), '2', [], sources(true, true), noRuneLocks)['101'], undefined,
   'unless higher-priority monsters are included');
+assert.equal(withheldRunes(find(raidPresets, 'deck-19-1'), '1', [], sources(true, false), noRuneLocks)['101'], undefined,
+  'the first phase may claim a rune held by later phases');
 const phaseAccount = { ...optimization, deck_list: [
   deck(19, 1, [11], [gear(11, arenaEleven.map(Number))]),
   deck(19, 2, [11], [gear(11, arenaEleven.map(Number))]),

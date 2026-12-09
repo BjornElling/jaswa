@@ -138,7 +138,7 @@ function withDeckGear(data: GameRecord, preset: Preset, equip: GameRecord[]): Ga
  * Engrave a build in Scenario or in one of the game's presets, remembering where
  * each rune it moves sat. Outside a pool only the chosen preset changes. In a
  * pool, every rune of `claimed` another deck of the pool holds — which
- * `withheldRunes` offered only because the user included it — is taken off
+ * `withheldRunes` admitted — is taken off
  * every deck holding it, so the pool stays whole (`DECK-PRESETS.md` §4). A
  * whole build claims all six, those the monster already carries included: an
  * overlap the game let be saved fields neither team, and engraving the build is

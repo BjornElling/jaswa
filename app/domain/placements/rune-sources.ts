@@ -17,14 +17,13 @@ import type { RuneOptimizationSettings } from '../profiles/rune-optimization-set
  *   it on the team's priority list or off it; from one above it only with
  *   *Include runes from higher-priority monsters*. A monster off the list —
  *   only Scenario has one — takes no engraved rune without *Include*.
- * - **A rune another deck of its pool holds** — any other team of a team pool
- *   such as World Guild Battle, any deck of another phase of Dimension Raid — is
- *   never ranked against this team: it may be taken only with *Include runes
- *   from higher-priority monsters*, and an engrave then takes it off that deck.
- *   That holds for a rune this monster carries as well: an overlap the game let
- *   be saved is the other deck's as much as this one's.
- * - ***Only runes not engraved in preset*** takes none of the two, and leaves
- *   *Include* nothing to decide.
+ * - **A rune another preset holds** follows preset order before monster order.
+ *   Any holder above this preset needs *Include runes from higher-priority
+ *   monsters*. In a shared pool this applies even to a rune the monster already
+ *   carries, because engraving it claims it from the other presets. Independent
+ *   presets can keep their existing placements.
+ * - ***Only runes not engraved in preset*** withholds teammates' and other
+ *   presets' runes, and leaves *Include* nothing to decide.
  * - **A rune locked** to a monster of another deck of the pool stays there,
  *   whatever the switches say: a lock is the user's own word. Locks inside this
  *   team reach the search on their own (`runeLocksFor`).
@@ -44,11 +43,11 @@ export function includeHigherPriorityApplies(settings: Pick<RuneSourceSettings, 
 
 /**
  * Every engraved rune `unitId` may not take, by rune, with the copy holding it —
- * in this team, or in another deck of its pool — so a dimmed build can say whose
+ * in this team or another preset — so a dimmed build can say whose
  * rune it would have taken.
  */
 export function withheldRunes(
-  preset: Pick<Preset, 'kind' | 'runeOwner' | 'poolRunes'>, unitId: string, priority: MonsterPriority,
+  preset: Pick<Preset, 'runeOwner' | 'poolRunes' | 'alternativeRunes'>, unitId: string, priority: MonsterPriority,
   settings: RuneSourceSettings, locks: RuneLocks,
 ): Record<string, string> {
   const include = includeHigherPriorityApplies(settings) && settings.includeHigherPriority;
@@ -57,13 +56,19 @@ export function withheldRunes(
     if (owner === unitId) continue;
     if (!settings.runesOnOtherMonsters || (!include && !outranks(priority, unitId, owner))) withheld[runeId] = owner;
   }
+  for (const [runeId, holder] of preset.alternativeRunes) {
+    if (!settings.runesOnOtherMonsters || (!include && holder.higherPriority)) withheld[runeId] = holder.unitId;
+  }
   for (const [runeId, holders] of preset.poolRunes) {
     /* No exception for a rune this monster carries here too: the game let the
        overlap be saved but fields neither team with it, so keeping it is no
        answer either. Taken like any other deck's rune, an engrave settles it. */
     const locked = holders.find((holder) => runeLockOf(locks, holder.presetId, holder.unitId, runeId) === 'locked');
     if (locked) withheld[runeId] = locked.unitId;
-    else if (!include) withheld[runeId] ??= holders[0].unitId;
+    else if (!include) {
+      const reserved = settings.runesOnOtherMonsters ? holders.find((holder) => holder.higherPriority) : holders[0];
+      if (reserved) withheld[runeId] ??= reserved.unitId;
+    }
   }
   return withheld;
 }

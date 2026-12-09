@@ -78,11 +78,11 @@ export type Preset = {
   /**
    * Every rune another deck of the pool holds, by rune, with each deck and
    * monster holding it — every other team of a team pool, every deck of another
-   * phase of a phase pool. Rune Optimization withholds them unless the user
-   * includes them (`rune-sources.ts`), and an engrave that takes one takes it
-   * off each holder.
+   * phase of a phase pool. An engrave that takes one takes it off each holder.
    */
-  poolRunes: ReadonlyMap<string, readonly PoolHolder[]>;
+  poolRunes: ReadonlyMap<string, readonly PresetRuneHolder[]>;
+  /** The first holder of each rune in the content's other independent presets. */
+  alternativeRunes: ReadonlyMap<string, PresetRuneHolder>;
   poolArtifactIds: ReadonlySet<string>;
   /** Monsters standing in another deck of a pool that shares its monsters, which this preset may not take in. */
   poolTakenUnitIds: ReadonlySet<string>;
@@ -117,7 +117,7 @@ function owners(gearOf: ReadonlyMap<string, readonly string[]>): Map<string, str
 export type PoolConflicts = { runeIds: readonly string[]; artifactIds: readonly string[]; unitIds: readonly string[] };
 
 /** Where another deck of a pool holds a rune: the deck, and its monster carrying it. */
-export type PoolHolder = { presetId: string; unitId: string };
+type PresetRuneHolder = { presetId: string; unitId: string; higherPriority: boolean };
 
 const noPoolConflicts: PoolConflicts = { runeIds: [], artifactIds: [], unitIds: [] };
 
@@ -125,7 +125,8 @@ const noPoolConflicts: PoolConflicts = { runeIds: [], artifactIds: [], unitIds: 
 function placement(runesOf: ReadonlyMap<string, readonly string[]>, artifactsOf: ReadonlyMap<string, readonly string[]>) {
   const runeOwner = owners(runesOf);
   const artifactOwner = owners(artifactsOf);
-  return { runesOf, artifactsOf, runeOwner, artifactOwner, pool: null, poolRunes: new Map<string, PoolHolder[]>(), poolArtifactIds: new Set<string>(),
+  return { runesOf, artifactsOf, runeOwner, artifactOwner, pool: null, poolRunes: new Map<string, PresetRuneHolder[]>(),
+    alternativeRunes: new Map<string, PresetRuneHolder>(), poolArtifactIds: new Set<string>(),
     poolTakenUnitIds: new Set<string>(), poolConflicts: noPoolConflicts };
 }
 
@@ -205,18 +206,17 @@ export function readPresets(data: GameRecord | undefined, own: readonly OwnPrese
   const ownedRunes = new Set(ids(data.runes, 'rune_id'));
   const ownedArtifacts = new Set(ids(data.artifacts, 'rid'));
   const slotOf = runeSlots(data);
-  const rest = joinPools([
+  const rest = [
     ...readDeckPresets(data).map((deck) => readGamePreset(deck, fallback)),
     ...own.filter((entry) => hasOneRunePerSlot(entry, slotOf)).map((entry) => readOwnPreset(entry, fallback, ownedRunes, ownedArtifacts)),
-  ]).map((preset, at) => ({ preset, at }))
-    .sort((left, right) => presetOrder(left.preset, right.preset) || left.at - right.at)
-    .map((entry) => entry.preset);
-  return [fallback, ...rest];
+  ].sort(presetOrder);
+  return [fallback, ...readOtherPresetPlacements(rest)];
 }
 
 /**
- * The game's decks of one pool — one content's, or all of Dimension Raid's
- * phases' — each told what the others hold.
+ * For each preset, read the runes held by others in its content or pool in
+ * the same order as the preset menu. Independent placements only affect
+ * rune selection, while a shared pool also constrains engraving.
  * Two kinds of pool, one rule: every deck that can stand in the same battle
  * reserves against this one. In a team pool — World Guild Battle, Temple of
  * Chaos — that is every other team; in a phase pool (`oneDeckPerContent`) the
@@ -234,30 +234,48 @@ export function readPresets(data: GameRecord | undefined, own: readonly OwnPrese
  * likeliest content, marked *Content assumed*, and is read as a placement of
  * its own until the game's screen confirms the content.
  */
-function joinPools(presets: Preset[]): Preset[] {
+function readOtherPresetPlacements(presets: Preset[]): Preset[] {
   const poolKey = (preset: Preset) => (preset.kind === 'game' && !preset.contentAssumed && preset.content?.sharedPool
     ? `pool:${preset.content.sharedPool.id}` : null);
   const pools = new Map<string, Preset[]>();
+  const contentPresets = new Map<string, Preset[]>();
+  const rank = new Map(presets.map((preset, index) => [preset, index] as const));
   for (const preset of presets) {
     const key = poolKey(preset);
     if (key) pools.set(key, [...pools.get(key) ?? [], preset]);
+    if (preset.content && !preset.contentAssumed) {
+      const { id } = preset.content;
+      contentPresets.set(id, [...contentPresets.get(id) ?? [], preset]);
+    }
   }
-  return presets.map((preset) => {
+  return presets.map((preset, index) => {
     const key = poolKey(preset);
-    if (!key) return preset;
     /* A phase's own decks are alternatives and reserve nothing against it; the
        content id is the phase boundary. Gear and monsters follow the same decks. */
     const alternatives = preset.content?.sharedPool?.oneDeckPerContent ?? false;
-    const others = (pools.get(key) ?? []).filter((entry) => entry !== preset
+    const others = (key ? pools.get(key) ?? [] : []).filter((entry) => entry !== preset
       && !(alternatives && entry.content?.id === preset.content?.id));
+    const otherPoolPresets = new Set(others);
+    const siblings = preset.content && !preset.contentAssumed ? contentPresets.get(preset.content.id) ?? [] : [];
+    const holder = (entry: Preset, unitId: string): PresetRuneHolder => ({
+      presetId: entry.id, unitId, higherPriority: (rank.get(entry) ?? index) < index,
+    });
+    const alternativeRunes = new Map<string, PresetRuneHolder>();
+    for (const entry of siblings) {
+      if (entry === preset || otherPoolPresets.has(entry)) continue;
+      for (const [runeId, unitId] of entry.runeOwner) {
+        if (!preset.runeOwner.has(runeId) && !alternativeRunes.has(runeId)) alternativeRunes.set(runeId, holder(entry, unitId));
+      }
+    }
+    if (!key) return { ...preset, alternativeRunes };
     const elsewhere = (pick: (entry: Preset) => Iterable<string>) => new Set(others.flatMap((entry) => [...pick(entry)]));
-    const runesElsewhere = new Map<string, PoolHolder[]>();
+    const runesElsewhere = new Map<string, PresetRuneHolder[]>();
     for (const entry of others) for (const [runeId, unitId] of entry.runeOwner) {
-      runesElsewhere.set(runeId, [...runesElsewhere.get(runeId) ?? [], { presetId: entry.id, unitId }]);
+      runesElsewhere.set(runeId, [...runesElsewhere.get(runeId) ?? [], holder(entry, unitId)]);
     }
     const artifactsElsewhere = elsewhere((entry) => entry.artifactOwner.keys());
     const taken = preset.content?.sharedPool?.monsters ? elsewhere((entry) => entry.members) : new Set<string>();
-    return { ...preset, pool: key, poolRunes: runesElsewhere, poolArtifactIds: artifactsElsewhere, poolTakenUnitIds: taken,
+    return { ...preset, pool: key, poolRunes: runesElsewhere, alternativeRunes, poolArtifactIds: artifactsElsewhere, poolTakenUnitIds: taken,
       poolConflicts: {
         runeIds: [...preset.runeOwner.keys()].filter((id) => runesElsewhere.has(id)),
         artifactIds: [...preset.artifactOwner.keys()].filter((id) => artifactsElsewhere.has(id)),
