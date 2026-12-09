@@ -44,8 +44,10 @@ least 3 seconds between pages. It:
 not change the rate limiting.
 
 Swarfarm image file names are stored as metadata, but the catalogue sync never
-fetches monster images. Only images already present in `public/monster-images`
-are shown, so a data refresh never becomes thousands of extra requests.
+fetches monster images. A completed refresh reports any catalogue portraits
+missing from the artwork manifest. Run `npm run fetch:monster-images` after
+such a report and review any files the host could not supply. The manifest
+controls which portraits the app uses.
 
 ## Monster images
 

@@ -34,9 +34,9 @@ test('Fodder mon finds safe family fodder and keeps 2A fodder at 2A', async ({ p
   await expect(table.locator('tbody')).not.toContainText('Madeleine Cookie');
 });
 
-for (const [targetId, candidateId, candidateName] of [
-  [36013, 36613, 'Irren (Wind)'],
-  [36613, 36013, 'Übel (Wind)'],
+for (const [targetId, candidateId, candidateName, candidatePortrait] of [
+  [36013, 36613, 'Irren (Wind)', 'unit_icon_0232_1_3.png'],
+  [36613, 36013, 'Übel (Wind)', 'unit_icon_0223_1_3.png'],
 ] as const) {
   test(`Fodder mon finds ${candidateName} for its alternate release`, async ({ page }, testInfo) => {
     await page.goto('/');
@@ -68,7 +68,10 @@ for (const [targetId, candidateId, candidateName] of [
     const rows = page.getByRole('table', { name: 'Monster numbers' }).locator('tbody tr').filter({ has: page.getByRole('button') });
     const group = page.getByRole('group', { name: 'Only show Numbers monsters if' });
     await expect(rows).toHaveCount(3);
-    await expect(rows.filter({ hasText: candidateName }).getByRole('cell', { name: '0 / 11', exact: true })).toBeVisible();
+    const candidateRow = rows.filter({ hasText: candidateName });
+    await expect(candidateRow.getByRole('cell', { name: '0 / 11', exact: true })).toBeVisible();
+    await expect(candidateRow.locator('.monster-portrait')).toHaveCSS('background-image',
+      `url("${new URL(`/monster-images/${candidatePortrait}`, page.url())}")`);
     const before = await group.boundingBox();
     await page.screenshot({ path: testInfo.outputPath('before.png') });
     await group.getByRole('checkbox', { name: 'Fodder mon' }).check();

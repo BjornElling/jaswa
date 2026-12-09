@@ -11,6 +11,7 @@
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { localMonsterImageFilenames } from '../app/data/local-monster-images.ts';
 import { compileMonsterCatalogue } from './monster-catalog-compiler.mjs';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -107,6 +108,12 @@ async function main() {
     monsters: compiled,
   });
   console.log(`Wrote ${monsters.length} monsters to ${outputPath}.`);
+
+  const missingPortraits = new Set(compiled.map((monster) => monster.image_filename)
+    .filter((filename) => !localMonsterImageFilenames.has(filename)));
+  if (missingPortraits.size > 0) {
+    console.warn(`Portrait files missing from the artwork manifest: ${missingPortraits.size}. Run npm run fetch:monster-images to fetch available artwork.`);
+  }
 }
 
 main().catch((error) => {
