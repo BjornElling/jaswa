@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fixture from '../../tests/fixtures/rune-optimization-account.json';
 import { createImportedGame, readStoredGame, storedGame, validateGameFile, withAccountSnapshot } from './game-export';
 import { engraveImportedGame } from '../domain/placements/engrave-rune-build';
-import { deleteGamePreset, leadGamePreset } from '../domain/placements/game-preset-edits';
+import { addToGamePreset, deleteGamePreset, leadGamePreset, removeFromGamePreset } from '../domain/placements/game-preset-edits';
 import { readPresets, scenarioPresetId } from '../domain/placements/presets';
 
 function account() {
@@ -46,6 +46,52 @@ describe('immutable observations and local projections', () => {
     expect(restored.snapshot.runes).toEqual(effective.snapshot.runes);
     expect(restored.observation).toEqual(observation);
     expect(storedGame(restored)).toEqual(stored);
+  });
+
+  it('restores Siege Battle defenses by deck ID with their leaders and shared engravings', () => {
+    const gear = (unit_id: number, rune_id_list: number[] = []) => ({ unit_id, rune_id_list, artifact_id_list: [] });
+    const data = {
+      ...structuredClone(fixture),
+      guildsiege_defense_deck_unit_list: [
+        { deck_id: 90, wizard_id: 7, unit_id_list: [11, 12, 0] },
+        { deck_id: 12, wizard_id: 7, unit_id_list: [12] },
+      ],
+      guildsiege_defense_deck_equip_list: {
+        90: { deck_id: 90, wizard_id: 7, equip: [gear(11), gear(12)] },
+        12: { deck_id: 12, wizard_id: 7, equip: [gear(12, [5001])] },
+      },
+    };
+    const original = createImportedGame('siege.json', data, validateGameFile(data));
+    const defenseId = 'siege-defense-90';
+    const otherId = 'siege-defense-12';
+    const presetsOf = (game = original) => readPresets(game.data, []);
+    const preset = (id: string, game = original) => presetsOf(game).find((entry) => entry.id === id)!;
+    expect(preset(defenseId).name).toBe('Siege Battle Defense 1');
+    expect(preset(otherId).name).toBe('Siege Battle Defense 2');
+    expect(preset(defenseId).leaderUnitId).toBe('11');
+    expect(preset(defenseId).runesOf.get('11')).toEqual([]);
+    expect(preset(defenseId).poolRunes.get('5001')?.[0]?.presetId).toBe(otherId);
+
+    let changed = engraveImportedGame(original, preset(defenseId), '11', ['5001']);
+    expect(preset(otherId, changed).runesOf.get('12')).toEqual([]);
+    const scenario = preset(scenarioPresetId);
+    changed = removeFromGamePreset(changed, preset(defenseId, changed), '12');
+    changed = addToGamePreset(changed, preset(defenseId, changed), scenario, '12');
+    changed = leadGamePreset(changed, preset(defenseId, changed), '12');
+    changed = deleteGamePreset(changed, preset(otherId, changed));
+
+    const effective = withAccountSnapshot(changed);
+    const stored = storedGame(effective);
+    expect(stored.data).toBe(original.observation);
+    const restored = readStoredGame(structuredClone(stored))!;
+    expect(restored.data).toEqual(effective.data);
+    expect(preset(defenseId, restored).leaderUnitId).toBe('12');
+    expect(preset(defenseId, restored).runesOf.get('11')).toEqual(['5001']);
+    expect(preset(otherId, restored)).toBeUndefined();
+
+    const empty = { ...data, guildsiege_defense_deck_unit_list: [], guildsiege_defense_deck_equip_list: [] };
+    expect(readPresets(empty, []).filter((entry) => entry.content?.id === 'siege-defense')).toEqual([]);
+    expect(validateGameFile({ ...data, guildsiege_defense_deck_equip_list: [] }).valid).toBe(false);
   });
 
   it('drops a malformed local context without losing other contexts or rune choices', () => {

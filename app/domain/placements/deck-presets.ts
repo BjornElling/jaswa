@@ -1,22 +1,14 @@
 import type { GameRecord } from '../account/game-record';
 import { readRune } from '../runes/runes';
 import { normalShrineRecords } from '../account/sealed-shrine-storage';
-
-/**
- * Where the export keeps a saved deck. Attack decks live in `deck_list`, named
- * by two numbers; the Arena defense and the Arena Interserver defense each
- * have a field of their own (`DECK-PRESETS.md` §3).
- */
-export type DeckSource =
-  | { kind: 'deck'; deckType: number; deckSequence: number }
-  | { kind: 'arena-defense' }
-  | { kind: 'interserver-defense' };
+import { gameDecks } from './game-deck-records';
+import type { DeckSource } from './game-deck-records';
 
 /** What one monster of a deck carries in that deck. */
 export type DeckGear = { runeIds: readonly string[]; artifactIds: readonly string[] };
 
 export type DeckPreset = {
-  /** Unique across the account: `deck-<type>-<seq>`, `arena-defense` or `interserver-defense`. */
+  /** Stable identity across the account. */
   key: string;
   source: DeckSource;
   /** The deck's monsters in the order the game lists them. */
@@ -108,8 +100,7 @@ function readMembers(value: unknown): string[] {
  * item itself: one rune may sit on different monsters in different decks
  * (`DECK-PRESETS.md` §1, rule 3), but only once within this one.
  */
-function readDeck(source: GameRecord, deckSource: DeckSource, key: string, leader: unknown, owned: Owned): DeckPreset {
-  const listed = readMembers(source.unit_id_list);
+function readDeck(source: GameRecord, deckSource: DeckSource, key: string, listed: string[], leader: unknown, owned: Owned): DeckPreset {
   const listedLeader = leader === undefined || leader === 0 ? null : positiveId(leader);
   if (leader !== undefined && leader !== 0 && (listedLeader === null || !listed.includes(listedLeader))) {
     throw new Error('This account contains a Deck Preset whose leader is not one of its monsters.');
@@ -189,6 +180,9 @@ function readDeck(source: GameRecord, deckSource: DeckSource, key: string, leade
      that saved some would leave the rest neither on their own gear nor on the
      deck's, and JASWA will not guess which the game means. */
   const savesGear = gear.size > 0;
+  if (deckSource.kind === 'siege-defense' && members.some((unitId) => !geared.has(unitId))) {
+    throw new Error('A Siege Battle defense is missing saved engravings for one or more monsters.');
+  }
   if (savesGear && members.some((unitId) => owned.units.has(unitId) && !gear.has(unitId))) {
     throw new Error('This Deck Preset saves engravings for some of its monsters but not all.');
   }
@@ -198,37 +192,14 @@ function readDeck(source: GameRecord, deckSource: DeckSource, key: string, leade
 
 /** Every saved deck the account holds, attack and defense alike. */
 export function readDeckPresets(data: GameRecord): DeckPreset[] {
-  if (data.deck_list !== undefined && !Array.isArray(data.deck_list)) {
-    throw new Error('This account contains an invalid Deck Preset list.');
-  }
   const owned = ownedItems(data);
-  const keys = new Set<string>();
-  const decks = (Array.isArray(data.deck_list) ? data.deck_list : []).map((source): DeckPreset | null => {
-    if (!record(source)) throw new Error('This account contains an invalid Deck Preset.');
-    const deckType = source.deck_type;
-    const deckSequence = source.deck_seq;
-    if (typeof deckType !== 'number' || !Number.isSafeInteger(deckType) || deckType <= 0
-      || typeof deckSequence !== 'number' || !Number.isSafeInteger(deckSequence) || deckSequence <= 0) {
-      throw new Error('This account contains an invalid Deck Preset identity.');
-    }
-    const key = `deck-${deckType}-${deckSequence}`;
-    if (keys.has(key)) throw new Error('This account contains duplicate Deck Preset identities.');
-    keys.add(key);
-    const read = readDeck(source, { kind: 'deck', deckType, deckSequence }, key, source.leader_unit_id, owned);
-    /* A deck whose every monster is gone is an empty slot on the game's screen,
-       as an unsaved deck is, so it is no preset. Only that case: a deck the
-       export already writes as all `0` stays a preset to fill, as before. */
-    const allGone = read.members.length === 0 && readMembers(source.unit_id_list).length > 0;
-    return allGone ? null : read;
-  }).filter((deck): deck is DeckPreset => deck !== null);
-  /* A defense deck carries no leader field. The game's defense screen puts the
-     leader in the first position, so the first monster is the leader. */
-  for (const [field, kind] of [['defense_deck_info', 'arena-defense'], ['server_arena_defense_deck_info', 'interserver-defense']] as const) {
-    const source = data[field];
-    if (source === undefined || source === null) continue;
-    if (!record(source)) throw new Error('This account contains an invalid Arena defense preset.');
-    const members = readMembers(source.unit_id_list);
-    decks.push(readDeck(source, { kind }, kind, members.length > 0 ? Number(members[0]) : undefined, owned));
-  }
-  return decks;
+  return gameDecks(data).flatMap(({ key, source, record }) => {
+    const listed = readMembers(record.unit_id_list);
+    // The defense screen shows the leader in the first position.
+    const leader = source.kind === 'deck' ? record.leader_unit_id : Number(listed[0] ?? 0);
+    const deck = readDeck(record, source, key, listed, leader, owned);
+    /* A deck whose every monster is gone is an empty slot on the game's screen.
+       An explicitly saved empty deck remains available to fill. */
+    return source.kind === 'deck' && deck.members.length === 0 && listed.length > 0 ? [] : [deck];
+  });
 }

@@ -158,6 +158,16 @@ no leader field: the first monster leads. `world_arena_rune_equip_list` is
 World Arena's separate system. `deck_recent_list` is the recent decks, not a
 preset list.
 
+The December 9, 2026 capture confirms that Siege Battle defenses arrive in
+`guildsiege_defense_deck_unit_list`. Join the entries to
+`guildsiege_defense_deck_equip_list` by `deck_id`; the latter is keyed by that
+ID when populated and is an empty array in a capture with no defenses. Keep
+the roster list's order for display and the deck ID for identity. There is no
+leader field. The first monster leads, as shown for defense 2 in the game.
+An empty rune list in a saved engraving is an unruned monster in that
+defense. It does not inherit Scenario runes. Siege Battle defenses use the
+same gear pool and local editing rules as the other imported presets.
+
 Saving a preset sends `setDeckList`; the answer's `deck_info` carries the
 `deck_type` saved and **every** saved deck of that type as it now stands
 (captured October 7, 2026). The helper replaces that type's decks and no other
@@ -512,9 +522,10 @@ and says so where it matters.
 - **Saving the Arena Interserver defense.** Not yet captured. The helper takes
   any answer carrying `server_arena_defense_deck_info` whole, as it does for
   the Arena defense, whose save is confirmed.
-- **The Siege Battle and World Guild Battle defense decks** are not matched to
-  any `deck_type` yet, so their pools are dormant. The World Guild Battle
-  defense pool is modelled and unsourced (rule 6).
+- **The World Guild Battle defense decks** have no confirmed export field.
+  Their pool is modelled and unsourced (rule 6).
+- **Saving a Siege Battle defense.** The login supplies the saved defenses.
+  The response to a formation save has yet to be captured.
 - **Siege Battle defense: Normal and 4★ bases.** Since [930] *"you can now set
   the placement order separately for Normal Bases and 4★ Bases"*, with 4★
   defense decks saved under a category of their own. Whether that is one

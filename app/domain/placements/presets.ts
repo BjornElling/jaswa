@@ -149,14 +149,14 @@ function effectiveGear(members: readonly string[], savedOf: (unitId: string) => 
 }
 
 function gamePresetName(deck: DeckPreset, content: PresetContent | null, number: number | null): string {
-  if (deck.source.kind !== 'deck') return content?.name ?? deck.key;
-  if (content) return `${content.name} ${number}`;
+  if (content) return number === null ? content.name : `${content.name} ${number}`;
+  if (deck.source.kind !== 'deck') return deck.key;
   return `Preset ${deck.source.deckType} · ${deck.source.deckSequence}`;
 }
 
 function readGamePreset(deck: DeckPreset, fallback: Preset): Preset {
   const named = deck.source.kind === 'deck' ? deckContent(deck.source.deckType, deck.source.deckSequence)
-    : { content: presetContent(deck.source.kind), number: null, assumed: false };
+    : { content: presetContent(deck.source.kind), number: deck.source.kind === 'siege-defense' ? deck.source.number : null, assumed: false };
   const content = named?.content ?? null;
   const number = named?.number ?? null;
   const contentAssumed = named?.assumed ?? false;

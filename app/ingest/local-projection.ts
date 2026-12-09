@@ -1,16 +1,10 @@
 import type { GameRecord } from '../domain/account/game-record';
 import type { LocalAccountChanges, LocalPreset } from '../domain/account/local-account-changes';
+import { gameDecks, replaceGameDeck } from '../domain/placements/game-deck-records';
 import { isRecord } from '../domain/profiles/preference-reading';
 
 const records = (value: unknown): GameRecord[] => Array.isArray(value) ? value.filter(isRecord) : [];
 const owner = (rune: GameRecord) => rune.occupied_type === 1 ? String(rune.occupied_id) : null;
-const defenses = { 'arena-defense': 'defense_deck_info', 'interserver-defense': 'server_arena_defense_deck_info' } as const;
-function decks(data: GameRecord): Map<string, GameRecord> {
-  return new Map([
-    ...records(data.deck_list).map((deck) => [`deck-${deck.deck_type}-${deck.deck_seq}`, deck] as const),
-    ...Object.entries(defenses).flatMap(([id, field]) => isRecord(data[field]) ? [[id, data[field]] as const] : []),
-  ]);
-}
 function localPreset(deck: GameRecord): LocalPreset {
   return {
     positions: (deck.unit_id_list as unknown[]).map((position) => isRecord(position)
@@ -31,10 +25,10 @@ export function captureLocalProjection(observation: GameRecord, effective: GameR
   const owners = Object.fromEntries(records(effective.runes).filter((rune) => observedOwners.get(String(rune.rune_id)) !== owner(rune))
     .map((rune) => [String(rune.rune_id), owner(rune)]));
   if (Object.keys(owners).length) next.scenarioRuneOwners = owners;
-  const observedDecks = decks(observation);
-  const currentDecks = decks(effective);
+  const observedDecks = gameDecks(observation);
+  const currentDecks = new Map(gameDecks(effective).map(({ key, record }) => [key, record]));
   const presets: Record<string, LocalPreset | null> = {};
-  for (const [id, deck] of observedDecks) {
+  for (const { key: id, record: deck } of observedDecks) {
     const current = currentDecks.get(id);
     if (!current) presets[id] = null;
     else if (JSON.stringify(localPreset(deck)) !== JSON.stringify(localPreset(current))) presets[id] = localPreset(current);
@@ -60,13 +54,14 @@ export function applyLocalProjection(observation: GameRecord, changes: LocalAcco
     if (valid(candidate)) data = candidate;
   }
   for (const [id, preset] of Object.entries(changes?.gamePresets ?? {})) {
-    const original = decks(data).get(id);
-    if (!original) continue;
+    const deck = gameDecks(data).find((entry) => entry.key === id);
+    if (!deck) continue;
+    const original = deck.record;
     const rewritten: GameRecord | null = preset === null ? null : {
       ...original,
       unit_id_list: preset.positions.map((position) => position.positionId === undefined ? position.unitId
         : { pos_id: position.positionId, unit_id: position.unitId }),
-      ...(id.startsWith('deck-') ? { leader_unit_id: preset.leaderUnitId ?? 0 } : {}),
+      ...(deck.source.kind === 'deck' ? { leader_unit_id: preset.leaderUnitId ?? 0 } : {}),
     };
     if (rewritten) {
       if (preset!.gear === null) {
@@ -76,12 +71,7 @@ export function applyLocalProjection(observation: GameRecord, changes: LocalAcco
       else rewritten.equip = preset!.gear.map((entry) => ({ unit_id: entry.unitId,
         rune_id_list: entry.runeIds, artifact_id_list: entry.artifactIds }));
     }
-    const field = defenses[id as keyof typeof defenses];
-    const candidate = { ...data };
-    if (field) {
-      if (rewritten) candidate[field] = rewritten;
-      else delete candidate[field];
-    } else candidate.deck_list = records(data.deck_list).flatMap((deck) => deck === original ? rewritten ? [rewritten] : [] : [deck]);
+    const candidate = replaceGameDeck(data, deck.source, rewritten);
     if (valid(candidate)) data = candidate;
   }
   return data;

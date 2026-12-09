@@ -1,6 +1,7 @@
 import type { GameRecord } from '../account/game-record';
 import { isRecord } from '../profiles/preference-reading';
 import { readRune } from '../runes/runes';
+import { gameDecks, replaceGameDeck } from './game-deck-records';
 import { readPresets } from './presets';
 import type { OwnPreset, Preset } from './presets';
 import type { ImportedGame } from '../model';
@@ -120,18 +121,10 @@ const equipOf = (gear: PresetGear) => [...gear].map(([member, entry]) => ({
 
 const ownersOf = (gear: PresetGear) => new Map([...gear].flatMap(([member, entry]) => entry.runeIds.map((id) => [id, member] as const)));
 
-/* The export's own record of a saved deck: `deck_list` for an attack deck, a
-   field of its own for each Arena defense. */
 function withDeckGear(data: GameRecord, preset: Preset, equip: GameRecord[]): GameRecord {
-  const source = preset.deck?.source;
-  if (!source) throw new Error('This preset is not saved in the game, so there is nothing to engrave in.');
-  if (source.kind === 'deck') {
-    const decks = Array.isArray(data.deck_list) ? data.deck_list : [];
-    return { ...data, deck_list: decks.map((deck) => isRecord(deck) && deck.deck_type === source.deckType && deck.deck_seq === source.deckSequence
-      ? { ...deck, equip } : deck) };
-  }
-  const field = source.kind === 'arena-defense' ? 'defense_deck_info' : 'server_arena_defense_deck_info';
-  return { ...data, [field]: { ...(data[field] as GameRecord), equip } };
+  const deck = gameDecks(data).find((entry) => entry.key === preset.id);
+  if (!deck) throw new Error('This preset is not saved in the import.');
+  return replaceGameDeck(data, deck.source, { ...deck.record, equip });
 }
 
 /**

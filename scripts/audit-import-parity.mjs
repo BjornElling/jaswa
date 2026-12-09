@@ -244,11 +244,15 @@ try {
   const importedDecks = readDeckPresets(data);
   report(sourceDecks.length === importedDecks.length,
     `saved Deck Preset count survives the import unchanged (${sourceDecks.length} game / ${importedDecks.length} JASWA)`);
-  const deckAssignments = (decks) => decks.map((deck) => [deck.deckType, deck.deckSequence,
+  const deckAssignments = (decks) => decks.map((deck) => [deck.key,
     [...deck.runeOwnerById].sort((left, right) => left[0].localeCompare(right[0])),
     [...deck.artifactOwnerById].sort((left, right) => left[0].localeCompare(right[0]))]);
   report(JSON.stringify(deckAssignments(sourceDecks)) === JSON.stringify(deckAssignments(importedDecks)),
     'every saved Deck Preset rune and artifact assignment survives the import');
+  const rawSiege = snapshot.guildsiege_defense_deck_unit_list ?? [];
+  const siegeDecks = importedDecks.filter((deck) => deck.source.kind === 'siege-defense');
+  report(JSON.stringify(rawSiege.map((deck) => deck.deck_id)) === JSON.stringify(siegeDecks.map((deck) => deck.source.deckId)),
+    `every Siege Battle defense survives import in game order (${rawSiege.length} game / ${siegeDecks.length} JASWA)`);
   console.log(`  saved decks with missing physical runes: ${importedDecks.filter((deck) => deck.missingRuneIds.length).length}`);
 
   /* Every saved deck must be a preset the interface can reach, carrying its
