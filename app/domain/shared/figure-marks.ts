@@ -33,7 +33,7 @@ const buildingNames: Readonly<Record<'hp' | 'atk' | 'def' | 'spd' | 'criDmg', st
 
 /**
  * What the fight adds to one stat, as a page shows it after the panel's figure:
- * `amount` is the fight's figure less the panel's, and `raisedTo` the CRI Rate a
+ * `amount` is the fight's figure less the panel's, rounded to a whole point, and `raisedTo` the CRI Rate a
  * guaranteed crit lifts the fight's to, which is said instead of an amount. The
  * reading names every source — a lead, the team sets the copy and its teammates
  * complete, a building, the totem, element advantage — one short sentence each.
@@ -74,7 +74,10 @@ export function fightAddition(stat: StatFigure, display: number, figure: number,
     extra ? `Custom bonus ${percent(extra)}` : '',
     lifted ? `Always crits: at least ${alwaysCritsFloor}%` : '',
   ].filter((part) => part !== '');
-  return { amount: figure - display, raisedTo: lifted ? figure : null, reading: parts.map((part) => `${part}.`).join(' ') };
+  /* A buff multiplies the fight's figure and is left unrounded there (SWCalc),
+     so a range is judged against the exact figure; the addition is only read, and
+     a stat read in tenths of a point says nothing the whole point does not. */
+  return { amount: Math.round(figure - display), raisedTo: lifted ? figure : null, reading: parts.map((part) => `${part}.`).join(' ') };
 }
 
 /** Whose wish it was stays in the sentence, so a user choice and a population default make different claims. */

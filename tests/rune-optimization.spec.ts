@@ -1093,6 +1093,10 @@ test('the profile and optimizer share fight modifiers and keep their controls st
   const currentStats = requirements.locator('.stat-range .overlay-stat-current');
   await expect(currentStats.locator('[title*="ATK buff"]')).toContainText(/\(\+/);
   await expect(currentStats.locator('[title*="CRI Rate buff"]')).toContainText(/\(\+/);
+  /* A buff leaves the fight's figure in tenths; what is read is the whole point.
+     A separator followed by fewer than three digits is a decimal, not thousands. */
+  const fraction = /[.,]\d{1,2}(?!\d)/;
+  for (const text of await currentStats.locator('[aria-hidden="true"]').allTextContents()) expect(text).not.toMatch(fraction);
   await expect(atkBonus(requirements)).toHaveValue('100');
   await requirements.screenshot({ path: testInfo.outputPath('optimizer-all-modifiers.png') });
 
@@ -1102,6 +1106,7 @@ test('the profile and optimizer share fight modifiers and keep their controls st
   await page.getByRole('button', { name: 'Calculate', exact: true }).click();
   const table = page.getByRole('table', { name: 'Rune builds' });
   await expect(table.getByRole('button', { name: 'Show build 1', exact: true })).toBeVisible();
+  for (const text of await table.locator('tbody td').allTextContents()) expect(text).not.toMatch(fraction);
   const optimizerBefore = await controlBoxes(requirements);
   await atkBonus(requirements).fill('');
   await expect(table).toBeHidden();

@@ -178,6 +178,8 @@ Engraved UP Effect lines increase the matching buff's strength and the result is
 truncated to whole percentage points, as in [SWCalc's scaling rules](https://swcalc.cz/game-mechanics#term-1-multipliers).
 The CRI Rate buff adds 30 percentage points ([Abilities](https://summonerswar.fandom.com/wiki/Abilities)).
 The legacy CRI Rate UP Effect is modelled with the same truncation rule.
+The buffed figure stays unrounded for ranges and ranking. The addition under a stat
+field and the figures in the builds table are shown rounded to a whole point.
 
 Custom ATK adds a share of the same pre-buff total as the ATK buff. Custom CRI Rate
 and CRI Dmg add percentage points. An empty field leaves the bonus unstated. Zero is

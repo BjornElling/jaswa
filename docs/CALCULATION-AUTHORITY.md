@@ -32,6 +32,7 @@ Read October 19, 2026 (the page carries no date or version).
 | Term 2, Crit = 1 + displayed CD | `DMG = ATK × (1 + CR × CD)` | `RUNE-ROLE-METRICS.md` §2 |
 | Term 4, DefenseFactor = 1000 / (1142 + 3.572 · DEF) | `E.HP = HP × (1142 + 3.572 × DEF) / 1000` | `RUNE-ROLE-METRICS.md` §3 |
 | Term 4, Dbreak = 0.3 | `E.HP D` uses `0.3 × DEF` | `RUNE-ROLE-METRICS.md` §4 |
+| Term 1, ATK/DEF/SPD buffs multiply the overall stat by 1.5 / 1.7 / 1.3 | the buff applies to the fight's total, runes included, never to base alone; also stated by Fandom *Abilities* ("applied to the monster's total stats") and a Com2uS forum guide ("def buff adds 70% to your total def"), and contradicted by no source found on December 12, 2026 | `RUNE-OPTIMIZATION.md` §2.2.2, `totalsInto` in `monster-stats.ts` |
 | Ch. 2, CombatSpeed = ⌈B(1 + ΣSpd%) + ΣFlat⌉ · SpdBuff | one rounding up, then the buff unrounded | `SPEED-TICK-CANONICAL.md` §2 |
 | Ch. 2, SpdBuff% = ⌊30 · (1 + effect)⌋ | the recipient's artifact SPD UP Effect, truncated | `SPEED-TICK-CANONICAL.md` §2 |
 | Ch. 2, Leo rule | others held to the slowest Leo | `SPEED-TICK-CANONICAL.md` §3.1 |

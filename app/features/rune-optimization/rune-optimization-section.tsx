@@ -933,6 +933,12 @@ function CraftSetting({ legend, name, use, assumed, roll, onUse, onRoll }: {
  * with what the fight adds after it, a composite as the fight has it. The range
  * above and the search both read the fight's figure, which is the two together.
  */
+/* A buff leaves a fight's ATK, DEF or SPD in tenths of a point; ranking and
+   ranges read the exact figure, and the table shows the whole point. */
+function formatFigure(value: number, general: Preferences['general']): string {
+  return formatNumber(Math.round(value), general);
+}
+
 function FigureNow({ figure, sheet, bonuses, ownSets, element, general }: {
   figure: RankFigure;
   sheet: MonsterStatSheet | undefined;
@@ -1019,7 +1025,7 @@ function Results({ answer, builds, rankBy, currentBuild, currentMains, currentFi
           </td>
           <td className={cell('moves')}>—</td>
           {monsterStatTargetKeys.map((key) => <td key={key} className={cell(key)}>
-            {formatNumber(currentFigures[figureIndex(key)], general)}
+            {formatFigure(currentFigures[figureIndex(key)], general)}
           </td>)}
         </tr>
         {rows.length === 0 &&<tr><td className="table-empty-state" colSpan={columns.length}>
@@ -1054,7 +1060,7 @@ function Results({ answer, builds, rankBy, currentBuild, currentMains, currentFi
           <td className={cell('moves')}>{formatNumber(row.build.moves, general)}</td>
           {monsterStatTargetKeys.map((key) => <td key={key} className={cell(key)}
             title={row.build.figures === null ? 'A rune in this build is no longer in the account' : undefined}>
-            {row.build.figures === null ? '—' : formatNumber(row.build.figures[figureIndex(key)], general)}
+            {row.build.figures === null ? '—' : formatFigure(row.build.figures[figureIndex(key)], general)}
           </td>)}
         </tr>)}
       </tbody>
