@@ -132,7 +132,7 @@ export type TeamReading = {
   trace: BattleTrace;
   /** Every member in place, with no tie and no enemy getting in before it. */
   perfect: boolean;
-  /** Arena and Siege Battle: one reading against the worst-case enemy. Dungeon: one per stage. */
+  /** Against another player's deck: one reading against the worst-case enemy. Dungeon: one per stage. */
   enemies: EnemyStageReading[];
   /** The index in `enemies` of the stage whose first enemy turn comes earliest, which members' places are read from; `null` without enemies. */
   worstStage: number | null;
@@ -227,10 +227,11 @@ type Opposition = { speeds: readonly number[]; names: readonly string[] };
 /*
  * The enemies a team meets, as the team stands: the one place they are set up,
  * so the reading of a team and the search for its intervals cannot meet two
- * different enemies. Against another player's team — Arena and Siege Battle
- * alike — that is the worst case: the fastest enemy that still cannot take the
- * first turn, level with the team's first mover, since a tie goes to the
- * attacker (`SPEED-TICK-CANONICAL.md` §3.2). Anything faster could win the
+ * different enemies. Against another player's team — Arena, Siege Battle and
+ * World Guild Battle, attack and defense alike — that is the worst case: the
+ * fastest enemy that still cannot take the first turn, level with the team's
+ * first mover, the tie given to the team (`SPEED-TICK-CANONICAL.md` §3.2,
+ * §6). Anything faster could win the
  * opening outright; anything slower cuts in no earlier. Under Leo's cap the
  * first mover goes at no more than Leo's own combat speed. It follows the team,
  * so a search re-asks it at every combat speed it tries. On a floor it is

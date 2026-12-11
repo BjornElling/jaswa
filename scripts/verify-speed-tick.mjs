@@ -443,9 +443,11 @@ for (const id of dungeonIds) {
 }
 check(speedContents.find((content) => content.id === 'arena')?.teamSize === 4, 'arena offence is four monsters');
 check(speedContent('siege').teamSize === 3 && speedContent('siege').area === 'guild' && speedContent('siege').tick === 'standard',
-  'a Siege Battle attack is three monsters, ticking at 7 % under guild leads');
-check(speedContents.filter((content) => content.opponent === 'worst-case').map((content) => content.id).join() === 'arena,siege',
-  'only the attacks on another player\'s team face the worst-case enemy');
+  'a Siege Battle deck is three monsters, ticking at 7 % under guild leads');
+check(speedContent('world-guild').teamSize === 3 && speedContent('world-guild').area === 'guild' && speedContent('world-guild').tick === 'standard',
+  'a World Guild Battle deck is three monsters, ticking at 7 % under guild leads');
+check(speedContents.filter((content) => content.opponent === 'worst-case').map((content) => content.id).join() === 'arena,siege,world-guild',
+  'only the decks that meet another player\'s face the worst-case enemy');
 check(speedContents.every((content) => (content.opponent === 'stages') === (content.stages.length > 0)),
   'a content faces stages exactly when it has them');
 /* The profile's Accuracy goal: a Cairos area reads its Speed Tuning floor, so
@@ -613,8 +615,13 @@ check(!isSpeedTuningPreferences({ presets: {} }), 'the per-preset shape is no lo
     'Temple of Chaos counts dungeon leads');
   const siege = speedContent(presetSpeedTeam({ ...preset, content: presetContent('siege') }, masterOf, undefined).content);
   check(siege.area === 'guild' && siege.opponent === 'worst-case', 'a Siege Battle attack counts guild leads and faces the worst-case enemy');
-  check(speedContent(presetSpeedTeam({ ...preset, content: presetContent('siege-defense') }, masterOf, undefined).content).opponent === 'none',
-    'a Siege Battle defense is tuned for its own order alone');
+  /* Every deck that meets another player's reads the arena worst case: attack
+     or defense, Arena, Siege Battle or World Guild Battle. */
+  for (const id of ['arena-attack', 'arena-defense', 'interserver-defense', 'siege', 'siege-defense', 'world-guild', 'world-guild-defense']) {
+    const read = speedContent(presetSpeedTeam({ ...preset, content: presetContent(id) }, masterOf, undefined).content);
+    check(read.opponent === 'worst-case', `${presetContent(id).name} faces the worst-case enemy`);
+    check(read.area === (id.startsWith('arena') || id === 'interserver-defense' ? 'arena' : 'guild'), `${presetContent(id).name} counts its own area's leads`);
+  }
   for (const id of ['rift-raid', 'dimension-raid-1', 'dimension-raid-2', 'dimension-raid-3']) {
     const raid = speedContent(presetSpeedTeam({ ...preset, content: presetContent(id) }, masterOf, undefined).content);
     check(raid.area === 'raid' && raid.tick === 'raid', `${presetContent(id).name} ticks and leads as a raid`);
@@ -690,7 +697,7 @@ check(!isSpeedTuningPreferences({ presets: {} }), 'the per-preset shape is no lo
   check(same(gameTurnOrder(withWhatIf, preset.members, monsters, 0), ['2', '3', '1', '9']), 'a what-if never moves the order the team moves in');
 }
 {
-  /* Arena and Siege Battle attacks are read by one worst case: the same team,
+  /* Arena, Siege Battle and World Guild Battle are read by one worst case: the same team,
      with no lead to tell the areas apart, meets the same enemy at the same tick
      and is cut into before the same monsters. Its enemy is level with the
      team's first mover. */
@@ -702,6 +709,9 @@ check(!isSpeedTuningPreferences({ presets: {} }), 'the per-preset shape is no lo
   const team = (content) => ({ id: `worst-${content}`, content, members: [{ unitId: '1' }, { unitId: '2' }, { unitId: '3' }], leaderUnitId: null, otherLeaders: [] });
   const siege = readSpeedTeam({ team: team('siege'), monsters, totemPercent: 15 });
   const arena = readSpeedTeam({ team: team('arena'), monsters, totemPercent: 15 });
+  const worldGuild = readSpeedTeam({ team: team('world-guild'), monsters, totemPercent: 15 });
+  check(same(worldGuild.enemies[0].cutsBefore, arena.enemies[0].cutsBefore) && worldGuild.enemies[0].enemySpeed === arena.enemies[0].enemySpeed
+    && worldGuild.enemies[0].firstEnemyTick === arena.enemies[0].firstEnemyTick, 'Arena and World Guild Battle share the worst-case reading');
   check(siege.enemies.length === 1 && siege.worstStage === 0 && siege.enemies[0].enemyNames.join() === 'Enemy',
     'a Siege Battle attack meets one worst-case enemy');
   check(siege.enemies[0].enemySpeed === siege.members[0].combatSpeed, 'the siege worst case is level with the team\'s first mover');

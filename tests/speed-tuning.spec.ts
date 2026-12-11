@@ -830,13 +830,17 @@ test('arena presets face a worst-case enemy', async ({ page }, testInfo) => {
   await page.screenshot({ path: testInfo.outputPath('speed-arena.png'), fullPage: true });
 });
 
-test('a Siege Battle attack faces the same worst-case enemy as arena', async ({ page }, testInfo) => {
+test('Siege Battle and World Guild Battle face the same worst-case enemy as arena', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
   await freshWorkspace(page);
-  await importAccount(page, { ...withPresets, deck_list: [...withPresets.deck_list, deck(22, 1, [4, 5, 2])] }, 'speed-siege.json');
+  await importAccount(page, { ...withPresets, deck_list: [...withPresets.deck_list, deck(22, 1, [4, 5, 2]), deck(2, 1, [4, 5, 2])] }, 'speed-siege.json');
   await openSpeedTuning(page);
 
   const other = page.getByRole('region', { name: 'Other presets', exact: true });
+  /* The same three monsters meet the same enemy in either guild battle. */
+  const worldGuild = presetLine(other, 'World Guild Battle 1');
+  await expect(worldGuild.locator('.speed-summary-state')).toHaveText('Tied · position decides · Enemy can cut in');
+  await expect(worldGuild.locator('.speed-summary-mark')).toHaveAttribute('data-state', 'bad');
   const line = presetLine(other, 'Siege Battle 1');
   await expect(line.locator('.speed-summary-state')).toHaveText('Tied · position decides · Enemy can cut in');
   await expect(line.locator('.speed-summary-mark')).toHaveAttribute('data-state', 'bad');

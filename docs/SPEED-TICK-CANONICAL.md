@@ -227,7 +227,7 @@ included — is held to the slowest Leo's current combat speed.
 
 **Modelled:** a dungeon stage does not say which enemy is the boss, so in
 dungeons no enemy is capped — the pessimistic reading. Another player's team
-has no bosses, and the worst-case enemy in Arena and Siege Battle is level with
+has no bosses, and the worst-case enemy against another player's deck is level with
 the team's first mover as the cap leaves it (§3.2, §6).
 
 ### 3.2 Ties
@@ -246,12 +246,16 @@ An exact tie on the bar is settled in this order:
    SPD instead of placement"). Start-of-battle passives such as Shumar's are not
    modelled.
 2. **At equal start speed, the user's team goes before the enemy.** The user's
-   team is the attacker everywhere Speed Tuning reads it — arena offence,
-   Siege Battle attacks and every dungeon. SWCalc's "picked first" names no side, so this rests on SWGT,
+   team is the attacker in an arena, Siege Battle or World Guild Battle attack
+   and in every dungeon. SWCalc's "picked first" names no side, so this rests on SWGT,
    *How to use the Speed Tick Bracket Calculator* (swgt.io/faq/39, read October
    2, 2026): "same speed unit on offense and defense, offense will go first",
    and Ellia: "priority is given to the attacker". **Modelled** where Ellia
    lets field position come before side: the page cannot see positions.
+   On a defense deck the user's team is the defender, and by the same rule
+   the real attacker would win the tie; the page still gives it to the team,
+   so the worst-case enemy there stands for the fastest attacker just short of
+   the first mover (§6). **Modelled.**
 3. **Between the user's own monsters at equal start speed**, pick order
    decides, which the page cannot see. In the simulation the one listed first
    moves, and the event names who it was tied with (`tiedWith`); the verdict
@@ -421,24 +425,27 @@ recorded, so a refresh cannot bring a new misreading in unreviewed.
 
 ## 6. What the team faces
 
-Only the attacks on another player's team — Arena and Siege Battle — and the
-Cairos dungeons have enemies to cut in. Every other content is tuned for the
-team's own turn order, with no enemy guessed for it.
+Only the decks that meet another player's — Arena, Siege Battle and World
+Guild Battle, attack and defense alike — and the Cairos dungeons have enemies
+to cut in. Every other content is tuned for the team's own turn order, with no
+enemy guessed for it.
 
 Which kind of opponent a content has is one field, `SpeedContent.opponent`
 (`speed-contents.ts`): `worst-case`, `stages` or `none`. The analysis and every
-view ask that field, never the area, so Arena and Siege Battle share every line
-of the worst-case reading and its wording.
+view ask that field, never the area, so Arena, Siege Battle and World Guild
+Battle share every line of the worst-case reading and its wording.
 
-**Arena offence (4 monsters) and Siege Battle attacks (3 monsters).** The
-worst-case enemy is the fastest one that still cannot take the first turn:
-level with the team's first mover at equal start speed, since such a tie goes
-to the attacker (§3.2). Anything faster could win the opening; anything slower
-cuts in no earlier. The page reports after which of the team's turns it first
-moves. A siege attack is read in the guild area (§2.2), so a Guild lead counts
-there and an Arena lead does not. That the attacker also wins a tie in Siege
-Battle is **modelled**: SWGT's rule names offence and defense, not arena. The
-defense decks of either content are tuned for their own order alone.
+**Arena (4 monsters), Siege Battle and World Guild Battle (3 monsters), attack
+and defense.** The worst-case enemy is the fastest one that still cannot take
+the first turn: level with the team's first mover at equal start speed, the tie
+given to the team (§3.2). Anything faster could win the opening; anything
+slower cuts in no earlier. The page reports after which of the team's turns it
+first moves. A guild battle deck is read in the guild area (§2.2), so a Guild
+lead counts there and an Arena lead does not. That the attacker also wins a
+tie in the guild battles is **modelled**: SWGT's rule names offence and
+defense, not arena. A defense deck meets the same worst case as an attack (the
+developer, December 11, 2026): the opponent is another player's deck either
+way, and an enemy that gets in before a member breaks the order as surely.
 
 **Dungeons (5 monsters).** The hardest floor Swarfarm carries enemy data for:
 the Abyss Hard floor (Swarfarm files each Abyss as its own dungeon, Hard as
@@ -515,8 +522,8 @@ alike.
 - **Too slow** — its first turn comes later than its place.
 - **Tie** — in its place only by an exact tie with a teammate at equal start
   speed (§3.2, step 3).
-- **Enemy cuts in** — an enemy turn comes before its first, on any stage (in
-  arena and a Siege Battle attack the worst-case enemy, §6).
+- **Enemy cuts in** — an enemy turn comes before its first, on any stage (against
+  another player's deck the worst-case enemy, §6).
 
 Too fast, too slow and an enemy cutting in are red. A member in its place that
 an enemy cuts into leads its line with the enemy — `Enemy cuts in (stage 2) ·
@@ -537,8 +544,8 @@ turns are not counted in this reading.
 `moves 5th`, with every turn before it counted — enemy turns and a teammate's
 second turn alike. A member boosted into a second turn before the whole team
 has had a first names both: `moves 2nd and 4th`. The places are read on the
-worst stage, the one whose first enemy turn comes earliest (in arena and
-siege the one worst-case enemy; with no enemies, the team alone), and the Ticks view opens on
+worst stage, the one whose first enemy turn comes earliest (against another
+player's deck the one worst-case enemy; with no enemies, the team alone), and the Ticks view opens on
 that stage, so every number on a verdict is a numbered disc there. The place
 judged is the rank among first turns, read on the team alone; the absolute
 place only says where on the field that turn falls.
@@ -564,7 +571,7 @@ through the clock: their boosts and buffs still move the bars.
 
 **The enemy is the one the reading meets.** `oppositionOf`
 (`speed-tuning-analysis.ts`) is the one place a team's enemies are set up — the
-worst case of Arena and Siege Battle, a floor's stages, or nobody — and both the
+worst case against another player's deck, a floor's stages, or nobody — and both the
 reading (§6, §7.2) and the interval search face the same opponents.
 The worst case follows the team's first mover at every speed tried, so a member
 that hands another the opening meets an enemy level with that one. On a floor, a
@@ -614,12 +621,12 @@ The page reads every team at once without searching its intervals.
 
 **Enemy cuts in** — a member an enemy has a turn before is red (§7). It reads
 the same traces as the Enemy cut in table: `Enemy cuts in (stage 2)` in a
-dungeon, `Worst-case enemy cuts in` in arena and Siege Battle.
+dungeon, `Worst-case enemy cuts in` against another player's deck.
 
 **Enemy can cut in** — on the team summary, an enemy turn comes before the
 team's last first turn, read off the very traces the Ticks view draws, boosts,
-buffs and Leo's cap included. It fails the team in arena, in a Siege Battle
-attack and on any dungeon stage. A dungeon stage's enemies may be faster than any build; the page still
+buffs and Leo's cap included. It fails the team against another player's
+deck and on any dungeon stage. A dungeon stage's enemies may be faster than any build; the page still
 says so in red, because the order placed is then not the order the battle
 plays.
 

@@ -1,8 +1,9 @@
 /**
  * The places a team can be tuned for, and what the game puts against it there.
  *
- * The player-versus-player attacks — Arena and Siege Battle — are tuned against
- * a hypothetical enemy the page derives from the team itself; a Cairos dungeon
+ * Every deck that meets another player's — Arena, Siege Battle and World Guild
+ * Battle, attack and defense alike — is tuned against a hypothetical enemy the
+ * page derives from the team itself; a Cairos dungeon
  * against the enemies of its hardest floor, read from the PvE database
  * (`pve-stages.ts`).
  *
@@ -15,15 +16,16 @@ import type { SpeedArea, TickRule } from './speed-tick';
 export type DungeonId = 'giants' | 'dragons' | 'necropolis' | 'spiritual' | 'steel' | 'punisher' | 'magic';
 /** A content without enemy data, by area: the other dungeons, guild content, the raids, and a preset not yet named. */
 export type OpenContentId = 'other-dungeon' | 'guild' | 'raid' | 'unnamed';
-export type SpeedContentId = 'arena' | 'siege' | DungeonId | OpenContentId;
+export type SpeedContentId = 'arena' | 'siege' | 'world-guild' | DungeonId | OpenContentId;
 
 /**
  * What is set against the team. `worst-case` is another player's team, whose
  * speeds nobody knows in advance, so the page reads the fastest enemy that
  * still cannot take the first turn (`SPEED-TICK-CANONICAL.md` §6); `stages` is
  * a floor's known enemies; `none` is the team's own turn order alone. The one
- * place a reader asks which kind of opponent a content has, so Arena and Siege
- * Battle share every line of the worst-case reading and its wording.
+ * place a reader asks which kind of opponent a content has, so Arena, Siege
+ * Battle and World Guild Battle share every line of the worst-case reading and
+ * its wording.
  */
 export type SpeedOpponent = 'worst-case' | 'stages' | 'none';
 
@@ -48,10 +50,10 @@ export type SpeedContent = {
   stages: readonly DungeonStage[];
 };
 
-/* Arena offence: four monsters, in every arena the game runs. Siege Battle
-   attacks with three. */
+/* An arena deck: four monsters, in every arena the game runs. A guild battle
+   deck — Siege Battle or World Guild Battle — holds three. */
 const arenaTeamSize = 4;
-const siegeTeamSize = 3;
+const guildBattleTeamSize = 3;
 
 const dungeonNames: Record<DungeonId, string> = {
   giants: "Giant's Keep",
@@ -100,10 +102,11 @@ function openContent(id: OpenContentId, name: string, area: SpeedArea, tick: Tic
 
 export const speedContents: readonly SpeedContent[] = [
   { id: 'arena', name: 'Arena', area: 'arena', tick: 'standard', teamSize: arenaTeamSize, opponent: 'worst-case', floorName: null, stages: [] },
-  /* A Siege Battle attack meets another guild's defense deck, as an arena
-     attack meets another player's: the same worst case, read in the guild
-     area, where Guild leads count and Arena leads do not. */
-  { id: 'siege', name: 'Siege Battle', area: 'guild', tick: 'standard', teamSize: siegeTeamSize, opponent: 'worst-case', floorName: null, stages: [] },
+  /* A guild battle deck meets another guild's, as an arena deck meets another
+     player's: the same worst case, attack or defense, read in the guild area,
+     where Guild leads count and Arena leads do not. */
+  { id: 'siege', name: 'Siege Battle', area: 'guild', tick: 'standard', teamSize: guildBattleTeamSize, opponent: 'worst-case', floorName: null, stages: [] },
+  { id: 'world-guild', name: 'World Guild Battle', area: 'guild', tick: 'standard', teamSize: guildBattleTeamSize, opponent: 'worst-case', floorName: null, stages: [] },
   ...dungeonIds.map(dungeonContent),
   openContent('other-dungeon', 'Dungeon', 'dungeon'),
   openContent('guild', 'Guild', 'guild'),

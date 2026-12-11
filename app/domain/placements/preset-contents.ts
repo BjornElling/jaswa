@@ -110,12 +110,12 @@ const contents: readonly PresetContent[] = [
   content('siege', 'Siege Battle', 'Guild', 'other', 3, 'siege'),
   /* v9.2.0 names the runes and artifacts of the Siege Battle defense decks as
      one pool and says nothing of their monsters, so only the gear is shared. */
-  content('siege-defense', 'Siege Battle Defense', 'Guild', 'other', 3, 'guild', { id: 'siege-defense', monsters: false, oneDeckPerContent: false }),
-  content('world-guild', 'World Guild Battle', 'Guild', 'other', 3, 'guild', { id: 'world-guild', monsters: false, oneDeckPerContent: false }),
+  content('siege-defense', 'Siege Battle Defense', 'Guild', 'other', 3, 'siege', { id: 'siege-defense', monsters: false, oneDeckPerContent: false }),
+  content('world-guild', 'World Guild Battle', 'Guild', 'other', 3, 'world-guild', { id: 'world-guild', monsters: false, oneDeckPerContent: false }),
   /* The World Guild Battle defense decks stand at once, as Siege Battle's do.
      **Modelled, unsourced:** no notice or observation states this pool; it
      follows Siege Battle's by analogy. */
-  content('world-guild-defense', 'World Guild Battle Defense', 'Guild', 'other', 3, 'guild', { id: 'world-guild-defense', monsters: false, oneDeckPerContent: false }),
+  content('world-guild-defense', 'World Guild Battle Defense', 'Guild', 'other', 3, 'world-guild',{ id: 'world-guild-defense', monsters: false, oneDeckPerContent: false }),
   content('labyrinth-normal', 'Labyrinth Normal', 'Guild', 'other', 5, 'guild'),
   /* Rescue's deck rows hold four monsters on the game's screen (October 30, 2026). */
   content('labyrinth-rescue', 'Labyrinth Rescue', 'Guild', 'other', 4, 'guild'),
