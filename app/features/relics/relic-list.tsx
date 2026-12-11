@@ -247,7 +247,7 @@ export function RelicList({ game, monsters, preferences, onOpenMonster }: {
   </section>;
 
   /* Two questions, two menus. The library asks what a relic is worth to the
-     account and answers keep, power up, or sell; the roster asks which relic
+     account and answers keep, power up, or break down; the roster asks which relic
      each monster should have engraved. They share the relics and nothing else —
      different rows, different filters, different arithmetic — so they are
      separate disclosures. */
@@ -255,7 +255,7 @@ export function RelicList({ game, monsters, preferences, onOpenMonster }: {
     title="Relic Optimization"
     tagline="See which relics to improve and which monsters can use them." />}
   >
-    <Disclosure title="Power up/Keep/Sell" sessionKey="relics.library" defaultOpen>
+    <Disclosure title="Power up/Keep/Break down" sessionKey="relics.library" defaultOpen>
       {!relics.length ? noRelics : <div className="relic-library">
       <DataTablePage
         filterClassName="relic-filter-strip"

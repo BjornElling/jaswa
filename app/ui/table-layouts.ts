@@ -238,8 +238,7 @@ export const relicTableColumns: readonly TableColumn[] = [
      way, and Advice and Reason stay put. Its width comes from Synergy and Unique
      property, which both had room. */
   { key: 'engraved', width: '17%', align: 'right', gutter: 'right' },
-  /* The verdict alone, so the column a reader scans for Power up or Sell is
-     one word wide. */
+  /* The short verdicts stay together in their own column for scanning. */
   { key: 'advice', width: '9%', align: 'left' },
   /* Why, beside the verdict: the explanation, then where the relic is likely to
      end — which is what makes the advice arguable rather than taken on trust.

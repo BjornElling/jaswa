@@ -19,7 +19,7 @@ test('The Math sits under Technical, Settings under General, and The Math explai
   await page.getByRole('navigation').getByRole('button', { name: 'The Math', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'The Math', exact: true })).toBeVisible();
   await expect(page.locator('summary')).toHaveText([
-    '›Rune Clean-up', '›Artifact Optimization', '›Relic Optimization', '›Power up, Keep or Sell',
+    '›Rune Clean-up', '›Artifact Optimization', '›Relic Optimization', '›Power up, Keep or Break down',
   ]);
 
   await expect(page.getByText('Settings › Gems & Grindstones', { exact: true })).toBeVisible();
@@ -45,16 +45,16 @@ test('The Math sits under Technical, Settings under General, and The Math explai
    decides them — so the page has to name the same five settings, in the same
    order, with the same pairing each one keeps. A slider stop renamed in
    `relic-advice.ts` and not here would leave the explanation quietly wrong. */
-test('Power up, Keep or Sell states the rules the verdicts actually follow', async ({ page }) => {
+test('Power up, Keep or Break down states the rules the verdicts actually follow', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText('Preparing your local workspace…')).toBeHidden();
   await page.getByRole('navigation').getByRole('button', { name: 'The Math', exact: true }).click();
-  await page.locator('summary').filter({ hasText: 'Power up, Keep or Sell' }).click();
+  await page.locator('summary').filter({ hasText: 'Power up, Keep or Break down' }).click();
 
   /* Scoped to the relic disclosure. Rune Clean-up states its own verdict order in a
      table of the same kind, and a page-wide locator would have counted it — which is
      how this check came to fail on a change that had nothing to do with relics. */
-  const relicVerdicts = page.locator('details').filter({ hasText: 'Power up, Keep or Sell' });
+  const relicVerdicts = page.locator('details').filter({ hasText: 'Power up, Keep or Break down' });
   const tables = relicVerdicts.locator('.math-table-verdicts');
   await expect(tables).toHaveCount(2);
   await expect(tables.first().locator('tbody th')).toHaveText([

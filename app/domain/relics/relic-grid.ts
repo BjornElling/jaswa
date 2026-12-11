@@ -59,7 +59,7 @@ export function relicEffectText(relic: Relic, format: (value: number) => string)
   return `${definition.grants} ${amount} per ${format(threshold)} ${relicSourceLabel(definition.per)}`;
 }
 
-/** Highest verdict first: Power up, then Keep, then Sell. */
+/** Highest verdict first: Power up, then Keep, then Break down. */
 function verdictRank(verdict: RelicVerdict): number {
   return relicVerdictOrder.indexOf(verdict);
 }
@@ -107,7 +107,7 @@ export function compareRelicRows(left: RelicRow, right: RelicRow, key: RelicSort
     case 'engraved':
       return left.engraved - right.engraved;
     case 'advice':
-      /* Power up, Keep, Sell is the order the verdicts are declared in, and the
+      /* Power up, Keep, Break down is the order the verdicts are declared in, and the
          ascending pass follows it. */
       return verdictRank(left.advice.verdict) - verdictRank(right.advice.verdict);
     case 'reason':

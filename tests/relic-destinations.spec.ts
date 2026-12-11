@@ -41,7 +41,7 @@ async function openUseForMons(page: Page) {
 
 test('the page keeps its two questions in two menus', async ({ page }) => {
   await importAccount(page);
-  await expect(page.locator('summary').filter({ hasText: 'Power up/Keep/Sell' })).toBeVisible();
+  await expect(page.locator('summary').filter({ hasText: 'Power up/Keep/Break down' })).toBeVisible();
   await expect(page.locator('summary').filter({ hasText: 'Use for mons' })).toBeVisible();
   await expect(page.getByRole('table', { name: 'Relic destinations', exact: true })).toBeHidden();
 

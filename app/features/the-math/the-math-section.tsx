@@ -753,7 +753,7 @@ export function TheMathSection() {
           Stat bonuses use base stats. A unique scales continuously: 200 SPD at 2 % per 125 SPD gives 3.2 %, not 2 %. It reads the imported stat sheet plus the relic’s main bonus, once, before its own bonus. These battle-order and scaling rules are model assumptions awaiting an in-game check. Leaders, towers, team bonuses and skill behaviour are not inferred, so the score is exact within this model, not a promise of exact battle performance. In particular, damage dealt uses ATK priority even for a monster whose skills scale with HP or DEF.
         </p>
         <p>
-          Missing base stats, or no priorities from runes or statistics, get an explanation instead of an invented build. The Power up, Keep or Sell rules below keep their own account-wide model.
+          Missing base stats, or no priorities from runes or statistics, get an explanation instead of an invented build. The Power up, Keep or Break down rules below keep their own account-wide model.
         </p>
         <h3 className="type-heading">3. Share out the places</h3>
         <p>
@@ -764,10 +764,10 @@ export function TheMathSection() {
         </p>
       </div>
     </Disclosure>
-    <Disclosure title="Power up, Keep or Sell" sessionKey="the-math.relic-verdicts">
+    <Disclosure title="Power up, Keep or Break down" sessionKey="the-math.relic-verdicts">
       <div className="math-copy">
         <p className="lead">
-          The section above asks which relic a monster should have engraved. This one asks a different question about the same relics: of everything in your inventory, which deserve your <b className="type-body-emphasis">Relic Power-up Stones</b>, which are worth keeping as they are, and which should go.
+          The section above asks which relic a monster should have engraved. This one asks a different question about the same relics: of everything in your inventory, which deserve your <b className="type-body-emphasis">Relic Power-up Stones</b>, which are worth keeping as they are, and which to break down.
         </p>
         <p>
           Every relic passes through three questions in order, and <b className="type-body-emphasis">the first one it fails is its answer</b>. Nothing further is asked. That order is the whole rule, and it exists so that a relic cannot be recommended for stones on one ground while failing on a more important one.
@@ -775,7 +775,7 @@ export function TheMathSection() {
 
         <h3 className="type-heading">1. Is this pairing worth owning at all?</h3>
         <p>
-          A relic’s main stat and unique property are rated from Excellent down to Trash for account-wide investment, in one synergy table you can re-judge cell by cell in the <b className="type-body-emphasis">Synergy map</b> under Settings. The <b className="type-body-emphasis">Power-up threshold</b> slider beside it sets the weakest pairing you are willing to keep, and anything below it is sold.
+          A relic’s main stat and unique property are rated from Excellent down to Trash for account-wide investment, in one synergy table you can re-judge cell by cell in the <b className="type-body-emphasis">Synergy map</b> under Settings. The <b className="type-body-emphasis">Power-up threshold</b> slider beside it sets the weakest pairing you are willing to keep, and JASWA recommends breaking down relics below it.
         </p>
         <div className="math-table-scroll">
           <table className="math-table math-table-verdicts">

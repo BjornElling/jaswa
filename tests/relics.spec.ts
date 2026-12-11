@@ -184,7 +184,7 @@ test('a finished relic is kept even though it can never reach +15', async ({ pag
   await openRelics(page);
   /* The case that forces two recursions rather than one: P(+15) is 0 because
      the durability is gone, and the relic is still one of the best on the
-     account. Judging it on P alone would have sold it. */
+     account. Judging it on P alone would give it Break down. */
   const spent = rowFor(page, 'per 125 SPD');
   await expect(spent).toContainText('Keep');
   /* With no attempts left it ends where it stands, so no likely end repeats the level. */
@@ -216,7 +216,7 @@ test('the advice shows a verdict with its short chance', async ({ page }) => {
 test('the visible advice shows the game chance, not the ranking conversion', async ({ page }) => {
   await importAccount(page, relicAccount);
   await openRelics(page);
-  await expect(adviceFor(page, 'per 150 SPD')).toHaveText(['Sell', '4.8% chance to pass the +12 copy']);
+  await expect(adviceFor(page, 'per 150 SPD')).toHaveText(['Break down', '4.8% chance to pass the +12 copy']);
 });
 
 /* The duplicate gate answers a question the player has no taste about, so the
@@ -233,7 +233,7 @@ test('the duplicate gate ignores the slider at every stop', async ({ page }) => 
 
   for (const stop of ['1', '2', '3', '4', '5']) {
     await setThreshold(page, stop);
-    await expect(advice).toHaveText(['Sell', '4.8% chance to pass the +12 copy']);
+    await expect(advice).toHaveText(['Break down', '4.8% chance to pass the +12 copy']);
   }
 });
 
@@ -241,19 +241,19 @@ test('the score threshold gates the minimum synergy band without wasting a tier'
   await importAccount(page, relicAccount);
   await openRelics(page);
   const poor = rowFor(page, 'per 2,000 ATK');
-  /* The default, Balanced, keeps Niche and better, so a Poor pair is sold. */
+  /* The default, Balanced, keeps Niche and better, so a Poor pair gets Break down. */
   await openRelicSettings(page);
   await expect(threshold(page)).toHaveValue('3');
   await openRelics(page);
-  await expect(adviceFor(page, 'per 2,000 ATK')).toHaveText(['Sell', 'Poor fit, below the threshold.']);
+  await expect(adviceFor(page, 'per 2,000 ATK')).toHaveText(['Break down', 'Poor fit, below the threshold.']);
   await setThreshold(page, '4');
   /* Poor is admitted at Optimistic, and this +5 → +6 success also improves its
      unique property. The hard gate still rejects it at the stricter settings;
      once admitted, JASWA must not stop one level before the tier it is buying. */
   await expect(adviceFor(page, 'per 2,000 ATK')).toHaveText(['Power up', '60% chance of the next +1']);
   await setThreshold(page, '1');
-  await expect(poor).toContainText('Sell');
-  await expect(adviceFor(page, 'per 2,000 ATK')).toHaveText(['Sell', 'Poor fit, below the threshold.']);
+  await expect(poor).toContainText('Break down');
+  await expect(adviceFor(page, 'per 2,000 ATK')).toHaveText(['Break down', 'Poor fit, below the threshold.']);
   await setThreshold(page, '5');
   await expect(poor).toContainText('Power up');
 });
@@ -290,7 +290,7 @@ test('a certain level powers up once the pair is one the setting keeps', async (
 
 /* The rule the gate's move exists for. A guaranteed level is guaranteed waste on
    a pair the account has said it does not want, so the gate is asked first — the
-   same fresh Niche relic that powers up at Balanced is sold at Picky, which
+   same fresh Niche relic that powers up at Balanced is marked Break down at Picky, which
    keeps only Good and better, and its reason names the gate rather than
    the certain level it would otherwise have taken. */
 test('the synergy gate outranks the certain level below +3', async ({ page }) => {
@@ -300,7 +300,7 @@ test('the synergy gate outranks the certain level below +3', async ({ page }) =>
   await expect(fresh).toContainText('Niche');
 
   await setThreshold(page, '2');
-  await expect(adviceFor(page, 'per 2,500 ATK')).toHaveText(['Sell', 'Niche fit, below the threshold.']);
+  await expect(adviceFor(page, 'per 2,500 ATK')).toHaveText(['Break down', 'Niche fit, below the threshold.']);
   await setThreshold(page, '3');
   await expect(adviceFor(page, 'per 2,500 ATK')).toHaveText(['Power up', 'The next +1 is certain.']);
 });
@@ -313,10 +313,10 @@ test('the two strictest stops keep Excellent, then Good as well', async ({ page 
   const good = rowFor(page, 'per 1,000 ATK');
   await expect(good).toContainText('Good');
   await setThreshold(page, '1');
-  await expect(adviceFor(page, 'per 1,000 ATK')).toHaveText(['Sell', 'Good fit, below the threshold.']);
+  await expect(adviceFor(page, 'per 1,000 ATK')).toHaveText(['Break down', 'Good fit, below the threshold.']);
   await expect(adviceFor(page, 'per 125 SPD')).toHaveText(['Keep', 'No durability left.']);
   await setThreshold(page, '2');
-  await expect(good).not.toContainText('Sell');
+  await expect(good).not.toContainText('Break down');
 });
 
 test('a relic engraved on monsters counts them, and one in the inventory says so', async ({ page }) => {
@@ -334,7 +334,7 @@ test('filters narrow the table and Reset puts every one of them back', async ({ 
   /* Balanced, the default, rejects the account's Poor pair, which is what gives
      the two filters below something to narrow. */
   await setThreshold(page, '3');
-  await page.getByRole('group', { name: 'Filter by advice' }).getByRole('button', { name: 'Sell' }).click();
+  await page.getByRole('group', { name: 'Filter by advice' }).getByRole('button', { name: 'Break down' }).click();
   await expect(rows(page)).toHaveCount(2);
   await page.getByRole('group', { name: 'Filter by main stat' }).getByRole('button', { name: 'ATK' }).click();
   await expect(rows(page)).toHaveCount(1);
@@ -422,7 +422,7 @@ test('a changed cell is the band the library judges by, and it survives a reload
   await openRelics(page);
 
   await expect(fresh).toContainText('Poor');
-  await expect(adviceFor(page, 'per 2,500 ATK')).toHaveText(['Sell', 'Poor fit, below the threshold.']);
+  await expect(adviceFor(page, 'per 2,500 ATK')).toHaveText(['Break down', 'Poor fit, below the threshold.']);
   await page.getByRole('group', { name: 'Filter by synergy' }).getByRole('button', { name: 'Poor', exact: true }).click();
   await expect(rows(page)).toHaveCount(2);
 
@@ -459,7 +459,7 @@ test('a Trash relic centres its explanation without moving the table', async ({ 
   await cell(page, 'Sharp Timeless, DEF main: Poor').click();
   await openRelics(page);
 
-  await expect(adviceFor(page, 'per 2,000 ATK')).toHaveText(['Sell', 'No further explanation needed.']);
+  await expect(adviceFor(page, 'per 2,000 ATK')).toHaveText(['Break down', 'No further explanation needed.']);
   await expect(reason.locator('.relic-landing')).toHaveText('');
   await expect(reason).not.toHaveAttribute('title');
   expect(Math.abs(await centreOffset())).toBeLessThan(1);

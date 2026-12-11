@@ -19,7 +19,7 @@ the settings `app/features/settings/relic-settings.tsx` and
 A rune or an artifact belongs to one monster. **A relic is engraved on up to 150
 monsters at once**, so a good relic is a good *account*, a duplicate is worth
 little until the first copy runs out of places, and a power-up is neither cheap
-nor repeatable. The Relics page is therefore a verdict — power up, keep or sell —
+nor repeatable. The Relics page is therefore a verdict — power up, keep or break down —
 and *Use for mons* a separate question: which owned relic suits each monster's
 own build (§11).
 
@@ -465,21 +465,21 @@ The rules keep stable numbers, and are listed in the order `decide()` asks
 them; rule 3 is asked before rule 2, and their conditions are disjoint:
 
 - **Rule 1 — the synergy gate, first, of every relic.** The slider names the weakest fit
-   the account holds (§9). A relic below it sells with `<Band> fit, below the
+   the account holds (§9). A relic below it gets **Break down** with `<Band> fit, below the
    threshold.` (e.g. `Poor fit, below the threshold.`), whatever its level,
    durability, duplicates or next attempt. Nothing outranks it: the gate asks
    whether the pair is worth owning, everything after asks whether it is worth
    stones.
 - **Rule 3 — a relic that cannot be powered up** (at `+15` or durability 0):
    - with a full incumbent (rule 0 below): keeps, `The other copy is on 150 monsters.`;
-   - with any other incumbent: sells, `<Limit>; the +<level> copy stays.`;
+   - with any other incumbent: **Break down**, `<Limit>; the +<level> copy stays.`;
    - with none: keeps, `<Limit>.`
    The limit reads `At the maximum level` at `+15`, otherwise `No durability left`.
 - **Rule 2 — the duplicate gate**, beside an incumbent that is not full, and it does not
-   read the slider. An incumbent at `+15` cannot be passed: sell, `The other copy
+   read the slider. An incumbent at `+15` cannot be passed: **Break down**, `The other copy
    is +15 already.` Otherwise the chance to pass it, `P(l, d, h + 1)`, is compared with a
    threshold set by this relic's band (`relicOvertakeThresholds`); at or above
-   it powers up, below it sells, both reading `<chance> chance to pass the +<h> copy`.
+   it gets **Power up**, and below it gets **Break down**, both reading `<chance> chance to pass the +<h> copy`.
 
    | Fit | Passes at | A `+0`, 3-durability challenger tries against up to |
    | --- | ---: | --- |
@@ -499,12 +499,12 @@ them; rule 3 is asked before rule 2, and their conditions are disjoint:
    threshold: at or above it powers up, below it keeps, reading `<chance> chance
    of the next +1`. This is the only rule the threshold decides.
 
-**A Trash relic that sells says nothing more.** Whichever rule sold it, its
+**A Trash relic marked Break down says nothing more.** Whichever rule gave it that verdict, its
 reason reads `No further explanation needed.` and the likely end
 stays blank. The Reason cell reserves two lines and vertically centres its
 visible text as one block, so a single explanation sits in the middle and the
-row does not change height when the slider moves the relic in or out of the
-sale. No chance about a relic headed for the shop changes what to do with it. The rules themselves are unchanged:
+row does not change height when the slider changes the verdict. The chance of
+a power-up does not affect what to do with a relic marked **Break down**. The rules themselves are unchanged:
 under *Naive* a Trash relic passes the gate and is judged like any other.
 
 **Rule 0, the capacity exception.** The duplicate rules rest on one copy
@@ -515,7 +515,7 @@ is full, this relic is judged as if it had none (rules 4–5; rule 3 keeps it).
 It is a capacity exception, not a strength one. Capacity is
 `relicEngravingCounts` over the whole eligible roster.
 
-The cell prints the game chance or status, never the internal score. A sale
+The cell prints the game chance or status, never the internal score. The verdict
 ignores the stones a breakdown returns (§3) — **modelled** as a simplification.
 
 ## 9. The slider
@@ -538,8 +538,8 @@ and then refuse to spend on any of it.
 - **The scale sits one notch more sceptical than it did until November 2026**:
   every stop moved one step stricter, a *Very restrictive* stop keeping Excellent
   alone was added at the cautious end, and the old boldest stop (threshold 20)
-  was dropped. *Very restrictive* sells a large part of an ordinary library by
-  design; *Picky* is the cautious stop that keeps Good pairs too.
+  was dropped. *Very restrictive* recommends breaking down a large part of
+  an ordinary library by design. *Picky* is the cautious stop that keeps Good pairs too.
 - Every stop keeps exactly one band more than the stop before it, so no two
   stops share a gate.
 - The slider is **Power-up threshold** in the *Relics* bar on Settings, saved as
@@ -576,7 +576,7 @@ engraves a relic on a monster below Lv. 40.*). Every relic on the account passes
 suits each monster, and they are the only place that answer is made: the plan's
 table, the monster overlay's relic defaults and its relic marks all read it
 (§11.9). They use neither the population, nor synergy bands, nor the
-investment proxy; sections 5–9 still decide Power up, Keep or Sell, which is a
+investment proxy; sections 5–9 still decide Power up, Keep or Break down, which is a
 question about a relic's worth in stones rather than about where it rides.
 
 ### 11.1 The main-stat model supplies the priorities

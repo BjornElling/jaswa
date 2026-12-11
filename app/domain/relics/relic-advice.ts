@@ -164,9 +164,8 @@ export type RelicAdvice = {
   /** The short chance or status the Reason column shows beside the verdict. */
   reason: string;
   /**
-   * A Trash relic the advice sells. Its reason is the verdict itself, so the page
-   * prints no chances beside it: no figure about a relic headed for the shop
-   * would change what to do with it.
+   * A Trash relic marked Break down. The verdict says enough on its own,
+   * since its power-up chances cannot change the recommendation.
    */
   selfEvident: boolean;
   /** `P(l, d)` — the chance this relic ever reaches `+15`. Near zero for most. */
@@ -187,7 +186,7 @@ export type RelicAdvice = {
   overtakeChance: number | null;
 };
 
-/** Why a Trash relic is sold: it is Trash. */
+/** Why a Trash relic is marked Break down: it is Trash. */
 export const relicSelfEvidentReason = 'No further explanation needed.';
 
 const pairKey = (relic: Relic) => `${relic.mainProperty}:${relic.unique.definition.id}`;
@@ -286,11 +285,10 @@ export function relicAdvice(
  * The decision, in the order the rules outrank each other.
  *
  * **Synergy is the gate, and it is the first thing asked.** The slider names a
- * weakest fit the account is willing to hold, and a relic below it is sold
- * whatever else is true of it — before its level, its durability, its duplicates
- * or its next attempt are looked at at all. Everything after the gate answers a
- * different question, and only for relics that got past it: this pair is worth
- * owning, so is it worth spending stones on?
+ * weakest fit the account is willing to hold. A relic below it gets Break down
+ * before the model considers its level, durability, duplicates or next attempt.
+ * For relics that pass the gate, the remaining question is whether to spend
+ * stones on a pair worth owning.
  *
  * The gate used to sit third, and the two rules that outranked it each let a
  * relic through that the setting had already rejected. A relic below `+3` was
@@ -385,5 +383,5 @@ export const relicVerdictOrder: readonly RelicVerdict[] = ['power-up', 'keep', '
 export const relicVerdictLabels: Record<RelicVerdict, string> = {
   'power-up': 'Power up',
   keep: 'Keep',
-  sell: 'Sell',
+  sell: 'Break down',
 };

@@ -212,7 +212,7 @@ export function relicFinalLevelChances(
  * That difference is the whole reason this is not read off `P`. `P` answers `0`
  * for any relic that runs out of durability on the way, and an exceptional `+12`
  * with nothing left to spend is one of the best things an account can own — so a
- * model that judged on `P` alone would sell it. `V` instead reads its realised
+ * model that judged on `P` alone would advise breaking it down. `V` instead reads its realised
  * two-part strength (75 % for an ATK/DEF/HP-reading +12; about 81.7 % for SPD),
  * and `V(l, d) − V(l, 0)` is what the power-up bar is read from: the published
  * rates (`RELIC-CANONICAL.md` §7.4) leave `P` near zero for everything, so it

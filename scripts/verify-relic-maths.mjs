@@ -169,7 +169,7 @@ const duplicateChallenger = relicAt(0, '12');
 const verdicts = new Set([1, 2, 3, 4, 5].map((stop) =>
   relicAdvice([duplicateIncumbent, duplicateChallenger], stop, defaultRelicSynergy).get('12')?.verdict));
 check(verdicts.size === 1 && verdicts.has('sell'),
-  'a hopeless duplicate sells at every slider stop, the boldest included');
+  'a hopeless duplicate gets Break down at every slider stop, the boldest included');
 
 /* The one modelling choice in the strength index is how the two halves are
    weighted. This holds the ordering the stones rest on — a full relic's
