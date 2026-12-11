@@ -868,6 +868,28 @@ test('Siege Battle and World Guild Battle face the same worst-case enemy as aren
   await page.screenshot({ path: testInfo.outputPath('speed-siege-ticks.png') });
 });
 
+test('a joint attack names the boost the pulled ally brings on the puller\'s tag', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await freshWorkspace(page);
+  /* Raoq (2A) opens with Team Up and pulls Verdehile, whose Boiling Blood
+     fires on the joint attack: the boost happens on Raoq's turn. */
+  const raoq = { ...base.unit_list[3], unit_id: 7, unit_master_id: 11032, attribute: 2, spd: 130, runes: [], skills: [[2067, 1], [2072, 1], [2077, 1]] };
+  await importAccount(page, {
+    ...base,
+    unit_list: [...base.unit_list, raoq],
+    deck_list: [deck(24, 101, [7, 3, 6, 0, 0])],
+  });
+  await openSpeedTuning(page);
+  await presetLine(page.getByRole('region', { name: 'Dungeons', exact: true }), "Giant's Keep 1").click();
+  const draft = page.getByRole('dialog', { name: "Giant's Keep 1" });
+  const slots = draft.locator('.speed-slot');
+  await expect(slots.locator('.speed-monster .monster-name')).toHaveText(['Raoq (2A)', 'Veromos', 'Verdehile']);
+  await expect(slots.nth(0).locator('.speed-boost-tag')).toHaveText('+40 % ATB via Verdehile');
+  /* Verdehile's own tag still says what his own turns do. */
+  await expect(slots.nth(2).locator('.speed-boost-tag')).toHaveText('+40 % ATB');
+  await draft.screenshot({ path: testInfo.outputPath('speed-joint-attack.png') });
+});
+
 test('a boost to one ally names who gets it: the lowest bar, as auto battle sends it', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
   await freshWorkspace(page);

@@ -300,6 +300,8 @@ export type TurnEvent = {
   tiedWith: string[];
   /** Every one-ally attack-bar boost this turn gave, in hundredths of a percent. */
   allyBoosts: Array<{ key: string; amount: number }>;
+  /** The allies this turn pulled into a joint attack, in the order they attacked. */
+  jointAttackers: string[];
 };
 
 export type TickSnapshot = {
@@ -416,7 +418,8 @@ export function simulateBattle(units: readonly TickUnit[], options: {
     const turn = (turns.get(mover.key) ?? 0) + 1;
     turns.set(mover.key, turn);
     const allyBoosts: TurnEvent['allyBoosts'] = [];
-    events.push({ tick, key: mover.key, side: mover.side, turn, attackBar: fullest / clockScale, tiedWith, allyBoosts });
+    const jointAttackers: string[] = [];
+    events.push({ tick, key: mover.key, side: mover.side, turn, attackBar: fullest / clockScale, tiedWith, allyBoosts, jointAttackers });
     if (snapshot) snapshot.mover = mover.key;
 
     /* The bar empties as the turn is taken, so an effect that fills "all
@@ -481,6 +484,7 @@ export function simulateBattle(units: readonly TickUnit[], options: {
                order they are listed (§4.1). A pulled ally pulls nobody. */
             if (caster === mover) {
               for (const ally of allies.filter((unit) => unit.jointAttack?.length).slice(0, effect.count)) {
+                jointAttackers.push(ally.key);
                 apply(ally, ally.jointAttack ?? []);
               }
             }

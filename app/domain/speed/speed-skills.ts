@@ -435,6 +435,16 @@ export function shortAllyBoost(amount: number, recipient: string): string {
 }
 
 /**
+ * A bar boost an ally brought into the puller's joint attack, on the puller's
+ * tag: `+40 % ATB via Verdehile`. The boost happens on the puller's turn, so
+ * it is named there; the ally's own tag says only what its own turns do.
+ */
+export function shortJointAttackBoosts(effects: readonly TurnEffect[], ally: string): string[] {
+  return effects.flatMap((effect) => effect.kind === 'allies-attack-bar' || effect.kind === 'ally-attack-bar'
+    ? [`${shortTurnEffect(effect)} via ${ally}`] : []);
+}
+
+/**
  * The same effect in a few characters, for the tag a team table hangs between
  * two slots. A speed buff's potency is the recipient's own (`speedBuffPotency`),
  * so a figure is printed only where the caller names the one recipient's —

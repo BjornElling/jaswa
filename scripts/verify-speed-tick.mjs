@@ -24,7 +24,7 @@ import {
   battleSpeedPercent, combatSpeed, displaySpeed, displayedSwiftBonus, everyoneMoved, leaderAreaReaches, leaderSpeedPercent,
   runeSpeedForDisplay, simulateBattle, speedBuffPotency, ticksToFirstTurn, totemPercentByLevel,
 } from '../app/domain/speed/speed-tick.ts';
-import { describeTurnEffect, leaderSkill, shortLeaderSkill, speedLeaderSkill, speedSkillProfile } from '../app/domain/speed/speed-skills.ts';
+import { describeTurnEffect, leaderSkill, shortJointAttackBoosts, shortLeaderSkill, speedLeaderSkill, speedSkillProfile } from '../app/domain/speed/speed-skills.ts';
 import { skillReadings, wordingNeedingDecision } from '../app/domain/speed/speed-skill-readings.ts';
 import speedSkillData from '../app/data/swarfarm-speed-skills.json' with { type: 'json' };
 import { dungeonIds, fastestEnemySpeed, speedContent, speedContents } from '../app/domain/speed/speed-contents.ts';
@@ -234,6 +234,8 @@ const unit = (key, speed, effects = [], side = 'ally', extra = {}) => ({ key, si
   const turn = trace.snapshots[trace.events[0].tick - 1];
   check(turn.after.puller === 2_000 && turn.after.plain === turn.bars.plain + 2_000 && turn.after.other === turn.bars.other + 2_000
     && turn.after.booster === turn.bars.booster, 'a pulled booster boosts every other ally, the puller included, and passes over itself');
+  check(trace.events[0].jointAttackers.join() === 'booster', 'the turn names the ally it pulled, so the puller\'s tag can name the boost');
+  check(shortJointAttackBoosts(boiling, 'Verdehile').join() === '+20 % ATB via Verdehile', 'the puller\'s tag names the boost and who brought it');
   const withoutPartner = simulateBattle([unit('puller', 300, pull), unit('plain', 120)], { done: (events) => events.length >= 1 });
   const alone = withoutPartner.snapshots[withoutPartner.events[0].tick - 1];
   check(alone.after.puller === 0 && alone.after.plain === alone.bars.plain, 'a pull with nobody to bring a boost changes no bar');

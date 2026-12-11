@@ -11,7 +11,7 @@ import { alwaysSynchronizedReason } from '../../domain/placements/always-synchro
 import { formatNumber } from '../../domain/shared/formatting';
 import { moveItem } from '../../domain/shared/list-order';
 import type { MonsterCopyName } from '../../domain/monsters/monster-names';
-import { boostsAllies, describeLeaderSkill, describeSpeedSkill, describeTurnEffect, leaderSkill, shortAllyBoost, shortLeaderSkill, shortTurnEffect } from '../../domain/speed/speed-skills';
+import { boostsAllies, describeLeaderSkill, describeSpeedSkill, describeTurnEffect, leaderSkill, shortAllyBoost, shortJointAttackBoosts, shortLeaderSkill, shortTurnEffect } from '../../domain/speed/speed-skills';
 import type { SpeedOpponent } from '../../domain/speed/speed-contents';
 import { leaderAreaReaches } from '../../domain/speed/speed-tick';
 import { combatSpeedIntervalText } from '../../domain/speed/speed-tuning-analysis';
@@ -264,6 +264,9 @@ export function SpeedTeamEditor({ reading, intervalState, title, names, general,
         const boostTag = [...new Set([
           ...monster.profile.effects.filter((effect) => effect.kind === 'allies-attack-bar').map(shortTurnEffect),
           ...monster.firstAllyBoosts.map((boost) => shortAllyBoost(boost.amount, names[boost.unitId]?.name ?? 'a teammate')),
+          ...monster.firstJointAttackers.flatMap((unitId) => shortJointAttackBoosts(
+            reading.members.find((other) => other.unitId === unitId)?.profile.jointAttack.flatMap((skill) => skill.effects) ?? [],
+            names[unitId]?.name ?? 'a teammate')),
         ])].join(' + ');
         return <tbody key={member.unitId} className="speed-slot" {...reorder.entryProps(at)}>
           <tr className="speed-row">

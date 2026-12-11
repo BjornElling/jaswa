@@ -323,7 +323,9 @@ effects and those of its passives that fire on an attack of its own wherever
 it is made — "Your Critical Hits …", "with each attack", "after attacking" —
 but not one bound to its own turn (`jointAttack`). Verdehile's *Boiling Blood*
 is the clear case. Its bar and its cooldowns are untouched: the turn is still
-the puller's.
+the puller's. So the team table names the boost on the puller's tag, with the
+ally that brought it — `+40 % ATB via Verdehile` — read off the trace's
+`jointAttackers`; the ally's own tag says what its own turns do.
 
 **Modelled:** auto battle's choice of partner is not visible, so the allies
 that bring a boost are assumed to be the ones pulled, the first listed first.

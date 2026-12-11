@@ -84,6 +84,11 @@ export type MemberReading = {
    * rather than the profile, and the opening is the turn a tune is judged by.
    */
   firstAllyBoosts: ReadonlyArray<{ unitId: string; amount: number }>;
+  /**
+   * The allies its first turn pulled into a joint attack. Which ones come
+   * along is the clock's assumption (§4.1), so they too are read off the trace.
+   */
+  firstJointAttackers: readonly string[];
   verdict: MemberVerdict;
   /**
    * The stages, from 1, whose first enemy turn comes before this member's
@@ -487,6 +492,7 @@ export function readSpeedTeam({ team, monsters, totemPercent, whatIfs, ranges = 
       turnPositions: opening.flatMap((event, at) => event.key === unitId ? [at + 1] : []),
       firstTurnTick: first.get(unitId)?.tick ?? Number.POSITIVE_INFINITY,
       firstAllyBoosts: (first.get(unitId)?.allyBoosts ?? []).map(({ key, amount }) => ({ unitId: key, amount })),
+      firstJointAttackers: first.get(unitId)?.jointAttackers ?? [],
       verdict,
       cutInAt: enemies.flatMap((stage, at) => stage.cutsBefore.includes(unitId) ? [at + 1] : []),
       range: null,
