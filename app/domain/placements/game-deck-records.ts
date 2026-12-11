@@ -84,16 +84,18 @@ export function gameDecks(data: GameRecord): GameDeck[] {
     throw new Error('This account contains an invalid World Guild Battle defense list.');
   }
   const worldGuildRounds = new Set<number>();
+  const worldGuildIds = new Set<number>();
   const worldGuildDecks: (GameDeck & { source: NumberedDefense })[] = [];
   for (const team of worldGuild ?? []) {
     if (!isRecord(team) || !positiveInteger(team.deck_id) || !positiveInteger(team.round)
-      || worldGuildRounds.has(team.round) || keys.has(`world-guild-defense-${team.deck_id}`)
+      || worldGuildRounds.has(team.round) || worldGuildIds.has(team.deck_id)
       || !Array.isArray(team.unit_id_list) || team.unit_id_list.length > 3
       || team.unit_id_list.some((unit) => unit !== 0 && !positiveInteger(unit)) || !Array.isArray(team.equip)) {
       throw new Error('This account contains a malformed or repeated World Guild Battle defense.');
     }
-    const key = `world-guild-defense-${team.deck_id}`;
-    keys.add(key);
+    // Saving a round can allocate a new server deck ID for the same slot.
+    const key = `world-guild-defense-round-${team.round}`;
+    worldGuildIds.add(team.deck_id);
     worldGuildRounds.add(team.round);
     worldGuildDecks.push({ key, source: { kind: 'world-guild-defense', deckId: team.deck_id, number: team.round }, record: team });
   }
@@ -114,7 +116,7 @@ export function replaceGameDeck(data: GameRecord, source: DeckSource, replacemen
     const teams = data[worldGuildDefenses];
     if (!Array.isArray(teams)) throw new Error('This World Guild Battle defense is not in the import.');
     next[worldGuildDefenses] = teams.flatMap((team) =>
-      isRecord(team) && team.deck_id === source.deckId ? replacement ? [replacement] : [] : [team]);
+      isRecord(team) && team.round === source.number ? replacement ? [replacement] : [] : [team]);
     return next;
   }
   if (source.kind === 'siege-defense') {

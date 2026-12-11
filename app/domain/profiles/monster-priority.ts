@@ -1,3 +1,7 @@
+import type { GameRecord } from '../account/game-record';
+import { gameDecks } from '../placements/game-deck-records';
+import type { Preset } from '../placements/presets';
+
 /**
  * **A preset's priority list** — its monsters in the order the player would
  * rather see them geared, first place first. Runes compete only inside one
@@ -57,6 +61,26 @@ export function readPresetPriority(value: unknown): Record<string, string[]> {
   return read;
 }
 
+/* A saved order keyed by the server's former deck ID belongs to its round.
+   Keep unmatched choices until an import can identify the round. */
+export function carryWorldGuildDefensePriority(priority: PresetPriority, ...accounts: (GameRecord | undefined)[]): PresetPriority {
+  if (!Object.keys(priority).some((id) => /^world-guild-defense-\d+$/.test(id))) return priority;
+  let next: Record<string, readonly string[]> | undefined;
+  for (const account of accounts) {
+    if (!account) continue;
+    for (const deck of gameDecks(account)) {
+      if (deck.source.kind !== 'world-guild-defense') continue;
+      const former = `world-guild-defense-${deck.source.deckId}`;
+      const order = (next ?? priority)[former];
+      if (!order) continue;
+      next ??= { ...priority };
+      next[deck.key] ??= order;
+      delete next[former];
+    }
+  }
+  return next ?? priority;
+}
+
 /**
  * A preset's priority list. Scenario ranks the copies the user placed on its
  * list and no others; a preset built in JASWA is ranked in the order of its
@@ -64,11 +88,13 @@ export function readPresetPriority(value: unknown): Record<string, string[]> {
  * game added since placed last and one it removed left out.
  */
 export function presetPriorityOf(
-  preset: { id: string; kind: 'scenario' | 'game' | 'own'; members: readonly string[] },
+  preset: Pick<Preset, 'id' | 'kind' | 'members' | 'deck'>,
   monsterPriority: MonsterPriority, presetPriority: PresetPriority,
 ): string[] {
   if (preset.kind === 'scenario') return [...monsterPriority];
   if (preset.kind === 'own') return [...preset.members];
-  const stored = (presetPriority[preset.id] ?? []).filter((unitId) => preset.members.includes(unitId));
+  const source = preset.deck?.source;
+  const former = source?.kind === 'world-guild-defense' ? presetPriority[`world-guild-defense-${source.deckId}`] : undefined;
+  const stored = (presetPriority[preset.id] ?? former ?? []).filter((unitId) => preset.members.includes(unitId));
   return [...stored, ...preset.members.filter((unitId) => !stored.includes(unitId))];
 }

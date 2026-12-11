@@ -4,6 +4,7 @@ import { createImportedGame, readStoredGame, storedGame, validateGameFile, withA
 import { engraveImportedGame } from '../domain/placements/engrave-rune-build';
 import { addToGamePreset, deleteGamePreset, leadGamePreset, removeFromGamePreset } from '../domain/placements/game-preset-edits';
 import { readPresets, scenarioPresetId } from '../domain/placements/presets';
+import { carryWorldGuildDefensePriority, presetPriorityOf } from '../domain/profiles/monster-priority';
 
 function account() {
   const data = { ...structuredClone(fixture), deck_list: [
@@ -115,11 +116,22 @@ describe('immutable observations and local projections', () => {
     const changed = withAccountSnapshot(addToGamePreset(original, defenses[0], scenario, '11'));
     const restored = readStoredGame(storedGame(changed))!;
     const restoredPresets = readPresets(restored.data, []);
-    const first = restoredPresets.find((entry) => entry.id === 'world-guild-defense-92');
+    const first = restoredPresets.find((entry) => entry.id === 'world-guild-defense-round-1');
     expect(first?.leaderUnitId).toBe('11');
     expect(first?.savesGear).toBe(true);
     expect(first?.runesOf.get('11')).toEqual(scenario.runesOf.get('11'));
     expect(restored.data.deck_list).toEqual(data.deck_list);
+
+    const saved = { ...restored.data, world_guild_defense_decks: [
+      { ...data.world_guild_defense_decks[0], deck_id: 93 },
+      data.world_guild_defense_decks[1],
+    ] };
+    const savedRound = readPresets(saved, []).find((entry) => entry.id === defenses[1].id)!;
+    expect(savedRound.deck?.source).toMatchObject({ deckId: 93, number: 5 });
+    const priorOrder = { 'world-guild-defense-91': ['12'], 'world-guild-defense-99': ['23'], 'deck-2-1': ['11'] };
+    const carried = carryWorldGuildDefensePriority(priorOrder, original.data, saved);
+    expect(carried).toEqual({ 'world-guild-defense-round-5': ['12'], 'world-guild-defense-99': ['23'], 'deck-2-1': ['11'] });
+    expect(presetPriorityOf(savedRound, [], carried)).toEqual(['12']);
   });
 
   it('drops a malformed local context without losing other contexts or rune choices', () => {

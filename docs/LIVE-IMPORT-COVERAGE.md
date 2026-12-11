@@ -520,10 +520,12 @@ model does not know this command yet" read differently.
   their shape or `wizard_id`.
 - A relic is not treated like a rune or artifact: its inventory record remains
   in the root collection while individual monster copies are added or removed.
-- **World Guild Battle defenses arrive when the player opens their defense
-  screen.** The helper reads `GetServerGuildWarDefenseDeckList` only for the
-  logged-in account's own target. The five teams in the December 11, 2026
-  capture carry the round's engravings, which become preset placements.
+- **World Guild Battle defenses arrive when the player opens or saves their
+  defense screen.** The helper reads `GetServerGuildWarDefenseDeckList` only for
+  the logged-in account's own target and `SetServerGuildWarDefenseDeckList`
+  only for its own save. Both answers carry the full defense and the round's
+  engravings. The open lists teams in an array. The save keys them by round
+  and omits the target (December 11, 2026). Both become the same preset placements.
   Their monster and item records have no authority over Scenario or the
   account inventory. A valid list replaces the whole defense collection,
   including when empty. A malformed own-account answer leaves the previous

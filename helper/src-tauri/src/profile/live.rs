@@ -17,7 +17,7 @@
 //! `read` follows, so its old runes cannot come back however it is wrapped.
 use super::{
     ENTITIES, Entity, candidate, gear_moving_command, identifier, item_from_account,
-    known_account_entity, merge_record, new_account_entity, request_entity_identifiers,
+    known_account_entity, merge_record, new_account_entity, positive_number, request_entity_identifiers,
     response_removals, successful_response, valid_expiring_inventory, valid_identifier,
 };
 use serde_json::{Value, json};
@@ -25,7 +25,30 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 const SUBJUGATION_CLAIM: &str = "getguildbossreceiverewardcrate";
 const SIEGE_CRATE_CLAIM: &str = "receiveguildsiegerewardcrate";
-pub(super) const WORLD_GUILD_DEFENSE_QUERY: &str = "getserverguildwardefensedecklist";
+
+#[derive(Clone, Copy)]
+pub(super) enum WorldGuildDefense {
+    Query,
+    Save,
+}
+
+impl WorldGuildDefense {
+    pub(super) fn from_command(command: &str) -> Option<Self> {
+        match command_base(command) {
+            "getserverguildwardefensedecklist" => Some(Self::Query),
+            "setserverguildwardefensedecklist" => Some(Self::Save),
+            _ => None,
+        }
+    }
+
+    pub(super) fn own_wizard(self, request: &Value) -> Option<u64> {
+        let wizard = positive_number(request.get("wizard_id"))?;
+        match self {
+            Self::Query if positive_number(request.get("target_wizard_id")) != Some(wizard) => None,
+            _ => Some(wizard),
+        }
+    }
+}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum AccountRequest {
@@ -122,11 +145,9 @@ pub(super) fn account_request(request: &Value) -> AccountRequest {
 /// missed, not auxiliary traffic. The service and the reader share this line.
 pub fn requires_account_response(request: &Value) -> bool {
     account_request(request).reads_current()
-        || (request.get("command").and_then(Value::as_str).is_some_and(|command| {
-            command_base(&command.to_ascii_lowercase()) == WORLD_GUILD_DEFENSE_QUERY
-        }) && request.get("wizard_id").and_then(Value::as_u64).is_some_and(|wizard| {
-            wizard > 0 && request.get("target_wizard_id").and_then(Value::as_u64) == Some(wizard)
-        }))
+        || request.get("command").and_then(Value::as_str)
+            .and_then(|command| WorldGuildDefense::from_command(&command.to_ascii_lowercase()))
+            .and_then(|operation| operation.own_wizard(request)).is_some()
 }
 
 pub(super) struct Reading {

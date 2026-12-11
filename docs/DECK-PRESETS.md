@@ -172,11 +172,13 @@ Guild Battle defense screen returns all five teams in
 `GetServerGuildWarDefenseDeckList`. The helper joins `deck_list[].round` to
 the corresponding one-based round in `round_unit_list` and checks every
 `pos_id` and `unit_id` against the saved team. The live profile keeps those
-placements in `world_guild_defense_decks`, identified by `deck_id` and
-numbered by `round`. Empty engraving lists stay empty. The login snapshot
-does not carry these teams. Open the defense screen after login to sync them
-into Presets. With Read on game start, use Reload game data after opening the
-defense screen.
+placements in `world_guild_defense_decks`. Saving the defense returns the
+same five rounds in `SetServerGuildWarDefenseDeckList`, with `deck_list`
+keyed by round. The game can allocate a new `deck_id` on save, so JASWA keys
+each preset by `round`. The open preset and its priority order follow the
+round. Empty engraving lists stay empty. The login snapshot does not carry
+these teams. Open or save the defense after login to sync them into Presets.
+With Read on game start, use Reload game data after opening or saving the defense.
 
 Saving a preset sends `setDeckList`; the answer's `deck_info` carries the
 `deck_type` saved and **every** saved deck of that type as it now stands
@@ -532,8 +534,6 @@ and says so where it matters.
 - **Saving the Arena Interserver defense.** Not yet captured. The helper takes
   any answer carrying `server_arena_defense_deck_info` whole, as it does for
   the Arena defense, whose save is confirmed.
-- **Saving a World Guild Battle defense.** Open the defense list to read the
-  saved teams. The response to a formation save has yet to be captured.
 - **Saving a Siege Battle defense.** The login supplies the saved defenses.
   The response to a formation save has yet to be captured.
 - **Siege Battle defense: Normal and 4★ bases.** Since [930] *"you can now set

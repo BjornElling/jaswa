@@ -4,7 +4,7 @@ import { accountItems, monsterInPreset, readPresets, runesInPreset, teammateSets
 import type { OwnPreset, Preset } from '../domain/placements/presets';
 import { checkRuneBuild, engraveImportedGame, engraveOwnPreset, runesWithLocked, runesWithout } from '../domain/placements/engrave-rune-build';
 import { carriedRuneLocks, heldRuneLocks, noRuneLocks, runeLockScope, runeLocksFor, withRuneLock } from '../domain/placements/rune-locks';
-import { presetPriorityOf } from '../domain/profiles/monster-priority';
+import { carryWorldGuildDefensePriority, presetPriorityOf } from '../domain/profiles/monster-priority';
 import { withheldRunes } from '../domain/placements/rune-sources';
 import type { BuildEngraving } from '../domain/runes/optimization/rune-optimization-refresh';
 import type { RuneLock, RuneLocks } from '../domain/placements/rune-locks';
@@ -310,6 +310,12 @@ export function createWorkspaceStore(repository: WorkspaceRepository, coordinati
         if (activeImport === lifetime) activeImport = null;
       }
       set({ game: accepted });
+      const previous = game?.snapshot.accountId === accepted.snapshot.accountId ? game?.data : undefined;
+      const carryPriority = (current: Preferences): Preferences => {
+        const presetPriority = carryWorldGuildDefensePriority(current.presetPriority, previous, accepted.data);
+        return presetPriority === current.presetPriority ? current : { ...current, presetPriority };
+      };
+      if (carryPriority(state.preferences) !== state.preferences) await queuePreferenceChange(carryPriority);
       coordination.announceCommit();
       return accepted;
     });

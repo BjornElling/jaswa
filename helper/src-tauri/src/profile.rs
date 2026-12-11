@@ -411,8 +411,8 @@ impl ProfileStore {
         {
             return false;
         }
-        if live::command_base(&command) == live::WORLD_GUILD_DEFENSE_QUERY {
-            return self.apply_world_guild_defenses(request, response, &command_name);
+        if let Some(operation) = live::WorldGuildDefense::from_command(&command) {
+            return self.apply_world_guild_defenses(operation, request, response, &command_name);
         }
         /* These answers move monsters between places. Read in part they
         would count a monster in two places or in none, so an answer missing
@@ -746,17 +746,15 @@ impl ProfileStore {
         changed
     }
 
-    fn apply_world_guild_defenses(&mut self, request: &Value, response: &Value, command: &str) -> bool {
+    fn apply_world_guild_defenses(&mut self, operation: live::WorldGuildDefense, request: &Value, response: &Value, command: &str) -> bool {
         let profile = self.profile.as_mut().expect("checked above");
         let Some(wizard) = positive_number(profile.get("wizard_id")) else {
             return false;
         };
-        if positive_number(request.get("wizard_id")) != Some(wizard)
-            || positive_number(request.get("target_wizard_id")) != Some(wizard)
-        {
+        if operation.own_wizard(request) != Some(wizard) {
             return false;
         }
-        let Some(decks) = world_guild_defenses(response, wizard) else {
+        let Some(decks) = world_guild_defenses(operation, response, wizard) else {
             self.miss(command, "its own World Guild Battle defenses have an unreadable team or engraving list".into());
             return false;
         };
@@ -779,11 +777,21 @@ fn positive_number(value: Option<&Value>) -> Option<u64> {
 /* The defense screen answers with team identities by round and separate
 snapshots of the engraved monsters. Keep only the placements: those snapshots
 can show different engravings from Scenario and have no authority over it. */
-fn world_guild_defenses(response: &Value, wizard: u64) -> Option<Vec<Value>> {
-    if positive_number(response.get("target_wizard_id"))? != wizard {
-        return None;
-    }
-    let teams = response.get("deck_list")?.as_array()?;
+fn world_guild_defenses(operation: live::WorldGuildDefense, response: &Value, wizard: u64) -> Option<Vec<Value>> {
+    let deck_list = response.get("deck_list")?;
+    let teams: Vec<&Value> = match operation {
+        live::WorldGuildDefense::Query => {
+            if positive_number(response.get("target_wizard_id")) != Some(wizard) {
+                return None;
+            }
+            deck_list.as_array()?.iter().collect()
+        }
+        // A save acknowledges the complete formation in an object keyed by round.
+        live::WorldGuildDefense::Save => deck_list.as_object()?.iter().map(|(key, team)| {
+            let round = positive_number(team.get("round"))?;
+            (key == &round.to_string()).then_some(team)
+        }).collect::<Option<_>>()?,
+    };
     let rounds = response.get("round_unit_list")?.as_array()?;
     let mut deck_ids = HashSet::new();
     let mut round_numbers = HashSet::new();
@@ -5191,6 +5199,30 @@ mod phantom_rune_regression {
         assert!(!store.apply_update(&broken, &request));
         assert_eq!(store.take_declined().missed.len(), 1);
         assert_eq!(store.read().unwrap().data, expected);
+
+        let save = json!({"command": "SetServerGuildWarDefenseDeckList", "wizard_id": 7});
+        let mut saved = json!({"ret_code": 0,
+            "deck_list": {"1": response["deck_list"][1], "2": response["deck_list"][0]},
+            "round_unit_list": response["round_unit_list"]
+        });
+        saved["round_unit_list"][0][0]["unit_info"]["runes"] = json!([{"rune_id": 6}]);
+        assert!(requires_account_response(&save));
+        assert!(!store.apply_update(&saved, &json!({"command": save["command"], "wizard_id": 8})));
+        let mut wrong_round = saved.clone();
+        wrong_round["deck_list"]["2"]["round"] = json!(1);
+        assert!(!store.apply_update(&wrong_round, &save));
+        assert_eq!(store.take_declined().missed.len(), 1);
+        assert_eq!(store.read().unwrap().data, expected);
+        let revision = store.read().unwrap().revision;
+        assert!(store.apply_update(&saved, &save));
+        expected["world_guild_defense_decks"][0]["equip"][0]["rune_id_list"] = json!([6]);
+        assert_eq!(store.read().unwrap().data, expected);
+        assert_eq!(store.read().unwrap().revision, revision + 1);
+        assert!(!store.apply_update(&saved, &save));
+        let mut reopened = response;
+        reopened["round_unit_list"] = saved["round_unit_list"].clone();
+        assert!(!store.apply_update(&reopened, &request));
+        assert!(store.take_declined().missed.is_empty());
         assert!(store.apply_update(&json!({"ret_code": 0, "target_wizard_id": 7,
             "deck_list": [], "round_unit_list": []}), &request));
         assert_eq!(store.read().unwrap().data["world_guild_defense_decks"], json!([]));
