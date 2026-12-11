@@ -61,7 +61,9 @@ this (`guild_boss_crate_history_cannot_restore_sold_runes`,
    and a bundled gear operation (for example `UpdateArtifactOccupation` inside
    `UpdateUnitEquip`) with its own successful `ret_code`. Only the mail entries
    a successful `ReceiveMail` names are opened; the rest of the inbox stays a
-   preview. The root `inventory_item_expire_list` has its own reader: mail
+   preview. A successful `ReceiveGuildSiegeRewardCrate` reads only the
+   crate the request names in the root `crate_list` (see below).
+   The root `inventory_item_expire_list` has its own reader: mail
    supplies the claimed stacks and a summon can supply their remaining stock.
    Numeric `_v…` suffixes identify the same operation in both request
    classification and response paths; they never grant a new path by themselves.
@@ -179,7 +181,7 @@ The Raid result never joins: it carries craft items.
 
 | Command | Why its sealed answer changes nothing JASWA reads |
 | --- | --- |
-| `BattleGuildSiegeResult` | Ends one Siege Battle attack. A Siege fight drops no runes, artifacts, relics, crafts or monsters and gives no experience. Siege rewards arrive later through `GetGuildSiegeRewardCrateList` and `receiveGuildSiegeHonorReward`, both readable; attack decks are saved by `setDeckList`. SWEX's live sync does not read it either. Seen sealed on two attacks, November 3, 2026, between readable Siege queries |
+| `BattleGuildSiegeResult` | Ends one Siege Battle attack. A Siege fight drops no runes, artifacts, relics, crafts or monsters and gives no experience. Siege rewards are claimed separately through `ReceiveGuildSiegeRewardCrate` and `receiveGuildSiegeHonorReward`; attack decks are saved by `setDeckList`. SWEX's live sync does not read it either. Seen sealed on two attacks, November 3, 2026, between readable Siege queries |
 
 `sellSummonPieces` was the first case this rule decided (November 3, 2026). It
 looked like a gap to wave away, since JASWA does nothing with summoning pieces,
@@ -463,6 +465,13 @@ model does not know this command yet" read differently.
   raising the helper's count to 1,664. The archive is excluded whether nested
   in the guild response or returned directly; fresh claimed rewards still
   enter through their account reward records.
+- `ReceiveGuildSiegeRewardCrate` returns the whole Siege Battle crate panel.
+  The December 11, 2026 report shows two owned runes in the selected crate's
+  `reward_list`, beside rewards from other players' crates and unopened slots.
+  The helper reads the reward list of the unique crate that matches the
+  request's `crate_index`, the current account and the same `siege_id`.
+  An unreadable or unmatched claim leaves a visible gap. The
+  `GetGuildSiegeRewardCrateList` query cannot apply rewards.
 - `getGuildBossReceiveRewardCrate` claims Monster Subjugation rewards. In the
   November 26, 2026 capture, its root `changed_item_list` supplied the
   awarded runes and monsters and the new Gem, Grindstone and inventory stack

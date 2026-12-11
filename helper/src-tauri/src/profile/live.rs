@@ -24,6 +24,7 @@ use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 const SUBJUGATION_CLAIM: &str = "getguildbossreceiverewardcrate";
+const SIEGE_CRATE_CLAIM: &str = "receiveguildsiegerewardcrate";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum AccountRequest {
@@ -142,6 +143,27 @@ struct Scope<'a> {
     command: String,
     kind: AccountRequest,
     claimed_mail_ids: Vec<String>,
+    siege_reward: Option<&'a Value>,
+}
+
+fn claimed_siege_reward<'a>(profile: &Value, request: &Value, response: &'a Value) -> Option<&'a Value> {
+    let siege = request.get("siege_id")?.as_u64()?;
+    let index = request.get("crate_index")?.as_u64()?;
+    if siege == 0 || response.get("siege_id")?.as_u64()? != siege {
+        return None;
+    }
+
+    // The panel includes other players' opened crates and unopened slots.
+    let mut crates = response.get("crate_list")?.as_array()?.iter()
+        .filter(|entry| entry.get("crate_index").and_then(Value::as_u64) == Some(index));
+    let claimed = crates.next()?;
+    let wizard = identifier(profile, "wizard_id")?;
+    if crates.next().is_some() || identifier(claimed, "wizard_id").as_deref() != Some(&wizard) {
+        return None;
+    }
+    claimed.get("reward_list").filter(|reward| {
+        reward.is_object() || reward.as_array().is_some_and(Vec::is_empty)
+    })
 }
 
 impl Scope<'_> {
@@ -253,14 +275,28 @@ fn child_edge(path: &str, parent: &str, key: &str) -> bool {
 }
 
 pub(super) fn read(profile: &Value, request: &Value, response: &Value) -> Reading {
+    let command = request.get("command").and_then(Value::as_str).unwrap_or("").to_ascii_lowercase();
+    let command = command_base(&command);
     let scope = Scope {
         profile,
         wizard: identifier(profile, "wizard_id"),
-        command: command_base(&request.get("command").and_then(Value::as_str).unwrap_or("").to_ascii_lowercase()).to_owned(),
+        command: command.to_owned(),
         kind: account_request(request),
         claimed_mail_ids: mail_claim_ids(request),
+        siege_reward: if command == SIEGE_CRATE_CLAIM {
+            claimed_siege_reward(profile, request, response)
+        } else {
+            None
+        },
     };
     let mut found = Found::default();
+    if command == SIEGE_CRATE_CLAIM {
+        if let Some(reward) = scope.siege_reward {
+            walk(reward, "crate_list.reward_list", "reward_list", &scope, &mut found);
+        } else {
+            found.missed.push("the claimed Siege Battle crate has no readable reward list".into());
+        }
+    }
     if let Some(map) = response.as_object() {
         for (key, entry) in map {
             if is_mail_list(key) && !scope.claimed_mail_ids.is_empty() {
@@ -489,6 +525,12 @@ fn unread(response: &Value, request: &Value, scope: &Scope<'_>, read_ids: &HashS
                 let has_subjugation_rewards = path.is_empty() && scope.command == SUBJUGATION_CLAIM
                     && value.get("changed_item_list").is_some_and(Value::is_array);
                 for (key, entry) in map {
+                    if path.is_empty() && scope.command == SIEGE_CRATE_CLAIM && key == "crate_list" {
+                        if let Some(reward) = scope.siege_reward {
+                            visit(reward, "crate_list.reward_list", scope, read_ids, places, removals);
+                        }
+                        continue;
+                    }
                     // The round's monsters show their combat positions and preset gear.
                     let temple_team = scope.command == "battlechaostempleresult"
                         && matches!(path, "battle_info.1" | "battle_info.2" | "battle_info.3")

@@ -5062,6 +5062,67 @@ mod phantom_rune_regression {
     }
 
     #[test]
+    fn siege_claim_applies_only_the_opened_crate_for_this_account() {
+        let request = json!({"command": "ReceiveGuildSiegeRewardCrate", "siege_id": 42, "crate_index": 3});
+        let rune = |id, wizard| json!({"rune_id": id, "wizard_id": wizard, "set_id": 13});
+        let response = json!({
+            "ret_code": 0, "siege_id": 42, "item_list": [],
+            "crate_list": [
+                {"crate_index": 1, "wizard_id": 7, "reward_list": {"runes": [rune(90, 7)]}},
+                {"crate_index": 2, "wizard_id": 8, "reward_list": {"runes": [rune(91, 8)]}},
+                {"crate_index": 3, "wizard_id": 7, "reward_list": {"runes": [rune(10, 7), rune(11, 7)]}},
+                {"crate_index": 4, "wizard_id": 0, "reward_list": []}
+            ]
+        });
+
+        assert!(requires_account_response(&request));
+        for existing in [vec![], vec![rune(5, 7)]] {
+            let mut store = ProfileStore::default();
+            assert!(store.accept_snapshot(json!({"wizard_id": 7, "unit_list": [], "runes": existing})));
+
+            let query = json!({"command": "GetGuildSiegeRewardCrateList", "siege_id": 42, "crate_index": 3});
+            assert!(!store.apply_update(&response, &query));
+            let mut failed = response.clone();
+            failed["ret_code"] = json!(1);
+            assert!(!store.apply_update(&failed, &request));
+            assert!(store.take_declined().missed.is_empty());
+
+            assert!(store.apply_update(&response, &request));
+            assert!(store.take_declined().missed.is_empty());
+            let expected = [existing, vec![rune(10, 7), rune(11, 7)]].concat();
+            assert_eq!(store.read().unwrap().data["runes"], json!(expected));
+            assert!(!store.apply_update(&response, &request));
+            assert!(store.take_declined().missed.is_empty());
+        }
+    }
+
+    #[test]
+    fn siege_claim_reports_a_crate_it_cannot_match_to_the_request() {
+        let request = json!({"command": "ReceiveGuildSiegeRewardCrate", "siege_id": 42, "crate_index": 3});
+        let owned_crate = json!({"crate_index": 3, "wizard_id": 7, "reward_list": {
+            "runes": [{"rune_id": 10, "wizard_id": 7, "set_id": 13}]
+        }});
+        let mut store = ProfileStore::default();
+        assert!(store.accept_snapshot(json!({"wizard_id": 7, "unit_list": [], "runes": []})));
+
+        for response in [
+            json!({"ret_code": 0, "siege_id": 42, "crate_list": []}),
+            json!({"ret_code": 0, "siege_id": 41, "crate_list": [owned_crate]}),
+            json!({"ret_code": 0, "siege_id": 42, "crate_list": [owned_crate, owned_crate]}),
+            json!({"ret_code": 0, "siege_id": 42, "crate_list": [
+                {"crate_index": 3, "wizard_id": 8, "reward_list": owned_crate["reward_list"]}
+            ]}),
+            json!({"ret_code": 0, "siege_id": 42, "crate_list": [
+                {"crate_index": 3, "wizard_id": 7, "reward_list": null}
+            ]}),
+        ] {
+            assert!(!store.apply_update(&response, &request));
+            assert_eq!(store.take_declined().missed, ["the claimed Siege Battle crate has no readable reward list"]);
+            assert_eq!(store.read().unwrap().data["runes"], json!([]));
+        }
+    }
+
+    #[test]
     fn subjugation_claim_applies_current_rewards_and_leaves_the_crate_panel_alone() {
         let request = json!({"command": "getGuildBossReceiveRewardCrate", "reward_index_list": [1, 2]});
         assert!(requires_account_response(&request));
