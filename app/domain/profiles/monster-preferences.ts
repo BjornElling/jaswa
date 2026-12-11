@@ -7,6 +7,8 @@ import type { MonsterProfileScope } from './monster-profile-scope';
 import { relicProperty } from '../relics/relic-properties';
 import type { LeadStat, Leads } from '../combat/monster-stats';
 import { leadStats } from '../combat/monster-stats';
+import { readCombatStatModifiers } from '../combat/combat-stat-modifiers';
+import type { CombatStatModifiers } from '../combat/combat-stat-modifiers';
 import type { RoleTargets } from './rune-roles';
 import { roleStatTargetKeys, roleTargetMaximum } from './rune-roles';
 import type { RuneSlotMain } from '../runes/rune-slot-mains';
@@ -174,6 +176,7 @@ export type MonsterCopyPreferences = {
   alwaysCrits?: boolean;
   /** Whether every target has elemental disadvantage against this copy. Absent is no. */
   alwaysElementAdvantage?: boolean;
+  combatModifiers?: CombatStatModifiers;
   /**
    * What its leader adds, one field a stat: ATK, DEF and HP in percent of base,
    * CRI Rate in points. Each is its own answer: absent is no lead, and zero is a
@@ -338,6 +341,7 @@ export function statesSomething(preferences: MonsterCopyPreferences): boolean {
   if (preferences.allowIntangibleRunes !== undefined) return true;
   if (preferences.alwaysCrits !== undefined) return true;
   if (preferences.alwaysElementAdvantage !== undefined) return true;
+  if (preferences.combatModifiers !== undefined) return true;
   if (leadFields.some((field) => preferences[field] !== undefined)) return true;
   if (runeSlotKeys.some((key) => preferences.runeSlots?.[key] !== undefined)) return true;
   if (statedAnswer(preferences.mainStat) !== undefined) return true;
@@ -525,7 +529,8 @@ function readRuneSlots(value: unknown): Partial<Record<RuneSlotKey, string[]>> |
  */
 const isLead = (value: unknown) => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= leadMaximum;
 
-const copyFieldChecks: Record<Exclude<keyof MonsterCopyPreferences, 'unitId' | 'artifacts' | 'relics' | 'runeSlots' | 'statTargets' | 'statCeilings'>,
+const copyFieldChecks: Record<Exclude<keyof MonsterCopyPreferences,
+  'unitId' | 'artifacts' | 'relics' | 'runeSlots' | 'statTargets' | 'statCeilings' | 'combatModifiers'>,
   (value: unknown) => boolean> = {
   label: (value) => typeof value === 'string' && value.trim() === value && value.length <= monsterLabelMaximum,
   runeSets: isRuneBuildList,
@@ -575,6 +580,8 @@ function readMonsterProfiles(value: Record<string, unknown>, scope: MonsterProfi
     }
     const runeSlots = readRuneSlots(stored.runeSlots);
     if (runeSlots !== undefined) copy.runeSlots = runeSlots;
+    const combatModifiers = readCombatStatModifiers(stored.combatModifiers);
+    if (combatModifiers !== undefined) copy.combatModifiers = combatModifiers;
     for (const key of ['statTargets', 'statCeilings'] as const) {
       const targets = readStatTargets(stored[key]);
       if (targets !== undefined) copy[key] = targets;

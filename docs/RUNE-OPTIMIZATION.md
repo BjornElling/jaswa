@@ -52,15 +52,16 @@ The monster's profile **in the chosen content-area** (`DECK-PRESETS.md` §4.1) s
 answer's shape: the builds it accepts, the mains of slots 2, 4 and 6, whether a rune may
 complete no set (no unless the owner said yes), whether an Intangible rune may be spent
 (yes unless the owner said no), whether the monster always crits or always has element
-advantage, the range each figure must fall in, and the
+advantage, its fight buffs and custom bonuses, the range each figure must fall in, and the
 figure to rank by. Its leads are the chosen preset's leaders' and only Scenario's are
 stated (none unless stated; §2.2.3). The profile only remembers these answers and hands
 them to this page as its starting point: the page shows every one — under the stat
-ranges, *Settings* (*Always crits*, *Always element advantage*), *Leads and bonuses* and
+ranges, *Settings* (*Always crits*, *Always element advantage*, *Allow broken sets* and
+*Allow Intangible runes*), *Leads and bonuses*, *Buffs*, *Custom bonuses* and
 the area's block — named for the area, with its *Accuracy goal*, *Fastest enemy* and any
 combat-stat thresholds for the selected monster (§2.2.5) —
 drawn by the same components as the profile
-(`fight-conditions.tsx`) — and any may be changed for one calculation without touching
+(`fight-conditions.tsx` and `combat-modifier-fields.tsx`) — and any may be changed for one calculation without touching
 the profile. A preset's leads are read off its leaders here too, never typed. Whether a held Immemorial Gem or Grindstone may be spent is not the
 profile's: it is a setting of this page, shared by every monster, because the stock it
 spends is the account's. A slot the owner never answered stays unrestricted (`Any`), as
@@ -169,6 +170,22 @@ beats it has element advantage as a fact of the area, not a profile answer
 (`element-advantage.ts`, `TeamBonuses.elementAdvantage`): the switch is ticked and
 disabled here and in the profile, its title names the area and element, and Monster Overview
 counts it too. Nothing is stored, so the profile's own answer returns in every other area.
+
+**Buffs and custom bonuses** start from the monster's profile. An edit on Rune
+Optimization applies to the question on screen. ATK, DEF and SPD buffs increase the
+total battle stat by 50 %, 70 % and 30 % after leads, gear and battle-start passives.
+Engraved UP Effect lines increase the matching buff's strength and the result is
+truncated to whole percentage points, as in [SWCalc's scaling rules](https://swcalc.cz/game-mechanics#term-1-multipliers).
+The CRI Rate buff adds 30 percentage points ([Abilities](https://summonerswar.fandom.com/wiki/Abilities)).
+The legacy CRI Rate UP Effect is modelled with the same truncation rule.
+
+Custom ATK adds a share of the same pre-buff total as the ATK buff. Custom CRI Rate
+and CRI Dmg add percentage points. An empty field leaves the bonus unstated. Zero is
+a saved choice. CRI Rate buffs and custom points stop adding at 100 %, while existing
+surplus from gear, leads and element advantage remains visible to ranges. DMG uses
+at most 100 % CRI Rate and reads the full CRI Dmg. All three composites use the
+shared fight stats. DMG is the ATK-based comparison metric defined in
+`RUNE-ROLE-METRICS.md`.
 
 ### 2.2.3 Leads
 
@@ -919,8 +936,9 @@ needs a running dev server and a card, and is not part of `npm test`.
 2. **Requirements for this calculation** — two thirds: builds, the three slot mains
    sharing their own row equally, *Rank by* (its space reserved before a monster is
    chosen) and the eleven ranges in two rows, each with a caption line that says only what
-   differs from the profile or where an unstated answer came from. One third, down the
-   whole box: *Runes* (*Allow broken sets*, *Allow Intangible runes*, from the profile);
+   differs from the profile or where an unstated answer came from. Below the ranges sit
+   *Settings*, *Leads and bonuses*, the area's thresholds, *Buffs* and *Custom bonuses*.
+   One third, down the whole box:
    *Selection* (*Only runes not engraved in preset*, *Just fill in empty slots*, *Include
    runes from higher-priority monsters*, *Limit changes*); *Adjustments* (*Count unfinished
    runes at their +15 main stat*, *Slot 1/3/5 only counts at +12*); *Gems/Grinds* (*Allow

@@ -997,7 +997,7 @@ console.log('PASS: refreshed builds identify newly occupied slots and changes be
 }
 console.log('PASS: tied Gem plans preserve HP and DEF for Slow DD, respect monster targets and converted lines, and tolerate empty roles.');
 
-// Teammate bonuses must agree across exact reductions, bounds and reread builds.
+// Fight bonuses must agree across exact reductions, bounds and reread builds.
 for (let index = 0; index < figures.length; index += 1) {
   const input = scenarioGenerator(20261016 + index, [3, 3]).scenario(0);
   input.locks = {}; input.withheld = {};
@@ -1006,6 +1006,7 @@ for (let index = 0; index < figures.length; index += 1) {
     builds: [], slotMains: { slot2: [], slot4: [], slot6: [] }, allowBroken: true,
     leads: { atk: 33, def: 20, hp: 30, criRate: 19 },
     teammateSets: { Fight: 3, Determination: 2, Enhance: 1, Accuracy: 4, Tolerance: 5 },
+    combatModifiers: { buffs: { atk: true, def: true, spd: true, criRate: true }, extra: { atk: 13, criRate: 45, criDmg: 30 } },
     targets: {}, ceilings: {}, rankBy: figures[index],
   });
   Object.assign(input.settings, { gems: 'none', grinds: 'none', runesOnOtherMonsters: true, resultCount: 3 });
@@ -1019,9 +1020,9 @@ for (let index = 0; index < figures.length; index += 1) {
   input.requirements.ceilings = Object.fromEntries(['hp', 'atk', 'def'].map((key, at) => [key, answer.builds[0].figures[at]]));
   const capped = prepareRuneOptimization(input);
   assert.deepEqual(searchRuneBuilds(capped).builds.map((build) => ({ value: rankValue(build.figures[capped.rank], capped.rank), moves: build.moves })), bruteForce(input),
-    'display ceilings must leave room for battle-only own and teammate set contributions');
+    'ceilings must use the same fight bonuses as the final build');
 }
-console.log('PASS: own and teammate sets, all four leads and every ranking figure match brute force.');
+console.log('PASS: team sets, leads, buffs, custom bonuses and every ranking figure match brute force.');
 
 // Fully saturated stats must tie despite a larger raw sheet. Preserve the
 // already engraved combination, then enforce raw ranges independently.

@@ -13,5 +13,6 @@
   cursor: help;
 }
 
-.addition:is([data-stat='hp'], [data-stat='atk'], [data-stat='def']) { inline-size: 9ch; }
+.addition[data-stat='hp'] { inline-size: 9ch; }
+.addition:is([data-stat='atk'], [data-stat='def'], [data-stat='spd']) { inline-size: 11ch; }
 .addition:empty { cursor: auto; }

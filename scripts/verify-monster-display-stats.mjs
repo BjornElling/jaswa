@@ -9,6 +9,8 @@ import { relicMonsterModel } from '../app/domain/relics/relic-monster-value.ts';
 import { noBuildingBonuses, readBuildingBonuses } from '../app/domain/account/account-buildings.ts';
 import { fightAddition } from '../app/domain/shared/figure-marks.ts';
 import { combatSpeed } from '../app/domain/speed/speed-tick.ts';
+import { artifactBuffPropertyIds as up } from '../app/domain/artifacts/artifact-properties.ts';
+import { readManualBonusField } from '../app/domain/combat/combat-stat-modifiers.ts';
 
 const monster = {
   con: 659, atk: 637, def: 736, spd: 108,
@@ -91,6 +93,34 @@ assert.equal(past.criRate, 138);
 assert.equal(past.dmg, keenFigures.dmg);
 const below = monsterTargetFigures({ ...monster, critical_rate: 40 }, { ...plain, leads: { criRate: 33 } });
 assert.equal(below.dmg, Math.floor(own.atk * (1 + 0.73 * own.criDmg / 100)));
+
+const withUpEffects = {
+  ...monster,
+  artifacts: [{ pri_effect: [101, 100], sec_effects: [[up.atkDef, 11], [up.spd, 24]] },
+    { pri_effect: [102, 100], sec_effects: [[up.atk, 2], [up.def, 3], [up.criRate, 11]] }],
+};
+const withLeads = { ...plain, leads, alwaysElementAdvantage: true };
+const beforeBuffs = monsterStatSheet(withUpEffects, withLeads);
+const combatModifiers = { buffs: { atk: true, def: true, criRate: true, spd: true }, extra: { atk: 12, criRate: 42, criDmg: 80 } };
+const buffed = monsterStatSheet(withUpEffects, { ...withLeads, combatModifiers });
+assert.deepEqual(buffed.display, beforeBuffs.display);
+assert.equal(buffed.figures.atk, beforeBuffs.figures.atk * 168 / 100);
+assert.equal(buffed.figures.def, beforeBuffs.figures.def * 179 / 100);
+assert.equal(buffed.figures.spd, beforeBuffs.figures.spd * 137 / 100);
+assert.equal(buffed.figures.criRate, 100);
+assert.equal(buffed.figures.criDmg, beforeBuffs.figures.criDmg + 80);
+assert.equal(buffed.figures.dmg, Math.floor(buffed.figures.atk * (1 + buffed.figures.criDmg / 100)));
+assert.equal(monsterTargetFigures(withUpEffects, { ...plain, combatModifiers: { buffs: { criRate: true } } }).criRate, 48);
+assert.equal(monsterTargetFigures({ ...withUpEffects, critical_rate: 110 }, { ...plain, combatModifiers }).criRate, 110);
+assert.equal(monsterTargetFigures(withUpEffects, { ...plain, alwaysCrits: true, combatModifiers }).criRate, 100);
+assert.equal(readManualBonusField(''), undefined);
+assert.equal(readManualBonusField('0'), 0);
+assert.equal(readManualBonusField('101'), undefined);
+assert.deepEqual(readMonsterPreferences({ scenario: { '1': {
+  unitId: '1', atkLead: 33, combatModifiers: { buffs: { atk: true, def: 1, spd: false }, extra: { atk: 0, criRate: 101, criDmg: 100 } },
+} } }).scenario['1'], {
+  unitId: '1', atkLead: 33, combatModifiers: { buffs: { atk: true, spd: false }, extra: { atk: 0, criDmg: 100 } },
+});
 assert.deepEqual(readMonsterPreferences({ scenario: { '1': {
   unitId: '1', alwaysElementAdvantage: true, alwaysCrits: true, critLead: 101, hpLead: 24, spdLead: 24,
 } } }).scenario['1'], { unitId: '1', alwaysElementAdvantage: true, alwaysCrits: true, hpLead: 24 },

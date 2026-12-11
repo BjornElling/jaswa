@@ -59,6 +59,7 @@ inputs.push(...Array.from({ length: 11 }, (_, index) => {
     builds: [], slotMains: { slot2: [], slot4: [], slot6: [] }, allowBroken: true,
     leads: { atk: 33, def: 20, hp: 30, criRate: 19 },
     teammateSets: { Fight: 3, Determination: 2, Enhance: 1, Accuracy: 4, Tolerance: 5 },
+    combatModifiers: { buffs: { atk: true, def: true, spd: true, criRate: true }, extra: { atk: 13, criRate: 45, criDmg: 30 } },
     targets: {}, ceilings: {}, rankBy: ['hp', 'atk', 'def', 'spd', 'criRate', 'criDmg', 'res', 'acc', 'dmg', 'ehp', 'ehpD'][index],
   });
   Object.assign(input.settings, { gems: 'none', grinds: 'none', runesOnOtherMonsters: true, resultCount: 3 });

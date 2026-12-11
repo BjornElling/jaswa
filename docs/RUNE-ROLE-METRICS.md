@@ -51,20 +51,22 @@ Rate floor of 100 under a 24-point crit lead asks the runes for 76.
   2026), and no preset is an RTA team. An export with no building list counts
   none.
 
-Each percentage is summed with every other percentage on the stat and rounded
-up once, as the game counts a leader skill (`totalsInto`); the fight's SPD is so
-`SPEED-TICK-CANONICAL.md`'s combat speed. CRI Rate, RES and ACC are not capped
-as figures — a range sees the points past 100 — and DMG caps CRI Rate itself.
-The composites then read:
+Each percentage of base is summed with the other percentages of base and
+rounded up once (`totalsInto`). The result for SPD is the pre-buff combat
+speed defined in `SPEED-TICK-CANONICAL.md`. The chosen fight buffs and custom
+bonuses then apply to the battle-start totals (`RUNE-OPTIMIZATION.md` §2.2.2).
+The CRI Rate buff and custom CRI Rate bonus add only up to 100 %. Ranges retain
+any surplus already on the pre-buff sheet. The composites then read:
 
-- `ATK`, `HP` and `DEF` as whole numbers, as the fight has them.
+- `ATK`, `HP` and `DEF` as the fight has them, including fractional buffed totals.
 - `CR`, the fight's CRI Rate as a decimal, capped at `1`. CRI Rate is a chance,
   so it counts up to 100 % and no further (`criticalRateCapPercent`); no source
   found states any effect beyond it (searched October 20, 2026).
 - `CD`, the fight's CRI Dmg as a decimal (150 % is `1.50`).
 
-Buffs, skill-ups, artifact sub properties' battle effects, the enemy's DEF,
-damage variance and battle-dependent set effects are not counted.
+Engraved artifact UP Effect lines strengthen the chosen buffs. The formulas
+below omit skill-ups, other artifact sub-property effects, the enemy's DEF,
+damage variance and battle-dependent set effects.
 
 ## 2. DMG — average ATK-based critical output
 

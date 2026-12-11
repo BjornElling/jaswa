@@ -5,6 +5,7 @@ import type { MonsterCopyPreferences } from '../profiles/monster-preferences';
 import type { Shortfall } from '../monsters/monster-shortfall';
 import type { CombatBonuses, LedStat, StatFigure, TeammateSets } from '../combat/monster-stats';
 import { alwaysCritsFloor, elementAdvantageLift, teamSetBonuses } from '../combat/monster-stats';
+import { statBuffLabels } from '../combat/combat-stat-modifiers';
 import { statLabels } from './stat-labels';
 import { monsterPresentation } from '../monsters/monster-catalog';
 import { formatNumber } from './formatting';
@@ -58,6 +59,10 @@ export function fightAddition(stat: StatFigure, display: number, figure: number,
   const automaticContribution = automatic.reduce((sum, line) => sum + line.contribution, 0);
   const lead = (bonuses.leads?.[stat] ?? 0) - automaticContribution;
   const passive = automatic.map((line) => `${monsterPresentation(line.sourceMasterId).name} passive: ${line.description}`);
+  const modifiers = bonuses.combatModifiers;
+  const buff = stat === 'atk' || stat === 'def' || stat === 'spd' || stat === 'criRate'
+    ? modifiers?.buffs?.[stat] && statBuffLabels[stat] : undefined;
+  const extra = stat === 'atk' || stat === 'criRate' || stat === 'criDmg' ? modifiers?.extra?.[stat] : undefined;
   const parts = [
     lead ? `${leadNames[stat]} ${percent(lead)}` : '',
     ...sets,
@@ -65,6 +70,8 @@ export function fightAddition(stat: StatFigure, display: number, figure: number,
     sanctuary ? `${element} Sanctuary ${percent(sanctuary)}` : '',
     stat === 'criRate' && bonuses.alwaysElementAdvantage ? `Element advantage ${percent(elementAdvantageLift)}` : '',
     ...passive,
+    buff ? `${buff} (including any artifact UP Effect)` : '',
+    extra ? `Custom bonus ${percent(extra)}` : '',
     lifted ? `Always crits: at least ${alwaysCritsFloor}%` : '',
   ].filter((part) => part !== '');
   return { amount: figure - display, raisedTo: lifted ? figure : null, reading: parts.map((part) => `${part}.`).join(' ') };

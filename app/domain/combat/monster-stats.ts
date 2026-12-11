@@ -3,8 +3,10 @@ import { criticalRateCapPercent, metricDmg, metricEhp, metricEhpD } from '../run
 import {
   elementName, intangibleCompletion, intangibleSetId, runeSetName, setIdBound, setPieceCount, swiftSetId,
 } from '../runes/rune-sets';
-import { swiftPercent } from '../speed/speed-tick';
-import { spdUpEffectPropertyId } from '../artifacts/artifact-properties';
+import { speedBuffPotency, swiftPercent } from '../speed/speed-tick';
+import { artifactBuffPropertyIds } from '../artifacts/artifact-properties';
+import { buffPotency, buffStats } from './combat-stat-modifiers';
+import type { BuffStat, CombatStatModifiers } from './combat-stat-modifiers';
 import { isRainbowmon } from '../monsters/monster-catalog';
 import { personalPassiveStatBonus } from './passive-stat-bonuses';
 import type { AutomaticStatLine, PassiveStatRule } from './passive-stat-bonuses';
@@ -78,7 +80,9 @@ export const criRateFloorAt = 16;
 export const passiveRuleAt = { defenseFromAttackPercent: 17, balanceAttackDefense: 18 } as const;
 
 /** A copy's base as every sheet reads it: the eight stats, `combatAt`, crit floor, then passive rules. */
-export const baseLength = 19;
+/** In-fight multipliers and CRI Rate points apply after battle-start stats are settled. */
+export const fightModifierAt = { atk: 19, def: 20, spd: 21, criRate: 22 } as const;
+export const baseLength = fightModifierAt.criRate + 1;
 
 /** The totals `totalsInto` writes: the eight display stats, then the eight the fight has. */
 export const totalCount = 16;
@@ -178,8 +182,8 @@ export function addSetBonuses(counts: ArrayLike<number>, completes: number, effe
  * is `speed-tick.ts`'s `combatSpeed`, written over the accumulators: Swift is in
  * the percentage, flat rune speed is whole, so `⌈B·(1 + s + t + l) + b⌉` is
  * `⌈B·(100 + s + t + l)/100⌉ + b`; `verify:monster-display-stats` holds the two equal.
- * The fight's CRI Rate is not capped here: the cap is DMG's (`metricDmg`), and a
- * range sees the points past it. `out` holds `totalCount`.
+ * Ranges still see the unbuffed CRI Rate, including surplus from the build and
+ * its leads. Fight modifiers add only the CRI Rate the hit can use.
  */
 export function totalsInto(base: ArrayLike<number>, effects: ArrayLike<number>, out: Float64Array): void {
   out[0] = Math.ceil(base[0] * (100 + effects[effectSlot.hpPercent]) / 100) + effects[effectSlot.hpFlat];
@@ -203,8 +207,12 @@ export function totalsInto(base: ArrayLike<number>, effects: ArrayLike<number>, 
     out[9] = Math.max(out[9], out[10]);
     out[10] = out[9];
   }
-  out[11] = Math.ceil(base[3] * (100 + effects[effectSlot.spdPercent] + base[11]) / 100) + effects[effectSlot.spdFlat];
-  out[12] = Math.max(out[4] + base[12], base[criRateFloorAt]);
+  out[9] = out[9] * (100 + (base[fightModifierAt.atk] ?? 0)) / 100;
+  out[10] = out[10] * (100 + (base[fightModifierAt.def] ?? 0)) / 100;
+  out[11] = (Math.ceil(base[3] * (100 + effects[effectSlot.spdPercent] + base[11]) / 100) + effects[effectSlot.spdFlat])
+    * (100 + (base[fightModifierAt.spd] ?? 0)) / 100;
+  const critRate = Math.max(out[4] + base[12], base[criRateFloorAt]);
+  out[12] = Math.max(critRate, Math.min(criticalRateCapPercent, critRate + (base[fightModifierAt.criRate] ?? 0)));
   out[13] = out[5] + base[13];
   out[14] = out[6] + effects[effectSlot.teamResistance] + base[14];
   out[15] = out[7] + effects[effectSlot.teamAccuracy] + base[15];
@@ -273,12 +281,13 @@ export function hasMonsterBaseStats(monster: RecordLike): boolean {
 /** A copy's base stats, in `MonsterTotals` order, with nothing a fight adds. HP is the export's `con` × 15. */
 export function monsterBaseStats(monster: RecordLike): Float64Array {
   if (!hasMonsterBaseStats(monster)) throw new Error('This monster’s base stats are unavailable. Import a complete account snapshot.');
-  return Float64Array.of(
+  const base = new Float64Array(baseLength);
+  base.set([
     numberValue(monster.con) * 15, numberValue(monster.atk), numberValue(monster.def), numberValue(monster.spd),
     numberValue(monster.critical_rate), numberValue(monster.critical_damage),
     numberValue(monster.resist), numberValue(monster.accuracy),
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-  );
+  ]);
+  return base;
 }
 
 function addEffect(effect: unknown, effects: Float64Array): void {
@@ -379,20 +388,13 @@ export function monsterSpeedParts(monster: RecordLike): {
   passiveFlatSpeed: number; passiveSpeedPercent: number;
 } {
   const counts = engravedSetCounts(monster);
-  let speedUpEffect = 0;
-  for (const artifact of records(monster.artifacts)) {
-    if (!Array.isArray(artifact.sec_effects)) continue;
-    for (const line of artifact.sec_effects) {
-      if (Array.isArray(line) && numberValue(line[0]) === spdUpEffectPropertyId) speedUpEffect += numberValue(line[1]);
-    }
-  }
   const passiveSpeed = personalPassiveStatBonus(String(monster.unit_id ?? ''), monster.unit_master_id)?.effects
     .filter((entry) => entry.stat === 'spd') ?? [];
   return {
     baseSpeed: numberValue(monster.spd),
     swift: swiftSets(counts, intangibleCompletion(counts)) > 0,
     displaySpeed: calculateMonsterTotals(monster).spd,
-    speedUpEffect,
+    speedUpEffect: artifactBuffEffect(monster, 'spd'),
     passiveFlatSpeed: passiveSpeed.filter((entry) => entry.kind === 'flat').reduce((sum, entry) => sum + entry.amount, 0),
     passiveSpeedPercent: passiveSpeed.filter((entry) => entry.kind === 'basePercent').reduce((sum, entry) => sum + entry.amount, 0),
   };
@@ -434,6 +436,7 @@ export type Leads = Partial<Record<LedStat, number>>;
 export type CombatBonuses = {
   alwaysCrits: boolean;
   alwaysElementAdvantage: boolean;
+  combatModifiers?: CombatStatModifiers;
   leads?: Leads;
   teammateSets?: TeammateSets;
   /** Cross-stat battle-start rules from the same lead reading. */
@@ -454,6 +457,8 @@ export function combatStatBonus(stat: LedStat, bonuses: CombatBonuses): number {
   return teamSetBonuses.reduce((sum, set) => sum + (set.stat === stat ? (bonuses.teammateSets?.[set.name] ?? 0) * set.value : 0), lead);
 }
 
+const buffPercent = { atk: 50, def: 70, criRate: 30 } as const;
+
 /**
  * A copy's base with what its fight adds: the one place a lead, a building, the
  * totem or a crit condition joins a calculation. Every sheet that reads it — the
@@ -472,6 +477,15 @@ export function combatBase(monster: RecordLike, bonuses: CombatBonuses): Float64
   }
   base[combatAt.criRate] += bonuses.alwaysElementAdvantage ? elementAdvantageLift : 0;
   base[criRateFloorAt] = bonuses.alwaysCrits ? alwaysCritsFloor : 0;
+  const modifiers = bonuses.combatModifiers;
+  for (const stat of buffStats) {
+    if (!modifiers?.buffs?.[stat]) continue;
+    const effect = artifactBuffEffect(monster, stat);
+    base[fightModifierAt[stat]] = stat === 'spd' ? speedBuffPotency(effect) : buffPotency(buffPercent[stat], effect);
+  }
+  base[fightModifierAt.atk] += modifiers?.extra?.atk ?? 0;
+  base[fightModifierAt.criRate] += modifiers?.extra?.criRate ?? 0;
+  base[combatAt.criDmg] += modifiers?.extra?.criDmg ?? 0;
   const buildings = bonuses.buildings;
   if (buildings !== undefined) {
     base[combatAt.hp] += buildings.hp;
@@ -481,6 +495,20 @@ export function combatBase(monster: RecordLike, bonuses: CombatBonuses): Float64
     base[combatAt.criDmg] += buildings.criDmg;
   }
   return base;
+}
+
+function artifactBuffEffect(monster: RecordLike, stat: BuffStat): number {
+  let effect = 0;
+  for (const artifact of records(monster.artifacts)) {
+    if (!Array.isArray(artifact.sec_effects)) continue;
+    for (const line of artifact.sec_effects) {
+      if (!Array.isArray(line)) continue;
+      const property = line[0];
+      if (property === artifactBuffPropertyIds[stat]
+        || ((stat === 'atk' || stat === 'def') && property === artifactBuffPropertyIds.atkDef)) effect += numberValue(line[1]);
+    }
+  }
+  return effect;
 }
 
 /** The ATK percent the Sanctuary of this copy's element adds. */

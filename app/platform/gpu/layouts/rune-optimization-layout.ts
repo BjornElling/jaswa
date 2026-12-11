@@ -21,7 +21,7 @@
  * The accumulator and figure positions are the stat sheet's own (`monster-stats.ts`),
  * taken from there rather than numbered again here.
  */
-import { baseLength, combatAt, criRateFloorAt, effectSlot, effectSlotCount, passiveRuleAt, targetFigureCount, targetFigureKeys } from '../../../domain/combat/monster-stats';
+import { baseLength, combatAt, criRateFloorAt, effectSlot, effectSlotCount, fightModifierAt, passiveRuleAt, targetFigureCount, targetFigureKeys } from '../../../domain/combat/monster-stats';
 import {
   brokenDefenseShare, criticalRateCapPercent, defenseFactorBase, defenseFactorPerDef, defenseFactorScale,
 } from '../../../domain/runes/rune-potential-metrics';
@@ -36,15 +36,15 @@ export const accumulatorStride = effectSlotCount;
 /**
  * The copy's base as `combatBase` gives it: the eight stats in `MonsterTotals`
  * order — which is the figures' own order for the first eight — then what the
- * fight adds to each, at `combatAt`, then the CRI Rate a guaranteed crit lifts to.
+ * fight adds to each at `combatAt`, followed by the crit floor, passives and
+ * fight modifiers.
  */
 export const questionBaseAt = 0;
 /** One floor per figure. A figure with no floor carries the lowest finite float. */
 export const questionFloorsAt = questionBaseAt + baseLength;
 export const questionRankAt = questionFloorsAt + targetFigureCount;
 export const questionBarAt = questionRankAt + 1;
-/** 19 base values + 11 floors + rank and bar = 32. */
-export const questionLength = 32;
+export const questionLength = questionBarAt + 1;
 
 /* --------------------------------------------------------------- the ranges */
 
@@ -144,6 +144,10 @@ export const runeOptimizationConstants: Readonly<Record<string, number>> = {
   CRI_RATE_FLOOR_AT: criRateFloorAt,
   PASSIVE_DEFENSE_FROM_ATTACK_PERCENT_AT: passiveRuleAt.defenseFromAttackPercent,
   PASSIVE_BALANCE_ATTACK_DEFENSE_AT: passiveRuleAt.balanceAttackDefense,
+  FIGHT_ATK_AT: fightModifierAt.atk,
+  FIGHT_DEF_AT: fightModifierAt.def,
+  FIGHT_SPD_AT: fightModifierAt.spd,
+  FIGHT_CRI_RATE_AT: fightModifierAt.criRate,
   QUESTION_BASE_AT: questionBaseAt,
   QUESTION_FLOORS_AT: questionFloorsAt,
   QUESTION_RANK_AT: questionRankAt,

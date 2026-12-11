@@ -1055,6 +1055,68 @@ test('while JASWA is synchronized with the game, Lock and Exclude still bind the
   }
 });
 
+test('the profile and optimizer share fight modifiers and keep their controls steady', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await freshWorkspace(page);
+  await openOptimization(page);
+  const requirements = page.getByRole('region', { name: 'Requirements for this calculation' });
+  await expect(requirements).toBeHidden();
+  await page.screenshot({ path: testInfo.outputPath('optimizer-no-import.png') });
+  await page.getByRole('navigation').getByRole('button', { name: 'Home', exact: true }).click();
+  await page.locator('input[type="file"][accept="application/json,.json"]').setInputFiles(account);
+  await expect(page.getByText('rune-optimization-account.json').first()).toBeVisible();
+  await openOptimization(page);
+  await page.getByLabel('Monster', { exact: true }).selectOption('11');
+  const settings = requirements.getByRole('group', { name: 'Settings', exact: true });
+  await expect(settings.getByRole('checkbox')).toHaveCount(4);
+  await expect(settings.getByRole('checkbox', { name: 'Allow broken sets' })).toBeVisible();
+  await expect(settings.getByRole('checkbox', { name: 'Allow Intangible runes' })).toBeVisible();
+  const atkBonus = (scope: Locator) => scope.getByRole('spinbutton', { name: 'Custom ATK bonus (%)' });
+  await expect(atkBonus(requirements)).toHaveValue('');
+  await requirements.screenshot({ path: testInfo.outputPath('optimizer-no-modifiers.png') });
+  await page.getByRole('button', { name: 'Open profile' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(atkBonus(dialog)).toHaveValue('');
+  const controlBoxes = (scope: Locator) => scope.locator('.combat-modifiers input, .stat-range-fields, .overlay-gear')
+    .evaluateAll((elements) => elements.map((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return { x, y, width, height };
+    }));
+  const profileBefore = await controlBoxes(dialog);
+  await dialog.screenshot({ path: testInfo.outputPath('overlay-no-modifiers.png') });
+  for (const buff of await dialog.getByRole('group', { name: 'Buffs' }).getByRole('checkbox').all()) await buff.check();
+  for (const bonus of await dialog.getByRole('group', { name: 'Custom bonuses' }).getByRole('spinbutton').all()) await bonus.fill('100');
+  await dialog.screenshot({ path: testInfo.outputPath('overlay-all-modifiers.png') });
+  expect(await controlBoxes(dialog)).toEqual(profileBefore);
+  await dialog.getByRole('button', { name: 'Save changes' }).click();
+  await expect(dialog).toBeHidden();
+  const currentStats = requirements.locator('.stat-range .overlay-stat-current');
+  await expect(currentStats.locator('[title*="ATK buff"]')).toContainText(/\(\+/);
+  await expect(currentStats.locator('[title*="CRI Rate buff"]')).toContainText(/\(\+/);
+  await expect(atkBonus(requirements)).toHaveValue('100');
+  await requirements.screenshot({ path: testInfo.outputPath('optimizer-all-modifiers.png') });
+
+  await settings.getByRole('checkbox', { name: 'Allow broken sets' }).check();
+  await page.getByLabel('Rank by').selectOption('dmg');
+  await rankUnranked(page);
+  await page.getByRole('button', { name: 'Calculate', exact: true }).click();
+  const table = page.getByRole('table', { name: 'Rune builds' });
+  await expect(table.getByRole('button', { name: 'Show build 1', exact: true })).toBeVisible();
+  const optimizerBefore = await controlBoxes(requirements);
+  await atkBonus(requirements).fill('');
+  await expect(table).toBeHidden();
+  await expect(page.locator('.rune-optimization-stale')).toHaveAttribute('data-shown', 'true');
+  expect(await controlBoxes(requirements)).toEqual(optimizerBefore);
+  await atkBonus(requirements).fill('100');
+  await expect(table).toBeVisible();
+  await atkBonus(requirements).fill('0');
+  await page.reload();
+  await openOptimization(page);
+  await page.getByLabel('Monster', { exact: true }).selectOption('11');
+  await expect(atkBonus(requirements)).toHaveValue('100');
+  await expect(requirements.getByRole('checkbox', { name: 'SPD buff' })).toBeChecked();
+});
+
 test('a monster that always crits is counted at a certain crit and shows its own CRI Rate', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await freshWorkspace(page);

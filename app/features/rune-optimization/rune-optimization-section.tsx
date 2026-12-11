@@ -10,6 +10,7 @@ import { FigureMarks } from '../../ui/figure-marks';
 import { buildIssueMarks, fightAddition } from '../../domain/shared/figure-marks';
 import { FightAdditionText } from '../monsters/public';
 import { CheckboxRow, RadioLine } from '../../ui/form-controls';
+import { buffStats, manualBonusStats } from '../../domain/combat/combat-stat-modifiers';
 import { Dropdown, SelectRule } from '../../ui/dropdown';
 import { MonsterPortrait } from '../../ui/gear/monster-portrait';
 import { GameStatisticsButton } from '../monsters/public';
@@ -50,7 +51,7 @@ import { monsterCopyNames } from '../../domain/monsters/monster-names';
 import { monsterStatTargetKeys, profilesIn, readTargetField } from '../../domain/profiles/monster-preferences';
 import { completedTeamSets, isStatFigure, ledStats, monsterStatSheet } from '../../domain/combat/monster-stats';
 import type { CombatBonuses, Leads, MonsterStatSheet, TeammateSets } from '../../domain/combat/monster-stats';
-import { AreaLines, LeadFields, TeamLeads } from '../monsters/public';
+import { AreaLines, CombatModifierFields, LeadFields, TeamLeads } from '../monsters/public';
 import { areaFacts } from '../../domain/reference/area-facts';
 import { accountItems, scenarioPresetId, monsterInPreset, runesInPreset } from '../../domain/placements/presets';
 import { noTeamBonuses, rosterOf, teamBonusesFor } from '../../domain/combat/team-leads';
@@ -385,7 +386,12 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
   const keyOf = (asked: RequirementsDraft | undefined) => {
     const ownPart = asked && { ...asked, teammateSets: undefined, leadRules: undefined, automaticLeadLines: undefined,
       buildings: undefined, leads: team.leads.scenario ? asked.leads : undefined,
-      alwaysElementAdvantage: team.elementAdvantage ? undefined : asked.alwaysElementAdvantage };
+      alwaysElementAdvantage: team.elementAdvantage ? undefined : asked.alwaysElementAdvantage,
+      combatModifiers: [
+        ...buffStats.map((stat) => asked.combatModifiers?.buffs?.[stat] ?? false),
+        ...manualBonusStats.map((stat) => asked.combatModifiers?.extra?.[stat] ?? 0),
+      ],
+    };
     return JSON.stringify({ presetId: activePresetId, unitId, requirements: ownPart, settings: searchSettings, priority,
       gemRoles: preferences.runeRoles, craftCredit: creditKey(craftCredit) });
   };
@@ -418,6 +424,7 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
       allowBroken: requirements.allowBroken, allowIntangible: requirements.allowIntangible,
       alwaysCrits: tableAlwaysCritsCount,
       alwaysElementAdvantage: shown?.requirements.alwaysElementAdvantage ?? false,
+      combatModifiers: shown?.requirements.combatModifiers,
       leads: shown?.requirements.leads,
       leadRules: shown?.requirements.leadRules,
       automaticLeadLines: shown?.requirements.automaticLeadLines,
@@ -721,13 +728,17 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
               this calculation alone. A preset's leads are its leaders' and are only
               read; Scenario's may be changed like any other answer. */}
           <div className="rune-optimization-fight">
-            <div className="filter-group">
+            <div className="filter-group" role="group" aria-label="Settings">
               <span className="filter-label">Settings</span>
               <CheckboxRow label="Always crits" checked={requirements.alwaysCrits}
                 onChange={(checked) => change((state) => ({ ...state, alwaysCrits: checked }))} />
               <CheckboxRow label="Always element advantage" checked={requirements.alwaysElementAdvantage}
                 disabled={Boolean(team.elementAdvantage)} title={elementAdvantageHeld(team)}
                 onChange={(checked) => change((state) => ({ ...state, alwaysElementAdvantage: checked }))} />
+              <CheckboxRow label="Allow broken sets" checked={requirements.allowBroken}
+                onChange={(checked) => change((state) => ({ ...state, allowBroken: checked }))} />
+              <CheckboxRow label="Allow Intangible runes" checked={requirements.allowIntangible}
+                onChange={(checked) => change((state) => ({ ...state, allowIntangible: checked }))} />
               <Provenance />
             </div>
             <div className="filter-group">
@@ -748,18 +759,12 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
               <span className="filter-label" title={area.heading}>{area.heading}</span>
               <AreaLines facts={area} general={general} reserveThresholdRows />
             </div>
+            <CombatModifierFields value={requirements.combatModifiers}
+              onChange={(combatModifiers) => change((state) => ({ ...state, combatModifiers }))} />
           </div>
         </div>
 
         <aside className="rune-optimization-settings" aria-label="Settings">
-          <div className="filter-group rune-optimization-sets">
-            <span className="filter-label">Runes</span>
-            <CheckboxRow label="Allow broken sets" checked={requirements.allowBroken}
-              onChange={(checked) => change((state) => ({ ...state, allowBroken: checked }))} />
-            <CheckboxRow label="Allow Intangible runes" checked={requirements.allowIntangible}
-              onChange={(checked) => change((state) => ({ ...state, allowIntangible: checked }))} />
-            <Provenance />
-          </div>
           <div className="filter-group rune-optimization-sources">
             <span className="filter-label">Selection</span>
             {/* Scenario is no preset, so the switch names it. Both wordings hold

@@ -125,8 +125,7 @@ export const artifactsPerMonster = 2;
    match on the monster it is engraved on (§1). */
 export const artifactCategoryFromType: Record<number, ArtifactCategory> = { 1: 'attribute', 2: 'type' };
 export const artifactCategoryLabels: Record<ArtifactCategory, string> = { attribute: 'Attribute', type: 'Type' };
-/** SPD UP Effect: the one artifact line the stat sheet reads, for the speed buff its holder receives. */
-export const spdUpEffectPropertyId = 206;
+export const artifactBuffPropertyIds = { atk: 204, def: 205, spd: 206, criRate: 207, atkDef: 226 } as const;
 
 export const artifactElements: Record<number, string> = { 1: 'Water', 2: 'Fire', 3: 'Wind', 4: 'Light', 5: 'Dark' };
 export const artifactArchetypes: Record<number, MonsterArchetype> = { 1: 'Attack', 2: 'Defense', 3: 'HP', 4: 'Support' };
@@ -181,7 +180,7 @@ export const artifactProperties: readonly ArtifactPropertyDefinition[] = [
      unpowered +6 line reads "SPD UP effect" and its unpowered +5 line reads
      "ATK/DEF UP Effect". That also settles the ranges the export observes —
      4-6 here and 3-5 on 226 — against §5.3, which had the pairing reversed. */
-  { id: 206, name: 'SPD UP Effect', availability: 'both', status: 'current', minRoll: 4, maxRoll: 6 },
+  { id: artifactBuffPropertyIds.spd, name: 'SPD UP Effect', availability: 'both', status: 'current', minRoll: 4, maxRoll: 6 },
   { id: 210, name: 'Bomb Damage', availability: 'both', status: 'current', minRoll: 2, maxRoll: 4 },
   { id: 214, name: 'CRIT DMG Taken', valueSign: '−', availability: 'both', status: 'current', minRoll: 2, maxRoll: 4 },
   { id: 215, name: 'Life Drain', availability: 'both', status: 'current', minRoll: 5, maxRoll: 8 },
@@ -193,7 +192,7 @@ export const artifactProperties: readonly ArtifactPropertyDefinition[] = [
   { id: 223, name: 'CRIT DMG as enemy HP is less', availability: 'both', status: 'current', minRoll: 8, maxRoll: 12 },
   { id: 224, name: 'Own turn 1-target CRIT DMG', availability: 'both', status: 'current', minRoll: 2, maxRoll: 4 },
   { id: 225, name: 'Counterattack/Co-op Attack DMG', availability: 'both', status: 'current', minRoll: 2, maxRoll: 4 },
-  { id: 226, name: 'ATK/DEF UP Effect', availability: 'both', status: 'current', minRoll: 3, maxRoll: 5 },
+  { id: artifactBuffPropertyIds.atkDef, name: 'ATK/DEF UP Effect', availability: 'both', status: 'current', minRoll: 3, maxRoll: 5 },
 
   /* Attribute artifacts only. It is the target's element that matters, not the
      monster's (§5.2), so the names say "on" and "from" rather than naming the
@@ -259,9 +258,9 @@ export const artifactProperties: readonly ArtifactPropertyDefinition[] = [
   /* 204 and 205 are what v8 merged into 226, and the game still counts each
      as 226: the Special Conv. list refuses an ATK/DEF UP Effect stone on an
      artifact carrying 204 while it offers a 205 stone there (§4). */
-  { id: 204, name: 'ATK Increasing Effect', availability: 'both', status: 'legacy', minRoll: null, maxRoll: null, mergedInto: 226 },
-  { id: 205, name: 'DEF Increasing Effect', availability: 'both', status: 'legacy', minRoll: null, maxRoll: null, mergedInto: 226 },
-  { id: 207, name: 'CRIT Rate Increasing Effect', availability: 'both', status: 'legacy', minRoll: null, maxRoll: null },
+  { id: artifactBuffPropertyIds.atk, name: 'ATK Increasing Effect', availability: 'both', status: 'legacy', minRoll: null, maxRoll: null, mergedInto: artifactBuffPropertyIds.atkDef },
+  { id: artifactBuffPropertyIds.def, name: 'DEF Increasing Effect', availability: 'both', status: 'legacy', minRoll: null, maxRoll: null, mergedInto: artifactBuffPropertyIds.atkDef },
+  { id: artifactBuffPropertyIds.criRate, name: 'CRIT Rate Increasing Effect', availability: 'both', status: 'legacy', minRoll: null, maxRoll: null },
   /* 208 and 209 are the pre-v8 halves of what §5.1 records as a merge, both
      confirmed on artifact panels: "Counterattack DMG" and "Co-op attack DMG",
      which v8 combined into 225 "Counterattack/Co-op Attack DMG". Each half is

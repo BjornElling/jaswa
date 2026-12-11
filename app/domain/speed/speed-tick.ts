@@ -1,3 +1,5 @@
+import { buffPotency } from '../combat/combat-stat-modifiers';
+
 /**
  * The game's turn-order rules, and the only place JASWA states them.
  *
@@ -52,7 +54,7 @@ export const speedBuffPercent = 30;
  * an artifact line meets a floating-point remainder.
  */
 export function speedBuffPotency(speedUpEffectPercent: number): number {
-  return Math.floor(speedBuffPercent * (10_000 + Math.round(speedUpEffectPercent * 100)) / 10_000);
+  return buffPotency(speedBuffPercent, speedUpEffectPercent);
 }
 /* The clock's own unit: a thousandth of the reported one, so the buff's percent
    and a raid tick's half percent both fit inside a whole number. */

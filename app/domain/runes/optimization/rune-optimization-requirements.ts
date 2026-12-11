@@ -51,6 +51,7 @@ export function profileRequirements(
       allowIntangible: resolved.runes.allowIntangible,
       alwaysCrits: resolved.alwaysCrits,
       alwaysElementAdvantage: resolved.alwaysElementAdvantage,
+      combatModifiers: resolved.combatModifiers,
       leads: resolved.leads,
       teammateSets: resolved.teammateSets,
       leadRules: resolved.leadRules,

@@ -50,7 +50,7 @@ test('team bonuses follow the chosen preset automatically, and only Scenario sta
   /* A preset's leads are its leader's, read rather than typed: this deck has none. */
   const leads = dialog.getByRole('list', { name: 'Leads and bonuses' });
   await expect(leads.getByRole('listitem')).toHaveText(['No leader in this preset']);
-  await expect(dialog.getByRole('spinbutton', { name: /, in percent$/ })).toHaveCount(0);
+  await expect(dialog.getByRole('spinbutton', { name: /^(ATK|DEF|HP|CRI Rate), in percent$/ })).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('team-profile-no-leader.png') });
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByLabel('Preset', { exact: true }).selectOption('deck-1-3');

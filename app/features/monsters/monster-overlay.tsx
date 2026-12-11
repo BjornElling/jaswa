@@ -28,6 +28,7 @@ import { accountItems, scenarioPresetId, monsterInPreset } from '../../domain/pl
 import { noTeamBonuses, rosterOf, teamBonusesFor } from '../../domain/combat/team-leads';
 import { elementAdvantageHeld } from '../../domain/combat/element-advantage';
 import { AreaLines, LeadFields, TeamLeads } from './fight-conditions';
+import { CombatModifierFields } from './combat-modifier-fields';
 import { areaFacts } from '../../domain/reference/area-facts';
 import { artifactSkillAccuracy } from '../../domain/artifacts/artifact-skill-accuracy';
 import type { ArtifactCategory, ArtifactMainProperty } from '../../domain/artifacts/artifact-properties';
@@ -605,6 +606,8 @@ export function MonsterOverlay({ target, game, snapshot, general, profiles, pres
             <Section title={area.heading} clip>
               <AreaLines facts={area} general={general} />
             </Section>
+            <CombatModifierFields value={draft.combatModifiers}
+              onChange={(combatModifiers) => change((state) => ({ ...state, combatModifiers }))} />
           </div>}
 
           {/* One grid for every gear question, so Preferred and Accepted each

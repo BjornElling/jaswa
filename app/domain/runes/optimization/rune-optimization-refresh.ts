@@ -105,7 +105,7 @@ export type RefreshContext = {
   /** The copy's record as it is now: its artifacts and relic are counted with its runes. */
   monster: GameRecord;
   requirements: Pick<RuneOptimizationRequirements, 'targets' | 'ceilings' | 'alwaysCrits' | 'alwaysElementAdvantage' | 'leads' | 'teammateSets'
-    | 'buildings' | 'builds' | 'slotMains' | 'allowBroken' | 'allowIntangible'>;
+    | 'combatModifiers' | 'buildings' | 'builds' | 'slotMains' | 'allowBroken' | 'allowIntangible'>;
   settings: Pick<RuneOptimizationSettings, 'fillEmptySlotsOnly' | 'limitChanges' | 'maxChanges'
     | 'unfinishedAtMaximum' | 'oddSlotsAtTwelve'> & CraftSettings;
   /** What a *Theoretical* item is, as `RuneOptimizationInput.craftCredit`. */

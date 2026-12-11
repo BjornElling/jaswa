@@ -103,7 +103,7 @@ fn main(@builtin(global_invocation_id) invocation: vec3<u32>) {
     figures[FIGURE_DEF] = roundedUp(baseDef * (100.0 + effects[ACC_DEF_PERCENT] + effects[ACC_TEAM_DEF_PERCENT] + question[QUESTION_BASE_AT + COMBAT_DEF]) / 100.0) + effects[ACC_DEF_FLAT];
     let defenseFromAttack = question[QUESTION_BASE_AT + PASSIVE_DEFENSE_FROM_ATTACK_PERCENT_AT];
     if (defenseFromAttack > 0.0) {
-      figures[FIGURE_DEF] = figures[FIGURE_DEF] + ceil(figures[FIGURE_ATK] * defenseFromAttack / 100.0);
+      figures[FIGURE_DEF] = ceil(figures[FIGURE_DEF] + figures[FIGURE_ATK] * defenseFromAttack / 100.0);
     }
     if (question[QUESTION_BASE_AT + PASSIVE_BALANCE_ATTACK_DEFENSE_AT] > 0.0) {
       let balanced = max(figures[FIGURE_ATK], figures[FIGURE_DEF]);
@@ -111,8 +111,12 @@ fn main(@builtin(global_invocation_id) invocation: vec3<u32>) {
       figures[FIGURE_DEF] = balanced;
     }
     figures[FIGURE_SPD] = roundedUp(baseSpd * (100.0 + effects[ACC_SPD_PERCENT] + question[QUESTION_BASE_AT + COMBAT_SPD]) / 100.0) + effects[ACC_SPD_FLAT];
-    figures[FIGURE_CRI_RATE] = max(question[QUESTION_BASE_AT + FIGURE_CRI_RATE] + effects[ACC_CRITICAL_RATE] + question[QUESTION_BASE_AT + COMBAT_CRI_RATE],
+    figures[FIGURE_ATK] *= (100.0 + question[QUESTION_BASE_AT + FIGHT_ATK_AT]) / 100.0;
+    figures[FIGURE_DEF] *= (100.0 + question[QUESTION_BASE_AT + FIGHT_DEF_AT]) / 100.0;
+    figures[FIGURE_SPD] *= (100.0 + question[QUESTION_BASE_AT + FIGHT_SPD_AT]) / 100.0;
+    let critRate = max(question[QUESTION_BASE_AT + FIGURE_CRI_RATE] + effects[ACC_CRITICAL_RATE] + question[QUESTION_BASE_AT + COMBAT_CRI_RATE],
       question[QUESTION_BASE_AT + CRI_RATE_FLOOR_AT]);
+    figures[FIGURE_CRI_RATE] = max(critRate, min(CRITICAL_RATE_CAP_PERCENT, critRate + question[QUESTION_BASE_AT + FIGHT_CRI_RATE_AT]));
     figures[FIGURE_CRI_DMG] = question[QUESTION_BASE_AT + FIGURE_CRI_DMG] + effects[ACC_CRITICAL_DAMAGE] + question[QUESTION_BASE_AT + COMBAT_CRI_DMG];
     figures[FIGURE_RES] = question[QUESTION_BASE_AT + FIGURE_RES] + effects[ACC_RESISTANCE] + effects[ACC_TEAM_RESISTANCE] + question[QUESTION_BASE_AT + COMBAT_RES];
     figures[FIGURE_ACC] = question[QUESTION_BASE_AT + FIGURE_ACC] + effects[ACC_ACCURACY] + effects[ACC_TEAM_ACCURACY] + question[QUESTION_BASE_AT + COMBAT_ACC];

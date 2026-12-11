@@ -13,6 +13,7 @@ import type {
 import { monsterStatTargetKeys, statedAnswer, statedLeads } from './monster-preferences';
 import { ledStats } from '../combat/monster-stats';
 import type { Leads, TeammateSets } from '../combat/monster-stats';
+import type { CombatStatModifiers } from '../combat/combat-stat-modifiers';
 import type { AutomaticStatLine, PassiveStatRule } from '../combat/passive-stat-bonuses';
 import { noTeamBonuses } from '../combat/team-leads';
 import type { TeamBonuses } from '../combat/team-leads';
@@ -137,6 +138,7 @@ export type ResolvedMonsterPreferences = {
   alwaysCrits: boolean;
   /** Stated by the profile, or a fact of the preset's area (`TeamBonuses.elementAdvantage`). */
   alwaysElementAdvantage: boolean;
+  combatModifiers?: CombatStatModifiers;
   /**
    * What its leaders add, stat by stat; a stat none names gets nothing. Read off
    * the preset's leaders (`team-leads.ts`), and stated by hand only in Scenario.
@@ -349,6 +351,7 @@ export function resolveMonsterPreferences(
     ...(stated?.runeSuggestionStat === undefined ? {} : { runeSuggestionStat: stated.runeSuggestionStat }),
     alwaysCrits: stated?.alwaysCrits ?? false,
     alwaysElementAdvantage: fightElementAdvantage(team, stated),
+    combatModifiers: stated?.combatModifiers,
     leads: fightLeads(team, stated),
     teammateSets: team.teammateSets,
     leadRules: team.leads.rules,

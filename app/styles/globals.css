@@ -2648,13 +2648,11 @@ label[for] {
    fight below by more than the rows within either. A changed range is plain to see
    in its own fields, so no caption under them says so. */
 .rune-optimization-targets { white-space: normal; margin-block: var(--s5); }
-/* The fight's conditions under the ranges, three blocks abreast as the profile
-   has them — the two crit switches, the leads, and the area's Accuracy — each a
-   third of the width, so none crowds the next. */
+/* Settings, leads and the area sit above the shared fight modifier fields. */
 .rune-optimization-fight {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--s6);
+  gap: var(--s4) var(--s6);
   align-items: start;
 }
 .rune-optimization-settings {
@@ -2679,7 +2677,7 @@ label[for] {
 /* Craft choices read downwards, with one compact gap between each line. */
 .rune-optimization-craft { gap: var(--s2); }
 .rune-optimization-craft .radio-line { grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
-.rune-optimization-sets, .rune-optimization-items { position: relative; }
+.rune-optimization-items { position: relative; }
 /* Provenance belongs beside the heading, so an empty caption adds no extra row. */
 .rune-optimization-settings .rune-optimization-provenance {
   position: absolute;
@@ -4512,7 +4510,7 @@ input[type='checkbox']:checked {
    restyling one of their own: they are the same control asking the same kind
    of question, and a second definition is how two text boxes on one page come
    to have two different heights. */
-.field input, .field textarea, .stat-range-input, .overlay-lead input {
+.field input, .field textarea, .stat-range-input, .overlay-lead input, .combat-bonus-input input {
   display: block; width: 100%;
   height: 36px;
   background: var(--sunk);
@@ -4560,7 +4558,7 @@ input[type='checkbox']:checked {
   font-family: var(--font-body); line-height: 1.55;
 }
 .field input:focus, .jaswa-select:focus, .field textarea:focus,
-.stat-range-input:focus, .overlay-lead input:focus {
+.stat-range-input:focus, .overlay-lead input:focus, .combat-bonus-input input:focus {
   outline: none; border-color: var(--text-accent);
 }
 
@@ -5959,7 +5957,7 @@ tr[data-opens-row] .monster-link:hover:not(:focus-visible) .monster-name { color
 .overlay-settings {
   display: grid;
   grid-template-columns: max-content max-content minmax(0, 1fr);
-  gap: var(--s7);
+  gap: var(--s2) var(--s7);
   align-items: start;
 }
 /* The last block is named for the area, so a long name must end in an ellipsis
@@ -5971,6 +5969,36 @@ tr[data-opens-row] .monster-link:hover:not(:focus-visible) .monster-name { color
   grid-auto-rows: 28px;
   align-items: center;
   gap: var(--s1) var(--s4);
+}
+.combat-modifiers {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4) var(--s6);
+}
+.overlay-settings .combat-modifiers > .filter-group {
+  padding-left: 0;
+  border-left: 0;
+}
+.combat-buffs, .combat-bonus-fields {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--s4);
+}
+.combat-bonus-field {
+  display: grid;
+  gap: var(--s1);
+  color: var(--text-muted);
+}
+.combat-bonus-input {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.combat-bonus-input input {
+  width: calc(3ch + var(--s4) + 2px);
+  height: calc(var(--s5) + var(--s1));
+  padding-inline: var(--s2);
 }
 .overlay-leads-fields {
   --lead-field: calc(3ch + 2 * var(--s3) + 2px);

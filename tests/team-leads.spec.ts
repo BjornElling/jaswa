@@ -59,7 +59,7 @@ test('a Rift Raid deck fights under the leaders of Rift Raid 1, 2 and 3, each le
   await expect(arena.locator('.overlay-team-lead-value')).toHaveCSS('text-decoration-line', 'line-through');
   await expect(arena.getByRole('img', { name: 'Only counts in arena.' })).toBeVisible();
   await expect(own.getByRole('img')).toHaveCount(0);
-  await expect(dialog.getByRole('spinbutton', { name: /, in percent$/ })).toHaveCount(0);
+  await expect(dialog.getByRole('spinbutton', { name: /^(ATK|DEF|HP|CRI Rate), in percent$/ })).toHaveCount(0);
   /* The counted leads reach their stats, named after the panel's figure; the arena lead does not. */
   await expect(dialog.locator('.stat-range[data-figure="atk"]').getByTitle(/^ATK lead \+30%./)).toBeVisible();
   await expect(dialog.locator('.stat-range[data-figure="hp"]').getByTitle(/^HP lead \+33%./)).toBeVisible();
@@ -126,7 +126,7 @@ test('Rune Optimization states the fight as the profile does, and changes it for
   const fight = panel.locator('.rune-optimization-fight');
   /* The preset's leads, read off its leaders and not typed; the area's Accuracy goal. */
   await expect(fight.getByRole('list', { name: 'Leads and bonuses' }).getByRole('listitem')).toHaveText(['ATK30%', 'ATK21%', 'HP33%']);
-  await expect(fight.getByRole('spinbutton')).toHaveCount(0);
+  await expect(fight.getByRole('spinbutton', { name: /^(ATK|DEF|HP|CRI Rate), in percent$/ })).toHaveCount(0);
   await expect(fight.locator('.rune-optimization-area > .filter-label')).toHaveText('Rift Raid (R5)');
   await expect(fight.locator('.overlay-accuracy-label')).toHaveText(['Accuracy goal', 'Fastest enemy (combat speed)']);
   await expect(fight.locator('.overlay-accuracy-value')).toHaveText(['15%', '192']);
