@@ -262,6 +262,8 @@ const unit = (key, speed, effects = [], side = 'ally', extra = {}) => ({ key, si
   check(fasterEnemy.events[0].key === 'enemy', 'a faster enemy wins a tie on the bar before the attacker rule is asked');
   const levelEnemy = simulateBattle([unit('enemy', 150, [], 'enemy'), unit('ally', 150)], { done: everyoneMoved(['ally', 'enemy']) });
   check(levelEnemy.events[0].key === 'ally' && levelEnemy.events[0].tiedWith.includes('enemy'), 'at equal start speed the attacker wins, and the tie is reported');
+  const defended = simulateBattle([unit('ally', 150), unit('enemy', 150, [], 'enemy')], { done: everyoneMoved(['ally', 'enemy']), attacker: 'enemy' });
+  check(defended.events[0].key === 'enemy' && defended.events[0].tiedWith.includes('ally'), 'against a defense deck the attacking enemy wins a tie at equal start speed');
   const twoLeos = simulateBattle([leo, unit('leo-2', 140, [], 'ally', { capsOthersSpeed: true }), unit('fast', 300)], { done: everyoneMoved(['leo', 'leo-2', 'fast']) });
   /* Held to the 140 Leo, the 300 ties it on tick 11 and wins on its start speed. */
   check(twoLeos.events[0].key === 'leo' && twoLeos.events.find((event) => event.key === 'fast').tick === 11
@@ -301,6 +303,7 @@ const unit = (key, speed, effects = [], side = 'ally', extra = {}) => ({ key, si
     ],
     minimums: [100, 100, 100, 100, 100],
     opponent: 'none',
+    side: 'attack',
     tick: 'standard',
   })[2];
   assert.deepEqual(searchAt(250), { minimum: 119, maximum: 176 }, 'the slower interval wins at equal distance');
@@ -446,8 +449,10 @@ check(speedContent('siege').teamSize === 3 && speedContent('siege').area === 'gu
   'a Siege Battle deck is three monsters, ticking at 7 % under guild leads');
 check(speedContent('world-guild').teamSize === 3 && speedContent('world-guild').area === 'guild' && speedContent('world-guild').tick === 'standard',
   'a World Guild Battle deck is three monsters, ticking at 7 % under guild leads');
-check(speedContents.filter((content) => content.opponent === 'worst-case').map((content) => content.id).join() === 'arena,siege,world-guild',
+check(speedContents.filter((content) => content.opponent === 'worst-case').map((content) => content.id).join()
+  === 'arena,arena-defense,siege,siege-defense,world-guild,world-guild-defense',
   'only the decks that meet another player\'s face the worst-case enemy');
+check(speedContents.every((content) => (content.side === 'defense') === content.id.endsWith('-defense')), 'only a defense deck defends');
 check(speedContents.every((content) => (content.opponent === 'stages') === (content.stages.length > 0)),
   'a content faces stages exactly when it has them');
 /* The profile's Accuracy goal: a Cairos area reads its Speed Tuning floor, so
@@ -620,6 +625,7 @@ check(!isSpeedTuningPreferences({ presets: {} }), 'the per-preset shape is no lo
   for (const id of ['arena-attack', 'arena-defense', 'interserver-defense', 'siege', 'siege-defense', 'world-guild', 'world-guild-defense']) {
     const read = speedContent(presetSpeedTeam({ ...preset, content: presetContent(id) }, masterOf, undefined).content);
     check(read.opponent === 'worst-case', `${presetContent(id).name} faces the worst-case enemy`);
+    check(read.side === (id.endsWith('-defense') ? 'defense' : 'attack'), `${presetContent(id).name} is read as ${id.endsWith('-defense') ? 'a defense' : 'an attack'}`);
     check(read.area === (id.startsWith('arena') || id === 'interserver-defense' ? 'arena' : 'guild'), `${presetContent(id).name} counts its own area's leads`);
   }
   for (const id of ['rift-raid', 'dimension-raid-1', 'dimension-raid-2', 'dimension-raid-3']) {
@@ -719,6 +725,20 @@ check(!isSpeedTuningPreferences({ presets: {} }), 'the per-preset shape is no lo
     && siege.enemies[0].firstEnemyTick === arena.enemies[0].firstEnemyTick, 'Arena and Siege Battle share the worst-case reading');
   check(siege.enemies[0].cutsBefore.length > 0 && siege.members.some((member) => same(member.cutInAt, [1])) && !siege.perfect,
     'a slow member is cut into by the siege worst case, and the team fails');
+  /* A defense deck's worst case stands one combat speed under its first mover
+     and, as the attacker, wins a tie at equal start speed: a member level with
+     it is cut into by that tie, while the first mover still opens. */
+  const level = new Map([['1', 200], ['2', 199], ['3', 150]]);
+  for (const content of ['arena-defense', 'siege-defense', 'world-guild-defense']) {
+    const defense = readSpeedTeam({ team: team(content), monsters, totemPercent: 15, whatIfs: level });
+    const [stage] = defense.enemies;
+    const enemyTurn = stage.trace.events.find((event) => event.side === 'enemy');
+    check(stage.enemySpeed === 199, `${content}: the worst case is one combat speed under the first mover`);
+    check(stage.trace.events[0].key === '1' && !stage.cutsBefore.includes('1'), `${content}: the first mover still opens`);
+    check(stage.cutsBefore.includes('2') && enemyTurn?.tiedWith.includes('2'), `${content}: the attacking enemy wins its tie with a member level with it`);
+  }
+  const attack = readSpeedTeam({ team: team('siege'), monsters, totemPercent: 15, whatIfs: level });
+  check(attack.enemies[0].enemySpeed === 200, 'an attack\'s worst case stays level with its first mover');
   /* An interval keeps the enemy out. The first member's floor rises to where
      it is still the opener: under it the third member opens, and a worst case
      level with that one gets in before the first. The third member, behind the
@@ -762,8 +782,8 @@ const strictlyBefore = (first, earlier, later) => {
   return Boolean(a) && (!b || (a.at < b.at && !a.event.tiedWith.includes(later)));
 };
 for (let sample = 0; sample < 60; sample += 1) {
-  /* Every fourth sample a siege attack, so each kind of opponent meets the interval check below. */
-  const area = ['giants', 'arena', 'giants', 'siege'][sample % 4];
+  /* Every kind of opponent, attack and defense alike, meets the interval check below. */
+  const area = ['giants', 'arena', 'giants', 'siege', 'giants', 'arena-defense', 'giants', 'world-guild-defense'][sample % 8];
   const size = speedContent(area).teamSize;
   const monsters = new Map();
   const members = [];

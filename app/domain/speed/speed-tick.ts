@@ -337,8 +337,9 @@ export type BattleTrace = { events: TurnEvent[]; snapshots: TickSnapshot[] };
  * also ties, monsters picked first move first." That is `speed` as given, with
  * no buff and no Leo cap, so under Leo the faster ally still wins its tie (Ellia:
  * "Under Leo, ties are broken by original SPD instead of placement"). At equal
- * start speed the user's team goes before the enemy, as the attacker
- * (`SPEED-TICK-CANONICAL.md` §3.2), and between allies the one listed first —
+ * start speed the attacker goes first (`SPEED-TICK-CANONICAL.md` §3.2) — the
+ * user's team, unless `attacker` says the enemy attacks a defense deck of the
+ * user's — and between allies the one listed first —
  * the pick order the page cannot see, so the event says who it was `tiedWith`.
  *
  * `units` lists allies in the user's intended order, which is that last resort.
@@ -353,14 +354,17 @@ export function simulateBattle(units: readonly TickUnit[], options: {
   snapshots?: boolean;
   /** The content's tick; `standard` where omitted. */
   tick?: TickRule;
+  /** Which side attacks, and so wins a tie at equal start speed; the user's team where omitted. */
+  attacker?: 'ally' | 'enemy';
 }): BattleTrace {
   const recording = options.snapshots ?? true;
   const tickRate = tickTenths(options.tick ?? 'standard');
   const tickLimit = options.tickLimit ?? 2_000;
+  const attacker = options.attacker ?? 'ally';
   const bars = new Map(units.map((unit) => [unit.key, 0]));
   const buffTurns = new Map(units.map((unit) => [unit.key, 0]));
   const turns = new Map(units.map((unit) => [unit.key, 0]));
-  const rank = new Map(units.map((unit, index) => [unit.key, (unit.side === 'ally' ? 0 : 1_000) + index]));
+  const rank = new Map(units.map((unit, index) => [unit.key, (unit.side === attacker ? 0 : 1_000) + index]));
   const events: TurnEvent[] = [];
   const snapshots: TickSnapshot[] = [];
   let enemyHasMoved = false;

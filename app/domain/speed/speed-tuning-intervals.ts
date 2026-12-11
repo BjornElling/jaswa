@@ -1,5 +1,5 @@
 import { whatIfCombatSpeedMaximum } from '../profiles/speed-tuning-preferences';
-import type { SpeedOpponent } from './speed-contents';
+import type { SpeedContent, SpeedOpponent } from './speed-contents';
 import { simulateBattle } from './speed-tick';
 import type { TickRule, TickUnit, TurnEvent } from './speed-tick';
 
@@ -11,8 +11,14 @@ export type SpeedIntervalSearch = {
   minimums: readonly number[];
   tick: TickRule;
   opponent: SpeedOpponent;
+  side: SpeedContent['side'];
   dungeonEnemy?: TickUnit;
 };
+
+/** Who wins a tie at equal start speed: the enemy only when it attacks a defense deck. */
+export function attackerOf(side: SpeedContent['side']): 'ally' | 'enemy' {
+  return side === 'defense' ? 'enemy' : 'ally';
+}
 
 export function firstTurns(events: readonly TurnEvent[]): Map<string, TurnEvent> {
   const first = new Map<string, TurnEvent>();
@@ -42,15 +48,22 @@ export function enemyUnit(speed: number, at: number, opponent: SpeedOpponent): T
   };
 }
 
-/** The worst-case opponent follows the first mover, limited by Leo's cap. */
-export function worstCaseEnemySpeed(units: readonly TickUnit[], opener: string | undefined): number {
+/**
+ * The worst-case opponent: the fastest enemy that still cannot take the first
+ * turn. It follows the first mover, limited by Leo's cap. Attacking, the team
+ * wins a tie at equal start speed, so the enemy stands level with the first
+ * mover; defending, the enemy wins it, so it stands one combat speed under
+ * (`SPEED-TICK-CANONICAL.md` §6).
+ */
+export function worstCaseEnemySpeed(units: readonly TickUnit[], opener: string | undefined, side: SpeedContent['side']): number {
   const leoSpeeds = units.filter((unit) => unit.capsOthersSpeed).map((unit) => unit.speed);
-  return Math.min(units.find((unit) => unit.key === opener)?.speed ?? 1, ...leoSpeeds);
+  const level = Math.min(units.find((unit) => unit.key === opener)?.speed ?? 1, ...leoSpeeds);
+  return side === 'defense' ? Math.max(1, level - 1) : level;
 }
 
 /* Whether the enemy gets a turn before `key`'s first. The clock
    stops at the first of the two, as nothing after it changes the answer. */
-function enemyGetsInBefore(allies: readonly TickUnit[], enemy: TickUnit, tick: TickRule, key: string): boolean {
+function enemyGetsInBefore(allies: readonly TickUnit[], enemy: TickUnit, tick: TickRule, key: string, side: SpeedContent['side']): boolean {
   const { events } = simulateBattle([...allies, enemy], {
     done: (moved) => {
       const last = moved.at(-1);
@@ -58,6 +71,7 @@ function enemyGetsInBefore(allies: readonly TickUnit[], enemy: TickUnit, tick: T
     },
     snapshots: false,
     tick,
+    attacker: attackerOf(side),
   });
   return events.at(-1)?.side === 'enemy';
 }
@@ -74,7 +88,7 @@ function enemyGetsInBefore(allies: readonly TickUnit[], enemy: TickUnit, tick: T
  * Try speeds in order of distance from the current speed, lower first on a
  * tie, then find both edges of the first stretch reached.
  */
-function tuningRange({ allies, minimums, tick, opponent, dungeonEnemy }: SpeedIntervalSearch, index: number): CombatSpeedInterval | null {
+function tuningRange({ allies, minimums, tick, opponent, side, dungeonEnemy }: SpeedIntervalSearch, index: number): CombatSpeedInterval | null {
   const lowest = minimums[index];
   const member = allies[index];
   const self = member.key;
@@ -83,7 +97,7 @@ function tuningRange({ allies, minimums, tick, opponent, dungeonEnemy }: SpeedIn
   const units = [...allies];
   const fits = (value: number) => {
     units[index] = { ...member, speed: value };
-    if (dungeonEnemy && enemyGetsInBefore(units, dungeonEnemy, tick, self)) return false;
+    if (dungeonEnemy && enemyGetsInBefore(units, dungeonEnemy, tick, self, side)) return false;
     // Only the two neighbours can change the answer. If self ties with the
     // lower neighbour, keep going so the trace also records that neighbour's turn.
     const trace = simulateBattle(units, {
@@ -99,8 +113,8 @@ function tuningRange({ allies, minimums, tick, opponent, dungeonEnemy }: SpeedIn
     if (above !== undefined && relation(first, trace.events, above, self) !== 'before') return false;
     if (below !== undefined && relation(first, trace.events, self, below) !== 'before') return false;
     if (opponent !== 'worst-case') return true;
-    const enemy = enemyUnit(worstCaseEnemySpeed(units, trace.events[0]?.key), 0, opponent);
-    return !enemyGetsInBefore(units, enemy, tick, self);
+    const enemy = enemyUnit(worstCaseEnemySpeed(units, trace.events[0]?.key, side), 0, opponent);
+    return !enemyGetsInBefore(units, enemy, tick, self, side);
   };
 
   const highest = whatIfCombatSpeedMaximum;

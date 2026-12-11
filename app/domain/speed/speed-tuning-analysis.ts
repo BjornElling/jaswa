@@ -25,7 +25,7 @@ import {
   runeSpeedForDisplay, simulateBattle, speedBuffPotency,
 } from './speed-tick';
 import type { BattleTrace, SpeedLeaderSkill, SpeedSheet, TickRule, TickUnit, TurnEvent } from './speed-tick';
-import { enemyUnit, firstTurns, readSpeedIntervals, relation, worstCaseEnemySpeed } from './speed-tuning-intervals';
+import { attackerOf, enemyUnit, firstTurns, readSpeedIntervals, relation, worstCaseEnemySpeed } from './speed-tuning-intervals';
 import type { CombatSpeedInterval, SpeedIntervalSearch } from './speed-tuning-intervals';
 import type { SpeedTeam } from '../profiles/speed-tuning-preferences';
 import type { GeneralSettings } from '../model';
@@ -230,8 +230,9 @@ type Opposition = { speeds: readonly number[]; names: readonly string[] };
  * different enemies. Against another player's team — Arena, Siege Battle and
  * World Guild Battle, attack and defense alike — that is the worst case: the
  * fastest enemy that still cannot take the first turn, level with the team's
- * first mover, the tie given to the team (`SPEED-TICK-CANONICAL.md` §3.2,
- * §6). Anything faster could win the
+ * first mover when the team attacks and one combat speed under it when the
+ * team defends, since a tie at equal start speed goes to the attacker
+ * (`SPEED-TICK-CANONICAL.md` §3.2, §6). Anything faster could win the
  * opening outright; anything slower cuts in no earlier. Under Leo's cap the
  * first mover goes at no more than Leo's own combat speed. It follows the team,
  * so a search re-asks it at every combat speed it tries. On a floor it is
@@ -241,7 +242,7 @@ function oppositionOf(units: readonly TickUnit[], content: SpeedContent, trace: 
   if (units.length === 0) return [];
   switch (content.opponent) {
     case 'none': return [];
-    case 'worst-case': return [{ speeds: [worstCaseEnemySpeed(units, trace.events[0]?.key)], names: ['Enemy'] }];
+    case 'worst-case': return [{ speeds: [worstCaseEnemySpeed(units, trace.events[0]?.key, content.side)], names: ['Enemy'] }];
     case 'stages': return content.stages.map((stage) => ({ speeds: stage.speeds, names: enemyNamesOf(stage) }));
   }
 }
@@ -263,7 +264,9 @@ function cutInto(events: readonly TurnEvent[], allyKeys: readonly string[]): str
 function stageReading(allies: readonly TickUnit[], opposition: Opposition, content: SpeedContent): EnemyStageReading {
   const allyKeys = allies.map((unit) => unit.key);
   const settled = (events: readonly TurnEvent[]) => everyoneMoved(allyKeys)(events) && events.some((event) => event.side === 'enemy');
-  const trace = simulateBattle([...allies, ...enemyUnits(opposition, content.opponent)], { done: drawnUntil(allyKeys, settled), tick: content.tick });
+  const trace = simulateBattle([...allies, ...enemyUnits(opposition, content.opponent)], {
+    done: drawnUntil(allyKeys, settled), tick: content.tick, attacker: attackerOf(content.side),
+  });
   const firstEnemy = trace.events.find((event) => event.side === 'enemy');
   const before = firstEnemy ? trace.events.slice(0, trace.events.indexOf(firstEnemy)) : trace.events;
   const last = before.at(-1);
@@ -443,6 +446,7 @@ export function readSpeedTeam({ team, monsters, totemPercent, whatIfs, ranges = 
     minimums: candidates.map(lowestCombat),
     tick: content.tick,
     opponent: faced.opponent,
+    side: faced.side,
     dungeonEnemy: fastest > 0 ? enemyUnit(fastest, 0, faced.opponent) : undefined,
   };
 

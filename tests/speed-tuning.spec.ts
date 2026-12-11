@@ -822,7 +822,8 @@ test('arena presets face a worst-case enemy', async ({ page }, testInfo) => {
   const first = presetLine(arena, 'Arena Attack 1');
   await expect(first.locator('.speed-summary-state')).toHaveText('Tied · position decides · Enemy can cut in');
   await expect(first.locator('.speed-summary-mark')).toHaveAttribute('data-state', 'bad');
-  /* A lone monster always opens before an enemy level with it: the tie is the attacker's. */
+  /* A lone monster always opens: attacking, it wins the tie with an enemy level
+     with it; defending, the enemy stands one combat speed under it. */
   for (const name of ['Arena Attack 2', 'Arena Defense']) {
     await expect(presetLine(arena, name).locator('.speed-summary-state')).toHaveText('Turn order holds');
     await expect(presetLine(arena, name).locator('.speed-summary-mark')).toHaveAttribute('data-state', 'good');

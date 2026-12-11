@@ -16,7 +16,9 @@ import type { SpeedArea, TickRule } from './speed-tick';
 export type DungeonId = 'giants' | 'dragons' | 'necropolis' | 'spiritual' | 'steel' | 'punisher' | 'magic';
 /** A content without enemy data, by area: the other dungeons, guild content, the raids, and a preset not yet named. */
 export type OpenContentId = 'other-dungeon' | 'guild' | 'raid' | 'unnamed';
-export type SpeedContentId = 'arena' | 'siege' | 'world-guild' | DungeonId | OpenContentId;
+/** A deck that meets another player's, as an attack or as a defense (`SpeedContent.side`). */
+export type PlayerContentId = 'arena' | 'arena-defense' | 'siege' | 'siege-defense' | 'world-guild' | 'world-guild-defense';
+export type SpeedContentId = PlayerContentId | DungeonId | OpenContentId;
 
 /**
  * What is set against the team. `worst-case` is another player's team, whose
@@ -45,6 +47,13 @@ export type SpeedContent = {
    * not speed tuned is read as facing nothing, wherever it fights.
    */
   opponent: SpeedOpponent;
+  /**
+   * Whether the user's team attacks or defends. The attacker wins a tie at
+   * equal start speed (`SPEED-TICK-CANONICAL.md` §3.2), so a defense deck's
+   * worst-case enemy stands one combat speed under its first mover and wins
+   * every tie at equal start speed. Only a defense deck defends.
+   */
+  side: 'attack' | 'defense';
   /** The floor the stages come from, as the game names it — `Abyss Hard`, `B10` — or `null` without stages. */
   floorName: string | null;
   stages: readonly DungeonStage[];
@@ -91,22 +100,30 @@ function dungeonContent(id: DungeonId): SpeedContent {
     tick: 'standard',
     teamSize: floor.teamSize,
     opponent: 'stages',
+    side: 'attack',
     floorName: floor.name,
     stages,
   };
 }
 
 function openContent(id: OpenContentId, name: string, area: SpeedArea, tick: TickRule = 'standard'): SpeedContent {
-  return { id, name, area, tick, teamSize: null, opponent: 'none', floorName: null, stages: [] };
+  return { id, name, area, tick, teamSize: null, opponent: 'none', side: 'attack', floorName: null, stages: [] };
+}
+
+function playerContent(id: PlayerContentId, name: string, area: SpeedArea, teamSize: number, side: SpeedContent['side']): SpeedContent {
+  return { id, name, area, tick: 'standard', teamSize, opponent: 'worst-case', side, floorName: null, stages: [] };
 }
 
 export const speedContents: readonly SpeedContent[] = [
-  { id: 'arena', name: 'Arena', area: 'arena', tick: 'standard', teamSize: arenaTeamSize, opponent: 'worst-case', floorName: null, stages: [] },
+  playerContent('arena', 'Arena', 'arena', arenaTeamSize, 'attack'),
+  playerContent('arena-defense', 'Arena Defense', 'arena', arenaTeamSize, 'defense'),
   /* A guild battle deck meets another guild's, as an arena deck meets another
-     player's: the same worst case, attack or defense, read in the guild area,
-     where Guild leads count and Arena leads do not. */
-  { id: 'siege', name: 'Siege Battle', area: 'guild', tick: 'standard', teamSize: guildBattleTeamSize, opponent: 'worst-case', floorName: null, stages: [] },
-  { id: 'world-guild', name: 'World Guild Battle', area: 'guild', tick: 'standard', teamSize: guildBattleTeamSize, opponent: 'worst-case', floorName: null, stages: [] },
+     player's: the same worst case, read in the guild area, where Guild leads
+     count and Arena leads do not. */
+  playerContent('siege', 'Siege Battle', 'guild', guildBattleTeamSize, 'attack'),
+  playerContent('siege-defense', 'Siege Battle Defense', 'guild', guildBattleTeamSize, 'defense'),
+  playerContent('world-guild', 'World Guild Battle', 'guild', guildBattleTeamSize, 'attack'),
+  playerContent('world-guild-defense', 'World Guild Battle Defense', 'guild', guildBattleTeamSize, 'defense'),
   ...dungeonIds.map(dungeonContent),
   openContent('other-dungeon', 'Dungeon', 'dungeon'),
   openContent('guild', 'Guild', 'guild'),

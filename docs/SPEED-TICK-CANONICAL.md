@@ -227,7 +227,7 @@ included — is held to the slowest Leo's current combat speed.
 
 **Modelled:** a dungeon stage does not say which enemy is the boss, so in
 dungeons no enemy is capped — the pessimistic reading. Another player's team
-has no bosses, and the worst-case enemy against another player's deck is level with
+has no bosses, and the worst-case enemy against another player's deck follows
 the team's first mover as the cap leaves it (§3.2, §6).
 
 ### 3.2 Ties
@@ -245,17 +245,17 @@ An exact tie on the bar is settled in this order:
    the uncapped speed decides (Ellia: "Under Leo, ties are broken by original
    SPD instead of placement"). Start-of-battle passives such as Shumar's are not
    modelled.
-2. **At equal start speed, the user's team goes before the enemy.** The user's
+2. **At equal start speed, the attacker goes before the defender.** The user's
    team is the attacker in an arena, Siege Battle or World Guild Battle attack
-   and in every dungeon. SWCalc's "picked first" names no side, so this rests on SWGT,
+   and in every dungeon, and the defender in a defense deck of those three,
+   where the enemy attacks (`simulateBattle`'s `attacker`). SWCalc's "picked first" names no side, so this rests on SWGT,
    *How to use the Speed Tick Bracket Calculator* (swgt.io/faq/39, read October
    2, 2026): "same speed unit on offense and defense, offense will go first",
    and Ellia: "priority is given to the attacker". **Modelled** where Ellia
    lets field position come before side: the page cannot see positions.
-   On a defense deck the user's team is the defender, and by the same rule
-   the real attacker would win the tie; the page still gives it to the team,
-   so the worst-case enemy there stands for the fastest attacker just short of
-   the first mover (§6). **Modelled.**
+   SWGT gives offence-first only as an example of its manual priority
+   setting, and Ellia's page is marked incomplete and names the left-most
+   pair of each side; neither separates arena from the guild battles.
 3. **Between the user's own monsters at equal start speed**, pick order
    decides, which the page cannot see. In the simulation the one listed first
    moves, and the event names who it was tied with (`tiedWith`); the verdict
@@ -437,9 +437,12 @@ Battle share every line of the worst-case reading and its wording.
 
 **Arena (4 monsters), Siege Battle and World Guild Battle (3 monsters), attack
 and defense.** The worst-case enemy is the fastest one that still cannot take
-the first turn: level with the team's first mover at equal start speed, the tie
-given to the team (§3.2). Anything faster could win the opening; anything
-slower cuts in no earlier. The page reports after which of the team's turns it
+the first turn. Attacking, the team wins a tie at equal start speed (§3.2), so
+the enemy is level with the team's first mover. Defending, the enemy attacks
+and wins that tie, so it stands one combat speed under the first mover and
+still wins a tie with any member level with it (the developer, December 11,
+2026). Anything faster could win the opening; anything slower cuts in no
+earlier. The page reports after which of the team's turns it
 first moves. A guild battle deck is read in the guild area (§2.2), so a Guild
 lead counts there and an Arena lead does not. That the attacker also wins a
 tie in the guild battles is **modelled**: SWGT's rule names offence and
@@ -574,16 +577,16 @@ through the clock: their boosts and buffs still move the bars.
 worst case against another player's deck, a floor's stages, or nobody — and both the
 reading (§6, §7.2) and the interval search face the same opponents.
 The worst case follows the team's first mover at every speed tried, so a member
-that hands another the opening meets an enemy level with that one. On a floor, a
+that hands another the opening meets an enemy that follows that one (§6). On a floor, a
 value fits only if no stage's enemy gets in before the member. With *No speed
 tuning* the team faces nobody, and the interval is the order's alone.
 
 A tie with either neighbour counts against a value: no order may hang on pick
 order the page cannot see. The first member has nobody above it, and the worst
-case is level with it, so against another player's team its interval is open —
+case follows it, so against another player's team its interval is open —
 `xx+`, faster always fits; on a floor a fast enemy may close it from below. The
-last member has nobody below it. Without a booster, a worst case level with the
-opener gets in before every later member, so their intervals are mostly a dash:
+last member has nobody below it. Without a booster, a worst case that follows
+the opener gets in before every later member, so their intervals are mostly a dash:
 the page then says what the opening really is.
 
 The search tries whole combat speeds between bare runes and the highest value
