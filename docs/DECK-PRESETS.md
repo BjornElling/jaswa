@@ -461,6 +461,12 @@ chosen preset as the game's rune list does:
 - if the Scenario monster is the one being optimized, the card says
   *Inventory* too: the rune still has to be engraved in this preset, which the
   Changes figure counts;
+- a rune another deck of the pool holds too is still named by the rules
+  above — its Scenario monster or *Inventory* — never by that deck, since the
+  game's rune list names the Scenario monster there as well (the developer's
+  in-game observation, December 11, 2026: a Temple of Chaos rune another
+  Temple of Chaos team held read as its Scenario monster). That deck and its
+  monster, where an engrave takes the rune from, are named on hover only;
 - *Previously* names the rune's earlier place in that preset after JASWA moves
   it, in *Location*'s words.
 

@@ -1206,15 +1206,18 @@ test('World Guild Battle takes runes in preset order and follows the selection s
   await freeOnly.uncheck();
   await expect(include).toBeEnabled();
 
-  /* Included, the six runes are offered, and each card names the team holding it. */
+  /* Included, the six runes are offered. Each card names their Scenario monster,
+     as the game's rune list does, and the team holding them on hover. */
   await include.check();
   await page.getByRole('button', { name: 'Calculate', exact: true }).click();
   await page.getByRole('button', { name: 'Show build 1', exact: true }).click();
   const detail = page.getByRole('dialog', { name: 'Build 1' });
   await expect(detail.locator('.rune-build-card')).toHaveCount(6);
   for (const card of await detail.locator('.rune-build-card').all()) {
-    await expect(card.locator('.rune-build-card-where').first()).toContainText('· World Guild Battle 1');
-    await expect(card.locator('.rune-build-card-where-value [title$="· World Guild Battle 1"]')).toHaveCount(1);
+    const where = card.locator('.rune-build-card-where').first();
+    await expect(where).not.toContainText('World Guild Battle');
+    await expect(where).not.toContainText('Inventory');
+    await expect(where.locator('.rune-build-card-where-value [title^="Also engraved on "][title$="· World Guild Battle 1"]')).toHaveCount(1);
   }
   const circleBefore = await box(detail.locator('.rune-build-circle'));
   await detail.screenshot({ path: testInfo.outputPath('team-pool-included.png') });
@@ -1248,7 +1251,10 @@ test('World Guild Battle takes runes in preset order and follows the selection s
   await page.getByRole('button', { name: 'Calculate', exact: true }).click();
   await page.getByRole('button', { name: 'Show build 1', exact: true }).click();
   for (const card of await detail.locator('.rune-build-card').all()) {
-    await expect(card.locator('.rune-build-card-where').first()).toContainText('· World Guild Battle 2');
+    /* Scenario has them on this very monster, which the game's list reads as inventory here. */
+    const where = card.locator('.rune-build-card-where').first();
+    await expect(where).toContainText('Inventory');
+    await expect(where.locator('.rune-build-card-where-value [title$="· World Guild Battle 2"]')).toHaveCount(1);
   }
   await page.screenshot({ path: testInfo.outputPath('world-guild-earlier-preset-build.png'), fullPage: true });
   await detail.getByRole('button', { name: 'Engrave on monster' }).click();
@@ -1290,14 +1296,18 @@ test('a later team needs Include to keep overlapping runes, and engraving settle
   await expect(page.getByText(/No rune can fill slot 1, 2, 3, 4, 5, 6/)).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('team-overlap-withheld.png'), fullPage: true });
 
-  /* Included, the build keeps them, names the other team, and is not yet engraved. */
+  /* Included, the build keeps them and is not yet engraved. Location names their
+     Scenario monster, as the game's rune list does; the other team is on hover. */
   await include.check();
   await page.getByRole('button', { name: 'Calculate', exact: true }).click();
   await page.getByRole('button', { name: 'Show build 1', exact: true }).click();
   const detail = page.getByRole('dialog', { name: 'Build 1' });
   await expect(detail.locator('.rune-build-card')).toHaveCount(6);
   for (const card of await detail.locator('.rune-build-card').all()) {
-    await expect(card.locator('.rune-build-card-where').first()).toContainText('· Temple of Chaos 1');
+    const where = card.locator('.rune-build-card-where').first();
+    await expect(where).not.toContainText('Temple of Chaos');
+    await expect(where).not.toContainText('Inventory');
+    await expect(where.locator('.rune-build-card-where-value [title$="· Temple of Chaos 1"]')).toHaveCount(1);
   }
   const engrave = detail.getByRole('button', { name: 'Engrave on monster' });
   await expect(engrave).toBeEnabled();
