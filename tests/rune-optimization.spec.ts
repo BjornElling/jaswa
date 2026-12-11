@@ -1077,7 +1077,7 @@ test('the profile and optimizer share fight modifiers and keep their controls st
   await page.getByRole('button', { name: 'Open profile' }).click();
   const dialog = page.getByRole('dialog');
   await expect(atkBonus(dialog)).toHaveValue('');
-  const controlBoxes = (scope: Locator) => scope.locator('.combat-modifiers input, .stat-range-fields, .overlay-gear')
+  const controlBoxes = (scope: Locator) => scope.locator('.combat-buffs input, .combat-bonus-fields input, .stat-range-fields, .overlay-gear')
     .evaluateAll((elements) => elements.map((element) => {
       const { x, y, width, height } = element.getBoundingClientRect();
       return { x, y, width, height };

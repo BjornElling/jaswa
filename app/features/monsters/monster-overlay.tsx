@@ -28,7 +28,7 @@ import { accountItems, scenarioPresetId, monsterInPreset } from '../../domain/pl
 import { noTeamBonuses, rosterOf, teamBonusesFor } from '../../domain/combat/team-leads';
 import { elementAdvantageHeld } from '../../domain/combat/element-advantage';
 import { AreaLines, LeadFields, TeamLeads } from './fight-conditions';
-import { CombatModifierFields } from './combat-modifier-fields';
+import { CombatBuffFields, CustomBonusFields } from './combat-modifier-fields';
 import { areaFacts } from '../../domain/reference/area-facts';
 import { artifactSkillAccuracy } from '../../domain/artifacts/artifact-skill-accuracy';
 import type { ArtifactCategory, ArtifactMainProperty } from '../../domain/artifacts/artifact-properties';
@@ -592,6 +592,10 @@ export function MonsterOverlay({ target, game, snapshot, general, profiles, pres
                 {toggle('Always element advantage', resolved.alwaysElementAdvantage,
                   (checked) => change((state) => ({ ...state, alwaysElementAdvantage: checked })),
                   elementAdvantageHeld(team))}
+                {/* The buffs continue the same two columns: they are switches like
+                    the four above, and their names say what they are. */}
+                <CombatBuffFields value={draft.combatModifiers} toggleClassName="overlay-toggle"
+                  onChange={(combatModifiers) => change((state) => ({ ...state, combatModifiers }))} />
               </div>
             </Section>
             <Section title="Leads and bonuses">
@@ -606,8 +610,15 @@ export function MonsterOverlay({ target, game, snapshot, general, profiles, pres
             <Section title={area.heading} clip>
               <AreaLines facts={area} general={general} />
             </Section>
-            <CombatModifierFields value={draft.combatModifiers}
-              onChange={(combatModifiers) => change((state) => ({ ...state, combatModifiers }))} />
+            {/* Under the leads they add to, in one line beside the taller
+                Settings block, and named by a label because their fields share
+                the leads' stat names. A block of their own cost a heading row the
+                panel has no room for at 1080 pixels. */}
+            <div className="overlay-custom-bonuses">
+              <span className="filter-label" aria-hidden="true">Custom bonuses</span>
+              <CustomBonusFields value={draft.combatModifiers}
+                onChange={(combatModifiers) => change((state) => ({ ...state, combatModifiers }))} />
+            </div>
           </div>}
 
           {/* One grid for every gear question, so Preferred and Accepted each

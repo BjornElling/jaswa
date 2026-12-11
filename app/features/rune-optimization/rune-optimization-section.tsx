@@ -51,7 +51,7 @@ import { monsterCopyNames } from '../../domain/monsters/monster-names';
 import { monsterStatTargetKeys, profilesIn, readTargetField } from '../../domain/profiles/monster-preferences';
 import { completedTeamSets, isStatFigure, ledStats, monsterStatSheet } from '../../domain/combat/monster-stats';
 import type { CombatBonuses, Leads, MonsterStatSheet, TeammateSets } from '../../domain/combat/monster-stats';
-import { AreaLines, CombatModifierFields, LeadFields, TeamLeads } from '../monsters/public';
+import { AreaLines, CombatBuffFields, CustomBonusFields, LeadFields, TeamLeads } from '../monsters/public';
 import { areaFacts } from '../../domain/reference/area-facts';
 import { accountItems, scenarioPresetId, monsterInPreset, runesInPreset } from '../../domain/placements/presets';
 import { noTeamBonuses, rosterOf, teamBonusesFor } from '../../domain/combat/team-leads';
@@ -759,8 +759,16 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
               <span className="filter-label" title={area.heading}>{area.heading}</span>
               <AreaLines facts={area} general={general} reserveThresholdRows />
             </div>
-            <CombatModifierFields value={requirements.combatModifiers}
-              onChange={(combatModifiers) => change((state) => ({ ...state, combatModifiers }))} />
+            <div className="filter-group">
+              <span className="filter-label">Buffs</span>
+              <CombatBuffFields value={requirements.combatModifiers} toggleClassName="checkbox-row"
+                onChange={(combatModifiers) => change((state) => ({ ...state, combatModifiers }))} />
+            </div>
+            <div className="filter-group">
+              <span className="filter-label">Custom bonuses</span>
+              <CustomBonusFields value={requirements.combatModifiers}
+                onChange={(combatModifiers) => change((state) => ({ ...state, combatModifiers }))} />
+            </div>
           </div>
         </div>
 
