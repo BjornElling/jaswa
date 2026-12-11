@@ -94,6 +94,34 @@ describe('immutable observations and local projections', () => {
     expect(validateGameFile({ ...data, guildsiege_defense_deck_equip_list: [] }).valid).toBe(false);
   });
 
+  it('keeps World Guild Battle defense rounds, blank engravings and local edits separate from attack', () => {
+    const data = {
+      ...structuredClone(fixture),
+      deck_list: [{ deck_type: 2, deck_seq: 1, unit_id_list: [11] }],
+      world_guild_defense_decks: [
+        { deck_id: 91, round: 5, unit_id_list: [12], equip: [{ unit_id: 12, rune_id_list: [], artifact_id_list: [] }] },
+        { deck_id: 92, round: 1, unit_id_list: [0, 0, 0], equip: [] },
+      ],
+    };
+    const original = createImportedGame('world-guild.json', data, validateGameFile(data));
+    const presets = readPresets(original.data, []);
+    const defenses = presets.filter((entry) => entry.content?.id === 'world-guild-defense');
+    expect(defenses.map((entry) => entry.name)).toEqual(['World Guild Battle Defense 1', 'World Guild Battle Defense 5']);
+    expect(defenses[1].runesOf.get('12')).toEqual([]);
+    expect(defenses[1].pool).toBe('pool:world-guild-defense');
+    expect(validateGameFile({ ...data, world_guild_defense_decks: [{ ...data.world_guild_defense_decks[0], equip: [] }] }).valid).toBe(false);
+
+    const scenario = presets.find((entry) => entry.id === scenarioPresetId)!;
+    const changed = withAccountSnapshot(addToGamePreset(original, defenses[0], scenario, '11'));
+    const restored = readStoredGame(storedGame(changed))!;
+    const restoredPresets = readPresets(restored.data, []);
+    const first = restoredPresets.find((entry) => entry.id === 'world-guild-defense-92');
+    expect(first?.leaderUnitId).toBe('11');
+    expect(first?.savesGear).toBe(true);
+    expect(first?.runesOf.get('11')).toEqual(scenario.runesOf.get('11'));
+    expect(restored.data.deck_list).toEqual(data.deck_list);
+  });
+
   it('drops a malformed local context without losing other contexts or rune choices', () => {
     const original = account();
     const stored = storedGame(original);

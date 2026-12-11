@@ -156,7 +156,7 @@ function gamePresetName(deck: DeckPreset, content: PresetContent | null, number:
 
 function readGamePreset(deck: DeckPreset, fallback: Preset): Preset {
   const named = deck.source.kind === 'deck' ? deckContent(deck.source.deckType, deck.source.deckSequence)
-    : { content: presetContent(deck.source.kind), number: deck.source.kind === 'siege-defense' ? deck.source.number : null, assumed: false };
+    : { content: presetContent(deck.source.kind), number: 'number' in deck.source ? deck.source.number : null, assumed: false };
   const content = named?.content ?? null;
   const number = named?.number ?? null;
   const contentAssumed = named?.assumed ?? false;

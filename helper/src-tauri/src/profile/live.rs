@@ -25,6 +25,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 const SUBJUGATION_CLAIM: &str = "getguildbossreceiverewardcrate";
 const SIEGE_CRATE_CLAIM: &str = "receiveguildsiegerewardcrate";
+pub(super) const WORLD_GUILD_DEFENSE_QUERY: &str = "getserverguildwardefensedecklist";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum AccountRequest {
@@ -42,7 +43,7 @@ impl AccountRequest {
     }
 }
 
-fn command_base(command: &str) -> &str {
+pub(super) fn command_base(command: &str) -> &str {
     command.rsplit_once("_v")
         .filter(|(_, suffix)| !suffix.is_empty() && suffix.bytes().all(|byte| byte.is_ascii_digit()))
         .map_or(command, |(base, _)| base)
@@ -121,6 +122,11 @@ pub(super) fn account_request(request: &Value) -> AccountRequest {
 /// missed, not auxiliary traffic. The service and the reader share this line.
 pub fn requires_account_response(request: &Value) -> bool {
     account_request(request).reads_current()
+        || (request.get("command").and_then(Value::as_str).is_some_and(|command| {
+            command_base(&command.to_ascii_lowercase()) == WORLD_GUILD_DEFENSE_QUERY
+        }) && request.get("wizard_id").and_then(Value::as_u64).is_some_and(|wizard| {
+            wizard > 0 && request.get("target_wizard_id").and_then(Value::as_u64) == Some(wizard)
+        }))
 }
 
 pub(super) struct Reading {

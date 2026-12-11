@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import type { CSSProperties, KeyboardEvent } from 'react';
 import { MonsterPortrait } from '../../ui/gear/monster-portrait';
 
 export type TeamFace = { key: string; name: string; imageFilename?: string; initial: string };
@@ -15,15 +15,15 @@ export type TeamChoice = { id: string; name: string; faces: readonly TeamFace[] 
  * same box as every other dropdown.
  *
  * The list is absolutely positioned, so opening it moves nothing behind it, and
- * every face sits in a column wide enough for the largest team, so a name lines
- * up with the names above and below it however many monsters each one holds
- * (`AGENTS.md` §2).
+ * every face sits in a column sized for the area so choosing a smaller team
+ * keeps the name and portraits aligned with the rest of the list.
  */
-export function PresetTeamPicker({ id, teams, value, placeholder, disabled = false, onOpen, onChange }: {
+export function PresetTeamPicker({ id, teams, value, teamSize, placeholder, disabled = false, onOpen, onChange }: {
   id: string;
   teams: readonly TeamChoice[];
   /** `''` while none is chosen. */
   value: string;
+  teamSize: number;
   placeholder: string;
   disabled?: boolean;
   /** Told when the list opens, so the faces in it can be fetched before they are looked at. */
@@ -37,6 +37,7 @@ export function PresetTeamPicker({ id, teams, value, placeholder, disabled = fal
   const optionId = (at: number) => `${listId}-${at}`;
   const chosen = teams.find((team) => team.id === value) ?? null;
   const showing = open && !disabled && teams.length > 0;
+  const portraitCount = teams.reduce((count, team) => Math.max(count, team.faces.length), Math.max(teamSize, 1));
 
   useEffect(() => {
     if (!showing) return undefined;
@@ -90,7 +91,8 @@ export function PresetTeamPicker({ id, teams, value, placeholder, disabled = fal
     }
   }
 
-  return <div className="preset-team-picker" ref={field}>
+  return <div className="preset-team-picker" ref={field}
+    style={{ '--preset-team-portrait-count': portraitCount } as CSSProperties}>
     <button type="button" id={id} role="combobox" className="jaswa-select preset-team-button"
       aria-haspopup="listbox" aria-expanded={showing} aria-controls={showing ? listId : undefined}
       aria-activedescendant={showing ? optionId(active) : undefined}
@@ -113,7 +115,7 @@ export function PresetTeamPicker({ id, teams, value, placeholder, disabled = fal
 
 function TeamLine({ team }: { team: TeamChoice }) {
   return <>
-    <span className="preset-team-name">{team.name}</span>
+    <span className="preset-team-name" title={team.name}>{team.name}</span>
     <span className="preset-team-faces" aria-hidden="true">
       {team.faces.map((face) => <MonsterPortrait key={face.key} imageFilename={face.imageFilename} initial={face.initial} name={face.name} decorative />)}
     </span>

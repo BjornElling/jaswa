@@ -520,6 +520,14 @@ model does not know this command yet" read differently.
   their shape or `wizard_id`.
 - A relic is not treated like a rune or artifact: its inventory record remains
   in the root collection while individual monster copies are added or removed.
+- **World Guild Battle defenses arrive when the player opens their defense
+  screen.** The helper reads `GetServerGuildWarDefenseDeckList` only for the
+  logged-in account's own target. The five teams in the December 11, 2026
+  capture carry the round's engravings, which become preset placements.
+  Their monster and item records have no authority over Scenario or the
+  account inventory. A valid list replaces the whole defense collection,
+  including when empty. A malformed own-account answer leaves the previous
+  defenses available and reports a missed read.
 - **Only a command that moves gear changes which runes and artifacts a monster
   carries** — one whose name holds `equip` or `occupation`, and its request or
   the monsters' new gear lists in its answer say where each item went. Any other answer may show a monster in the gear of

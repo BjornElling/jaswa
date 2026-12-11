@@ -95,9 +95,8 @@ The rules JASWA relies on:
    repeat, so outside Temple of Chaos a monster may stand in more than one deck
    of a pool. Siege Battle *attack* has no pool: each attack is a battle of its
    own. The World Guild Battle defense decks stand at once too, and JASWA gives
-   them a pool by analogy with Siege Battle's; that pool is **modelled and
-   unsourced**, and dormant while no `deck_type` is matched to the content
-   (§7).
+   them a pool by analogy with Siege Battle's. The pool's gear restriction is
+   modelled by analogy. Its teams and engravings come from the defense screen (§3).
    Two kinds of pool, then. In a **team pool** every team reserves against
    every other. In a **phase pool** — Dimension Raid, where a phase is the
    content of one confirmed `PresetContentId` — only decks of different phases
@@ -167,6 +166,17 @@ leader field. The first monster leads, as shown for defense 2 in the game.
 An empty rune list in a saved engraving is an unruned monster in that
 defense. It does not inherit Scenario runes. Siege Battle defenses use the
 same gear pool and local editing rules as the other imported presets.
+
+The December 11, 2026 capture confirms that opening the account's own World
+Guild Battle defense screen returns all five teams in
+`GetServerGuildWarDefenseDeckList`. The helper joins `deck_list[].round` to
+the corresponding one-based round in `round_unit_list` and checks every
+`pos_id` and `unit_id` against the saved team. The live profile keeps those
+placements in `world_guild_defense_decks`, identified by `deck_id` and
+numbered by `round`. Empty engraving lists stay empty. The login snapshot
+does not carry these teams. Open the defense screen after login to sync them
+into Presets. With Read on game start, use Reload game data after opening the
+defense screen.
 
 Saving a preset sends `setDeckList`; the answer's `deck_info` carries the
 `deck_type` saved and **every** saved deck of that type as it now stands
@@ -522,8 +532,8 @@ and says so where it matters.
 - **Saving the Arena Interserver defense.** Not yet captured. The helper takes
   any answer carrying `server_arena_defense_deck_info` whole, as it does for
   the Arena defense, whose save is confirmed.
-- **The World Guild Battle defense decks** have no confirmed export field.
-  Their pool is modelled and unsourced (rule 6).
+- **Saving a World Guild Battle defense.** Open the defense list to read the
+  saved teams. The response to a formation save has yet to be captured.
 - **Saving a Siege Battle defense.** The login supplies the saved defenses.
   The response to a formation save has yet to be captured.
 - **Siege Battle defense: Normal and 4★ bases.** Since [930] *"you can now set

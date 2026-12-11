@@ -83,7 +83,7 @@ export function PresetChooser({ idPrefix, menu, choice, monsters, monsterPrefere
     <div className="filter-group preset-choice-field preset-choice-preset">
       <label className="filter-label" htmlFor={`${idPrefix}-preset`}>Preset</label>
       <PresetTeamPicker id={`${idPrefix}-preset`} teams={teams} value={preset && preset.kind !== 'scenario' ? preset.id : ''}
-        placeholder="Choose preset" disabled={teams.length === 0} onOpen={warmTeams}
+        teamSize={area.content?.teamSize ?? 0} placeholder="Choose preset" disabled={teams.length === 0} onOpen={warmTeams}
         onChange={(presetId) => onChoose({ tab: tab.label, area: area.label, presetId })} />
     </div>
   </>;

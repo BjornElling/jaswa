@@ -183,6 +183,9 @@ function readDeck(source: GameRecord, deckSource: DeckSource, key: string, liste
   if (deckSource.kind === 'siege-defense' && members.some((unitId) => !geared.has(unitId))) {
     throw new Error('A Siege Battle defense is missing saved engravings for one or more monsters.');
   }
+  if (deckSource.kind === 'world-guild-defense' && listed.some((unitId) => !geared.has(unitId))) {
+    throw new Error('A World Guild Battle defense is missing saved engravings for one or more monsters.');
+  }
   if (savesGear && members.some((unitId) => owned.units.has(unitId) && !gear.has(unitId))) {
     throw new Error('This Deck Preset saves engravings for some of its monsters but not all.');
   }

@@ -2488,7 +2488,7 @@ label[for] {
 .preset-team-picker { position: relative; width: 100%; }
 .preset-team-button, .preset-team-option {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) calc(6 * 28px + 5 * var(--s1));
+  grid-template-columns: minmax(0, 1fr) calc(var(--preset-team-portrait-count) * (28px + var(--s1)) - var(--s1));
   align-items: center;
   column-gap: var(--s3);
   text-align: left;

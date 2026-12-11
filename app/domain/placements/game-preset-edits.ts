@@ -65,7 +65,7 @@ export function addToGamePreset(game: ImportedGame, preset: Preset, fallback: Pr
     const nextPosition = Math.max(0, ...positions.map((entry) => (isRecord(entry) && typeof entry.pos_id === 'number' ? entry.pos_id : 0))) + 1;
     const unit_id_list = empty >= 0 ? positions.map((entry, at) => (at === empty ? put(entry, unit) : entry))
       : [...positions, positions.some(isRecord) ? { pos_id: nextPosition, unit_id: unit } : unit];
-    if (!preset.savesGear && preset.deck?.source.kind !== 'siege-defense') return { ...deck, unit_id_list };
+    if (!preset.savesGear && !(preset.deck && 'number' in preset.deck.source)) return { ...deck, unit_id_list };
     const taken = new Set([...preset.runeOwner.keys(), ...preset.artifactOwner.keys(), ...preset.poolRunes.keys(),...preset.poolArtifactIds]);
     const runeIds = (fallback.runesOf.get(unitId) ?? []).filter((id) => !taken.has(id));
     const artifactIds = (fallback.artifactsOf.get(unitId) ?? []).filter((id) => !taken.has(id));

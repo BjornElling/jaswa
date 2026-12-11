@@ -8,11 +8,14 @@ const arenaDefenseFields = {
 
 const siegeUnits = 'guildsiege_defense_deck_unit_list';
 const siegeGear = 'guildsiege_defense_deck_equip_list';
+const worldGuildDefenses = 'world_guild_defense_decks';
+
+type NumberedDefense = { kind: 'siege-defense' | 'world-guild-defense'; deckId: number; number: number };
 
 export type DeckSource =
   | { kind: 'deck'; deckType: number; deckSequence: number }
   | { kind: keyof typeof arenaDefenseFields }
-  | { kind: 'siege-defense'; deckId: number; number: number };
+  | NumberedDefense;
 
 export type GameDeck = { key: string; source: DeckSource; record: GameRecord };
 
@@ -20,7 +23,7 @@ function positiveInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 }
 
-/** The export keeps Siege defense members and their engravings separately, joined by deck ID. */
+/** Enumerate the attack decks and each source of saved defenses. */
 export function gameDecks(data: GameRecord): GameDeck[] {
   if (data.deck_list !== undefined && !Array.isArray(data.deck_list)) {
     throw new Error('This account contains an invalid Deck Preset list.');
@@ -76,6 +79,25 @@ export function gameDecks(data: GameRecord): GameDeck[] {
   if (Object.keys(gearById).some((id) => !seen.has(id))) {
     throw new Error('Siege Battle defense engravings have no matching team.');
   }
+  const worldGuild = data[worldGuildDefenses];
+  if (worldGuild !== undefined && !Array.isArray(worldGuild)) {
+    throw new Error('This account contains an invalid World Guild Battle defense list.');
+  }
+  const worldGuildRounds = new Set<number>();
+  const worldGuildDecks: (GameDeck & { source: NumberedDefense })[] = [];
+  for (const team of worldGuild ?? []) {
+    if (!isRecord(team) || !positiveInteger(team.deck_id) || !positiveInteger(team.round)
+      || worldGuildRounds.has(team.round) || keys.has(`world-guild-defense-${team.deck_id}`)
+      || !Array.isArray(team.unit_id_list) || team.unit_id_list.length > 3
+      || team.unit_id_list.some((unit) => unit !== 0 && !positiveInteger(unit)) || !Array.isArray(team.equip)) {
+      throw new Error('This account contains a malformed or repeated World Guild Battle defense.');
+    }
+    const key = `world-guild-defense-${team.deck_id}`;
+    keys.add(key);
+    worldGuildRounds.add(team.round);
+    worldGuildDecks.push({ key, source: { kind: 'world-guild-defense', deckId: team.deck_id, number: team.round }, record: team });
+  }
+  result.push(...worldGuildDecks.sort((a, b) => a.source.number - b.source.number));
   return result;
 }
 
@@ -88,6 +110,13 @@ export function replaceGameDeck(data: GameRecord, source: DeckSource, replacemen
         ? replacement ? [replacement] : [] : [deck]) };
   }
   const next = { ...data };
+  if (source.kind === 'world-guild-defense') {
+    const teams = data[worldGuildDefenses];
+    if (!Array.isArray(teams)) throw new Error('This World Guild Battle defense is not in the import.');
+    next[worldGuildDefenses] = teams.flatMap((team) =>
+      isRecord(team) && team.deck_id === source.deckId ? replacement ? [replacement] : [] : [team]);
+    return next;
+  }
   if (source.kind === 'siege-defense') {
     const teams = data[siegeUnits];
     const gear = data[siegeGear];

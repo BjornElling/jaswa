@@ -253,6 +253,14 @@ try {
   const siegeDecks = importedDecks.filter((deck) => deck.source.kind === 'siege-defense');
   report(JSON.stringify(rawSiege.map((deck) => deck.deck_id)) === JSON.stringify(siegeDecks.map((deck) => deck.source.deckId)),
     `every Siege Battle defense survives import in game order (${rawSiege.length} game / ${siegeDecks.length} JASWA)`);
+  if (snapshot.world_guild_defense_decks !== undefined) {
+    const rawRounds = snapshot.world_guild_defense_decks.map((deck) => [deck.round, deck.deck_id])
+      .sort((left, right) => left[0] - right[0]);
+    const defenseRounds = importedDecks.filter((deck) => deck.source.kind === 'world-guild-defense')
+      .map((deck) => [deck.source.number, deck.source.deckId]);
+    report(JSON.stringify(rawRounds) === JSON.stringify(defenseRounds),
+      `every World Guild Battle defense survives import in round order (${rawRounds.length} game / ${defenseRounds.length} JASWA)`);
+  }
   console.log(`  saved decks with missing physical runes: ${importedDecks.filter((deck) => deck.missingRuneIds.length).length}`);
 
   /* Every saved deck must be a preset the interface can reach, carrying its
