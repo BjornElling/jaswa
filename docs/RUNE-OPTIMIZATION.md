@@ -69,7 +69,7 @@ it does in the monster profile. Community mains and their shares are reference t
 below each slot; they never select an option or constrain a calculation.
 
 The page's own controls may be changed for this calculation only and never write back to
-the profile; *Reset to profile* discards those changes after confirmation. A change is for
+the profile; *Reset to profile* discards those changes at once, without asking. A change is for
 the copy in the chosen preset: choosing another preset reads that area's shared profile
 afresh and carries nothing across. Combat crit conditions are edited on the monster
 overlay and read here.

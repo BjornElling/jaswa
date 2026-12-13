@@ -1478,16 +1478,10 @@ test('a lone four-set, a ceiling and a reset to the profile', async ({ page }, t
   await expect(stale).not.toHaveAttribute('data-shown', 'true');
   expect(await rows.allInnerTexts()).toEqual(before);
 
-  /* Resetting asks first, keeps everything on the safe answer, and only then puts the profile back. */
+  /* Resetting puts the profile back at once, without asking. */
   await expect(reset).toBeEnabled();
   await reset.click();
-  const confirm = page.getByRole('dialog', { name: 'Put back what the profile says?' });
-  await expect(confirm.getByRole('button', { name: 'Keep my changes' })).toBeFocused();
-  await confirm.getByRole('button', { name: 'Keep my changes' }).click();
-  await expect(page.getByLabel('Spd: at most')).toHaveValue('170');
-  await reset.click();
-  await confirm.getByRole('button', { name: 'Reset to profile' }).click();
-  await expect(confirm).toBeHidden();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByLabel('Spd: at most')).toHaveValue('');
   await expect(page.getByRole('button', { name: /^Desired rune builds/ })).toHaveAttribute('aria-label', 'Desired rune builds: Any build');
   await expect(reset).toBeDisabled();

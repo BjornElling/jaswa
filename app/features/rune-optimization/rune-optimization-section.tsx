@@ -15,7 +15,6 @@ import { Dropdown, SelectRule } from '../../ui/dropdown';
 import { MonsterPortrait } from '../../ui/gear/monster-portrait';
 import { GameStatisticsButton } from '../monsters/public';
 import type { OpenMonsterStatistics } from '../monsters/public';
-import { Overlay } from '../../ui/overlay';
 import { PencilIcon } from '../../ui/pencil-icon';
 import type { OpenMonsterOverlay } from '../../ui/gear/monster-link';
 import type { OpenSpeedTeamOverlay } from '../presets/public';
@@ -222,7 +221,6 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
      the reader comes back to the row they were reading rather than to the top. */
   const [chosenBuild, setChosenBuild] = useState<number | null>(null);
   const [showingBuild, setShowingBuild] = useState(false);
-  const [confirmingReset, setConfirmingReset] = useState(false);
   const buildOpener = useRef<HTMLElement | null>(null);
   const searchId = useRef(0);
 
@@ -587,7 +585,7 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
               }}>
               <PencilIcon /><span>Open profile</span>
             </Button>
-            <Button size="compact" disabled={!edited} onClick={() => setConfirmingReset(true)}>Reset to profile</Button>
+            <Button size="compact" disabled={!edited} onClick={() => setEdits(null)}>Reset to profile</Button>
             <GameStatisticsButton size="compact" masterId={selected?.masterId} name={selected?.name ?? ''} onOpen={onOpenStatistics} />
           </div>
         </div>
@@ -834,25 +832,6 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
             onUse={(grinds) => onUpdate({ grinds })} onRoll={(grindRollAssumption) => onUpdate({ grindRollAssumption })} />
         </aside>
       </section>}
-
-      {/* The profile's answers replace every change made here, which cannot be
-          undone, so it is asked once. The safe answer takes focus. */}
-      {confirmingReset && <Overlay labelledBy="rune-optimization-reset-title" describedBy="rune-optimization-reset-text"
-        className="speed-confirm" onClose={() => setConfirmingReset(false)}>
-        <div className="overlay-body">
-          <div>
-            <p className="eyebrow">Reset to profile</p>
-            <h2 id="rune-optimization-reset-title">Put back what the profile says?</h2>
-          </div>
-          <p id="rune-optimization-reset-text">
-            Every change made here for this calculation — builds, slots, ranking, stats, the set allowances, crits, element advantage and Scenario’s leads — goes back to the monster’s profile.
-          </p>
-          <div className="dialog-actions">
-            <Button autoFocus onClick={() => setConfirmingReset(false)}>Keep my changes</Button>
-            <Button tone="danger" onClick={() => { setEdits(null); setConfirmingReset(false); }}>Reset to profile</Button>
-          </div>
-        </div>
-      </Overlay>}
 
       {calculation && calculation.unitId === unitId && !selected && state !== 'calculating' && <p className="notice warning" role="status">
         This monster is no longer in the account, so its builds have nowhere to go. Choose another monster.
