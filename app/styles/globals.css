@@ -5822,6 +5822,10 @@ tr[data-opens-row] .monster-link:hover:not(:focus-visible) .monster-name { color
   padding-top: var(--s4);
 }
 .monster-overlay-wants, .monster-overlay-engraved { display: grid; gap: var(--s4); align-content: start; min-width: 0; }
+/* A step tighter between the form's blocks, each already set off by its heading's
+   rule: the buffs' and custom bonuses' row under the settings is paid for here,
+   since at 1080 pixels the panel has no other room before it scrolls. */
+.monster-overlay-wants { gap: var(--s3); }
 .monster-overlay-body .overlay-block { gap: var(--s2); }
 /* The engraved column ends where the form beside it ends: it is stretched to the
    row and its blocks spread down it, so the last relic sits level with the last
@@ -5941,7 +5945,7 @@ tr[data-opens-row] .monster-link:hover:not(:focus-visible) .monster-name { color
 .overlay-settings {
   display: grid;
   grid-template-columns: max-content max-content minmax(0, 1fr);
-  gap: var(--s3) var(--s7);
+  gap: var(--s2) var(--s7);
   align-items: start;
 }
 /* The last block is named for the area, so a long name must end in an ellipsis
@@ -5954,31 +5958,18 @@ tr[data-opens-row] .monster-link:hover:not(:focus-visible) .monster-name { color
   align-items: center;
   gap: var(--s1) var(--s4);
 }
-/* The buffs take the switches' two-by-two grid. In the profile they are the
-   switches' own grid continued — its columns and its 28px pitch — so the four
-   buffs line up under the four switches above them. */
+/* The buffs take the switches' two-by-two grid. */
 .combat-buffs {
   display: grid;
   grid-template-columns: repeat(2, max-content);
   align-items: center;
   gap: var(--s1) var(--s4);
 }
-.overlay-settings-toggles > .combat-buffs {
-  grid-column: 1 / -1;
-  grid-row: span 2;
-  grid-template-columns: subgrid;
-  grid-template-rows: subgrid;
-}
-/* Settings, now four rows of switches, spans both rows of the grid; the custom
-   bonuses take the second row under the leads and the area, their three fields
-   in one line in the lead fields' own columns. */
-.overlay-settings > .overlay-block:first-child { grid-row: span 2; }
-.overlay-custom-bonuses { grid-column: 2 / -1; display: grid; gap: var(--s1); }
-.overlay-custom-bonuses .overlay-lead-grid {
-  grid-template-columns: repeat(3, var(--lead-line));
-  grid-template-rows: 28px;
-}
-.overlay-custom-bonuses .combat-bonus-fields { grid-template-columns: max-content; }
+/* The profile's second row, as Rune Optimization has it: the buffs under the
+   switches at their 28px pitch, the custom bonuses under the leads in the lead
+   fields' own two-by-two grid, each named by a label on one shared line. */
+.overlay-modifiers { display: grid; gap: var(--s1); align-content: start; }
+.overlay-modifiers .combat-buffs { grid-auto-rows: 28px; }
 /* The custom bonuses borrow the lead fields' columns but not the box the lead
    lines reserve: nothing ever replaces these three fields. */
 .overlay-leads-fields.combat-bonus-fields { min-height: 0; }

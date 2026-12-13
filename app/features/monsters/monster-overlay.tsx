@@ -592,10 +592,6 @@ export function MonsterOverlay({ target, game, snapshot, general, profiles, pres
                 {toggle('Always element advantage', resolved.alwaysElementAdvantage,
                   (checked) => change((state) => ({ ...state, alwaysElementAdvantage: checked })),
                   elementAdvantageHeld(team))}
-                {/* The buffs continue the same two columns: they are switches like
-                    the four above, and their names say what they are. */}
-                <CombatBuffFields value={draft.combatModifiers} toggleClassName="overlay-toggle"
-                  onChange={(combatModifiers) => change((state) => ({ ...state, combatModifiers }))} />
               </div>
             </Section>
             <Section title="Leads and bonuses">
@@ -610,11 +606,16 @@ export function MonsterOverlay({ target, game, snapshot, general, profiles, pres
             <Section title={area.heading} clip>
               <AreaLines facts={area} general={general} />
             </Section>
-            {/* Under the leads they add to, in one line beside the taller
-                Settings block, and named by a label because their fields share
-                the leads' stat names. A block of their own cost a heading row the
-                panel has no room for at 1080 pixels. */}
-            <div className="overlay-custom-bonuses">
+            {/* The buffs under the switches and the custom bonuses under the
+                leads they add to, as Rune Optimization lays them out: each named
+                by a label on one shared line, since a block of their own would
+                cost a heading row the panel has no room for at 1080 pixels. */}
+            <div className="overlay-modifiers">
+              <span className="filter-label" aria-hidden="true">Buffs</span>
+              <CombatBuffFields value={draft.combatModifiers} toggleClassName="overlay-toggle"
+                onChange={(combatModifiers) => change((state) => ({ ...state, combatModifiers }))} />
+            </div>
+            <div className="overlay-modifiers">
               <span className="filter-label" aria-hidden="true">Custom bonuses</span>
               <CustomBonusFields value={draft.combatModifiers}
                 onChange={(combatModifiers) => change((state) => ({ ...state, combatModifiers }))} />
