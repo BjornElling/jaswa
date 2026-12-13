@@ -447,13 +447,13 @@ impl ProfileStore {
             }
             // The summon states the remaining stock, including an empty list
             // when the last items were used. An absent list says nothing.
-            Some(live::ExpiringInventory::AfterSummon(items)) => {
-                if profile.get(EXPIRING).and_then(Value::as_array) != Some(&items) {
-                    set_collection(&mut profile, EXPIRING, items);
-                    changed = true;
-                }
+            Some(live::ExpiringInventory::AfterSummon(items))
+                if profile.get(EXPIRING).and_then(Value::as_array) != Some(&items) =>
+            {
+                set_collection(&mut profile, EXPIRING, items);
+                changed = true;
             }
-            None => {}
+            Some(live::ExpiringInventory::AfterSummon(_)) | None => {}
         }
         let mutation = account_request(request) == AccountRequest::Mutation;
         let moves_gear = mutation && gear_moving_command(&command);
@@ -473,10 +473,10 @@ impl ProfileStore {
             {
                 continue;
             }
-            if entity.collection == "unit_list" {
-                if let Some(id) = identifier(item, entity.identifier) {
-                    received_unit_ids.push(id);
-                }
+            if entity.collection == "unit_list"
+                && let Some(id) = identifier(item, entity.identifier)
+            {
+                received_unit_ids.push(id);
             }
             let scenario;
             let item = if entity.collection == "unit_list" && !moves_gear {
@@ -732,13 +732,14 @@ impl ProfileStore {
         monsters is one JASWA must refuse, and every later revision would be
         refused with it. Keeping the account as it stood leaves live import
         running, and the miss names the exchange so its shape can be modelled. */
-        if changed && self.profile.as_ref().and_then(contradiction).is_none() {
-            if let Some(reason) = contradiction(&profile) {
-                self.miss(&command_name, format!(
-                    "it would have left the account with {reason}, so the account was kept as it stood"
-                ));
-                return false;
-            }
+        if changed
+            && self.profile.as_ref().and_then(contradiction).is_none()
+            && let Some(reason) = contradiction(&profile)
+        {
+            self.miss(&command_name, format!(
+                "it would have left the account with {reason}, so the account was kept as it stood"
+            ));
+            return false;
         }
         if changed {
             self.profile = Some(profile);
@@ -1892,10 +1893,10 @@ fn contradiction(profile: &Value) -> Option<String> {
         let mut seen = std::collections::HashSet::new();
         for unit in collection(profile, "unit_list") {
             for item in collection(unit, entity.collection) {
-                if let Some(id) = identifier(item, entity.identifier) {
-                    if !seen.insert(id.clone()) {
-                        return Some(format!("{noun} {id} on two monsters"));
-                    }
+                if let Some(id) = identifier(item, entity.identifier)
+                    && !seen.insert(id.clone())
+                {
+                    return Some(format!("{noun} {id} on two monsters"));
                 }
             }
         }
@@ -4599,7 +4600,7 @@ mod phantom_rune_regression {
                         let request = json!({"command": "ConvertArtifactByCraft"});
                         assert_eq!(store.missed_by(&response, &request), None, "{noun}");
                         assert!(store.apply_update(&response, &request), "{noun}");
-                        assert_eq!(collection(&store.read().unwrap().data, entity.collection), &[current.clone()], "{noun}");
+                        assert_eq!(collection(&store.read().unwrap().data, entity.collection), std::slice::from_ref(&current), "{noun}");
                         let before = store.read().unwrap().data;
                         assert_eq!(store.missed_by(&json!({"artifact_before": old}), &request), None);
                         assert!(!store.apply_update(&json!({"artifact_before": old}), &request));

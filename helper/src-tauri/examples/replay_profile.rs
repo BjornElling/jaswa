@@ -79,68 +79,67 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             );
         }
     }
-    if let Ok(report) = serde_json::from_reader::<_, Value>(File::open(&path)?) {
-        if let Some(failure) = report
+    if let Ok(report) = serde_json::from_reader::<_, Value>(File::open(&path)?)
+        && let Some(failure) = report
             .pointer("/incidents/firstFailure")
             .filter(|value| value.is_object())
-        {
-            let baseline = failure
-                .pointer("/profileBeforeFailure/data")
-                .ok_or("Report has no account baseline")?;
-            let request = decode_request(&report_body(failure, "requestBase64")?)?;
-            let response = decode_response(&report_body(failure, "responseBase64")?)?;
-            let mut store = ProfileStore::default();
-            if !store.accept_snapshot(baseline.clone()) {
-                return Err("Invalid report baseline".into());
-            }
-            let before = counts(&store.read().unwrap().data);
-            store.apply_update(&response, &request);
-            let missed = store.take_declined().missed;
-            if !missed.is_empty() {
-                return Err(missed.join("; ").into());
+    {
+        let baseline = failure
+            .pointer("/profileBeforeFailure/data")
+            .ok_or("Report has no account baseline")?;
+        let request = decode_request(&report_body(failure, "requestBase64")?)?;
+        let response = decode_response(&report_body(failure, "responseBase64")?)?;
+        let mut store = ProfileStore::default();
+        if !store.accept_snapshot(baseline.clone()) {
+            return Err("Invalid report baseline".into());
+        }
+        let before = counts(&store.read().unwrap().data);
+        store.apply_update(&response, &request);
+        let missed = store.take_declined().missed;
+        if !missed.is_empty() {
+            return Err(missed.join("; ").into());
+        }
+        println!(
+            "Incident replay: {:?} -> {:?} (roster, runes, artifacts, relics, craft stacks)",
+            before,
+            counts(&store.read().unwrap().data)
+        );
+        if request.get("command").and_then(Value::as_str) == Some("SellRune") {
+            let sold = request
+                .get("rune_id_list")
+                .and_then(Value::as_array)
+                .ok_or("Sale has no ids")?;
+            let after = store.read().unwrap().data;
+            let remaining = after
+                .get("runes")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .chain(
+                    after
+                        .get("unit_list")
+                        .and_then(Value::as_array)
+                        .into_iter()
+                        .flatten()
+                        .flat_map(|unit| {
+                            unit.get("runes")
+                                .and_then(Value::as_array)
+                                .into_iter()
+                                .flatten()
+                        }),
+                );
+            if remaining
+                .into_iter()
+                .any(|rune| rune.get("rune_id").is_some_and(|id| sold.contains(id)))
+            {
+                return Err("A sold rune remains in the replayed account".into());
             }
             println!(
-                "Incident replay: {:?} -> {:?} (roster, runes, artifacts, relics, craft stacks)",
-                before,
-                counts(&store.read().unwrap().data)
+                "All {} sold rune ids are absent after the sale.",
+                sold.len()
             );
-            if request.get("command").and_then(Value::as_str) == Some("SellRune") {
-                let sold = request
-                    .get("rune_id_list")
-                    .and_then(Value::as_array)
-                    .ok_or("Sale has no ids")?;
-                let after = store.read().unwrap().data;
-                let remaining = after
-                    .get("runes")
-                    .and_then(Value::as_array)
-                    .into_iter()
-                    .flatten()
-                    .chain(
-                        after
-                            .get("unit_list")
-                            .and_then(Value::as_array)
-                            .into_iter()
-                            .flatten()
-                            .flat_map(|unit| {
-                                unit.get("runes")
-                                    .and_then(Value::as_array)
-                                    .into_iter()
-                                    .flatten()
-                            }),
-                    );
-                if remaining
-                    .into_iter()
-                    .any(|rune| rune.get("rune_id").is_some_and(|id| sold.contains(id)))
-                {
-                    return Err("A sold rune remains in the replayed account".into());
-                }
-                println!(
-                    "All {} sold rune ids are absent after the sale.",
-                    sold.len()
-                );
-            }
-            return finish(&store, expected_runes, write_profile);
         }
+        return finish(&store, expected_runes, write_profile);
     }
     let store = replay_capture(BufReader::new(File::open(&path)?))?;
     finish(&store, expected_runes, write_profile)

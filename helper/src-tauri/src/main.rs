@@ -496,13 +496,12 @@ fn certificate_installation_approved() -> bool {
         return true;
     }
     let approved = windows::confirm_certificate_installation();
-    if approved {
-        if let Err(error) = fs::create_dir_all(marker.parent().expect("certificate marker parent"))
+    if approved
+        && let Err(error) = fs::create_dir_all(marker.parent().expect("certificate marker parent"))
             .and_then(|_| fs::write(marker, "approved"))
-        {
-            windows::show_error(&format!("Could not save certificate consent: {error}"));
-            return false;
-        }
+    {
+        windows::show_error(&format!("Could not save certificate consent: {error}"));
+        return false;
     }
     approved
 }

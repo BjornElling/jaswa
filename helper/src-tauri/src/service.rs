@@ -250,13 +250,12 @@ impl Service {
     pub fn stop(&self) {
         if self.shared.running.swap(false, Ordering::AcqRel)
             && self.owns_hosts.swap(false, Ordering::AcqRel)
+            && let Err(error) = remove_hosts()
         {
-            if let Err(error) = remove_hosts() {
-                diagnostics::record("hosts", &error);
-                crate::windows::show_error(&format!(
-                    "Could not remove the local game redirect: {error}. Run the helper cleanup before starting the game again."
-                ));
-            }
+            diagnostics::record("hosts", &error);
+            crate::windows::show_error(&format!(
+                "Could not remove the local game redirect: {error}. Run the helper cleanup before starting the game again."
+            ));
         }
     }
 
@@ -930,8 +929,11 @@ fn record_uncertain_exchange(shared: &Shared, wire_request: &[u8], response: &[u
     let before = store.read().and_then(|value| serde_json::to_value(value).ok());
     if login {
         store.clear();
-    } else if gateway && request.as_ref().is_some_and(requires_account_response) {
-        if let Some(command) = command { store.note_missed(command, error, MissCause::Unread); }
+    } else if gateway
+        && request.as_ref().is_some_and(requires_account_response)
+        && let Some(command) = command
+    {
+        store.note_missed(command, error, MissCause::Unread);
     }
     drop(store);
     let mut incidents = shared.incidents.lock().expect("incident lock poisoned");
@@ -2136,10 +2138,7 @@ mod tests {
     #[test]
     fn treats_a_game_reset_while_forwarding_as_a_closed_client() {
         let mut connection = Connection::new(ResetWriter);
-        assert_eq!(
-            forward_response(&mut connection, b"response").unwrap(),
-            false
-        );
+        assert!(!forward_response(&mut connection, b"response").unwrap());
         assert!(peer_disconnected(io::ErrorKind::ConnectionReset));
         assert!(!peer_disconnected(io::ErrorKind::TimedOut));
     }
@@ -2167,14 +2166,14 @@ mod tests {
         let (forwarded, _, _) = finish_exchange(&mut connection, b"response", || {
             events.borrow_mut().push("capture");
         });
-        assert_eq!(forwarded.unwrap(), true);
+        assert!(forwarded.unwrap());
         assert_eq!(*events.borrow(), ["forward", "capture"]);
 
         let mut disconnected = Connection::new(ResetWriter);
         let (forwarded, _, _) = finish_exchange(&mut disconnected, b"response", || {
             events.borrow_mut().push("capture after disconnect");
         });
-        assert_eq!(forwarded.unwrap(), false);
+        assert!(!forwarded.unwrap());
         assert_eq!(events.borrow().last(), Some(&"capture after disconnect"));
     }
 

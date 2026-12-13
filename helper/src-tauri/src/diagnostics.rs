@@ -122,10 +122,10 @@ pub fn record(category: &str, message: &str) {
     }
     if line.len() as u64 > MAXIMUM_BYTES.saturating_sub(written) {
         let notice = "[helper] Log limit reached. Later entries are not recorded.\n";
-        if notice.len() as u64 <= MAXIMUM_BYTES.saturating_sub(written) {
-            if let Err(error) = file.write_all(notice.as_bytes()).and_then(|_| file.flush()) {
-                failed(error);
-            }
+        if notice.len() as u64 <= MAXIMUM_BYTES.saturating_sub(written)
+            && let Err(error) = file.write_all(notice.as_bytes()).and_then(|_| file.flush())
+        {
+            failed(error);
         }
         WRITTEN.store(MAXIMUM_BYTES, Ordering::Release);
         return;
