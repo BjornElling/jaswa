@@ -82,6 +82,13 @@ export type SharedPool = {
    * other: a phase pool. Off, every deck excludes every other: a team pool.
    */
   oneDeckPerContent: boolean;
+  /**
+   * Whose name the game's rune list gives a rune another deck of the pool holds
+   * while this deck leaves it in inventory: that deck's monster (`'holder'`), or
+   * the rune's Scenario monster (`'scenario'`). Each is the game's screen, read
+   * per content; a content not yet seen keeps the Scenario reading.
+   */
+  runeListNames: 'holder' | 'scenario';
 };
 
 /* Rift Raid, Dimension Raid and World Guild Battle (and Guild Rival Battle,
@@ -92,7 +99,7 @@ export type SharedPool = {
    may not repeat, so only the gear is shared. A Dimension Raid battle places one
    deck per phase, so a phase's own presets are alternatives and may reuse a rune
    among themselves (the same observation). */
-const dimensionRaid: SharedPool = { id: 'dimension-raid', monsters: false, oneDeckPerContent: true };
+const dimensionRaid: SharedPool = { id: 'dimension-raid', monsters: false, oneDeckPerContent: true, runeListNames: 'scenario' };
 
 function content(id: PresetContentId, name: string, tab: PresetTab, column: PresetColumn, teamSize: number,
   speed: SpeedContentId, sharedPool: SharedPool | null = null, battleDecks: readonly number[] | null = null): PresetContent {
@@ -109,13 +116,18 @@ const contents: readonly PresetContent[] = [
      contents of the capacity table, in its order. */
   content('siege', 'Siege Battle', 'Guild', 'other', 3, 'siege'),
   /* v9.2.0 names the runes and artifacts of the Siege Battle defense decks as
-     one pool and says nothing of their monsters, so only the gear is shared. */
-  content('siege-defense', 'Siege Battle Defense', 'Guild', 'other', 3, 'siege-defense',{ id: 'siege-defense', monsters: false, oneDeckPerContent: false }),
-  content('world-guild', 'World Guild Battle', 'Guild', 'other', 3, 'world-guild', { id: 'world-guild', monsters: false, oneDeckPerContent: false }),
+     one pool and says nothing of their monsters, so only the gear is shared.
+     The defense screen's rune list names the defense monster holding a rune,
+     not its Scenario monster (the developer, December 13, 2026). */
+  content('siege-defense', 'Siege Battle Defense', 'Guild', 'other', 3, 'siege-defense',
+    { id: 'siege-defense', monsters: false, oneDeckPerContent: false, runeListNames: 'holder' }),
+  content('world-guild', 'World Guild Battle', 'Guild', 'other', 3, 'world-guild',
+    { id: 'world-guild', monsters: false, oneDeckPerContent: false, runeListNames: 'scenario' }),
   /* The World Guild Battle defense decks stand at once, as Siege Battle's do.
      **Modelled, unsourced:** no notice or observation states this pool; it
      follows Siege Battle's by analogy. */
-  content('world-guild-defense', 'World Guild Battle Defense', 'Guild', 'other', 3, 'world-guild-defense', { id: 'world-guild-defense', monsters: false, oneDeckPerContent: false }),
+  content('world-guild-defense', 'World Guild Battle Defense', 'Guild', 'other', 3, 'world-guild-defense',
+    { id: 'world-guild-defense', monsters: false, oneDeckPerContent: false, runeListNames: 'scenario' }),
   content('labyrinth-normal', 'Labyrinth Normal', 'Guild', 'other', 5, 'guild'),
   /* Rescue's deck rows hold four monsters on the game's screen (October 30, 2026). */
   content('labyrinth-rescue', 'Labyrinth Rescue', 'Guild', 'other', 4, 'guild'),
@@ -143,13 +155,13 @@ const contents: readonly PresetContent[] = [
   content('spires', 'Spires of Ascension', 'Trial of Ascension', 'other', 5, 'other-dungeon'),
   /* Temple of Chaos fights with three decks at once, and no monster, rune or
      artifact may stand in more than one of them (v9.0.0). */
-  content('temple-of-chaos', 'Temple of Chaos', 'Temple of Chaos', 'other', 5, 'other-dungeon', { id: 'temple-of-chaos', monsters: true, oneDeckPerContent: false }),
+  content('temple-of-chaos', 'Temple of Chaos', 'Temple of Chaos', 'other', 5, 'other-dungeon', { id: 'temple-of-chaos', monsters: true, oneDeckPerContent: false, runeListNames: 'scenario' }),
   content('ice-beast', 'Ice Beast', 'Rift of Worlds', 'dungeons', 6, 'other-dungeon'),
   content('fire-beast', 'Fire Beast', 'Rift of Worlds', 'dungeons', 6, 'other-dungeon'),
   content('wind-beast', 'Wind Beast', 'Rift of Worlds', 'dungeons', 6, 'other-dungeon'),
   content('light-beast', 'Light Beast', 'Rift of Worlds', 'dungeons', 6, 'other-dungeon'),
   content('dark-beast', 'Dark Beast', 'Rift of Worlds', 'dungeons', 6, 'other-dungeon'),
-  content('rift-raid', 'Rift Raid', 'Rift of Worlds', 'dungeons', 6, 'raid', { id: 'rift-raid', monsters: false, oneDeckPerContent: false }, [1, 2, 3]),
+  content('rift-raid', 'Rift Raid', 'Rift of Worlds', 'dungeons', 6, 'raid', { id: 'rift-raid', monsters: false, oneDeckPerContent: false, runeListNames: 'scenario' }, [1, 2, 3]),
   content('roaring-beasts', 'Forest of Roaring Beasts', 'Dimension Hole', 'dungeons', 4, 'other-dungeon'),
   content('dreaming-fairies', 'Sanctuary of Dreaming Fairies', 'Dimension Hole', 'dungeons', 4, 'other-dungeon'),
   content('tough-beast-men', 'Cliff of Tough Beast Men', 'Dimension Hole', 'dungeons', 4, 'other-dungeon'),

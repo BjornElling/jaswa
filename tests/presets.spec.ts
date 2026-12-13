@@ -1263,6 +1263,55 @@ test('World Guild Battle takes runes in preset order and follows the selection s
   expect(updated.find((entry) => entry.deck_seq === 2)?.equip?.[0]?.rune_id_list).toEqual([]);
 });
 
+test('Siege Battle Defense names the defense monster holding a rune, as the game\'s defense screen does', async ({ page }, testInfo) => {
+  test.slow();
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await freshWorkspace(page);
+  /* 11 carries the account's only six runes in Scenario; Siege Battle Defense 2
+     has them on 12, and Defense 1 holds 11 unruned. */
+  const elevenRunes = base.unit_list.find((unit: { unit_id: number }) => unit.unit_id === 11).runes;
+  const runeIds = elevenRunes.map((rune: { rune_id: number }) => rune.rune_id);
+  const gear = (unit_id: number, rune_id_list: number[]) => ({ unit_id, rune_id_list, artifact_id_list: [] });
+  const siegeAccount = {
+    ...base,
+    runes: [],
+    unit_list: base.unit_list.map((unit: { unit_id: number; runes: unknown[] }) => ({ ...unit, runes: unit.unit_id === 11 ? elevenRunes : [] })),
+    guildsiege_defense_deck_unit_list: [
+      { deck_id: 31, wizard_id: 7, unit_id_list: [11, 0, 0] },
+      { deck_id: 32, wizard_id: 7, unit_id_list: [12, 0, 0] },
+    ],
+    guildsiege_defense_deck_equip_list: {
+      31: { deck_id: 31, wizard_id: 7, equip: [gear(11, [])] },
+      32: { deck_id: 32, wizard_id: 7, equip: [gear(12, runeIds)] },
+    },
+  };
+  await page.locator('input[type="file"][accept="application/json,.json"]').setInputFiles({
+    name: 'siege-defense.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(siegeAccount)),
+  });
+  await openPresets(page);
+  const names = await copyNames(page);
+  await openOptimization(page);
+  await page.getByLabel('Preset', { exact: true }).selectOption('siege-defense-31');
+  await page.getByLabel('Monster', { exact: true }).selectOption('11');
+  const settings = page.getByRole('complementary', { name: 'Settings' });
+  await settings.getByLabel('Only runes not engraved in preset').uncheck();
+  const rank = page.getByLabel('Rank by', { exact: true });
+  if (await rank.inputValue() === '') await rank.selectOption('spd');
+  await page.getByRole('button', { name: 'Calculate', exact: true }).click();
+  await page.getByRole('button', { name: 'Show build 1', exact: true }).click();
+  const detail = page.getByRole('dialog', { name: 'Build 1' });
+  await expect(detail.locator('.rune-build-card')).toHaveCount(6);
+  /* Scenario has the runes on this very monster, which would read Inventory in
+     another pool; the defense screen names 12, which holds them in Defense 2. */
+  for (const card of await detail.locator('.rune-build-card').all()) {
+    const where = card.locator('.rune-build-card-where').first();
+    await expect(where).not.toContainText('Inventory');
+    await expect(where.locator('.rune-build-card-where-value [title="Siege Battle Defense 2"]')).toHaveCount(1);
+    await expect(where.locator('.monster-name')).toHaveText(names[12]);
+  }
+  await detail.screenshot({ path: testInfo.outputPath('siege-defense-holder.png') });
+});
+
 test('a later team needs Include to keep overlapping runes, and engraving settles the overlap', async ({ page }, testInfo) => {
   test.slow();
   await page.setViewportSize({ width: 1920, height: 1080 });

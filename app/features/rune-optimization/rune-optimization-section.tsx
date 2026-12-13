@@ -357,11 +357,14 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
   const includeApplies = preset !== undefined && includeHigherPriorityApplies(settings);
   const inScenario = preset?.kind === 'scenario';
   const unlisted = inScenario && unitId !== '' && !priority.includes(unitId);
-  /* Where another deck of the pool holds a rune, so a build taking it names that deck. */
+  /* Where another deck of the pool holds a rune, so a build taking it names that
+     deck — in Location, where the game's rune list does, else on hover. */
   const poolPlaces = useMemo(() => {
     if (!preset || preset.poolRunes.size === 0) return undefined;
     const names = new Map(presets.map((entry) => [entry.id, entry.name]));
-    return new Map([...preset.poolRunes].map(([runeId, [holder]]) => [runeId, { ...holder, presetName: names.get(holder.presetId) ?? '' }]));
+    const listed = preset.content?.sharedPool?.runeListNames === 'holder';
+    return new Map([...preset.poolRunes].map(([runeId, [holder]]) => [runeId,
+      { ...holder, presetName: names.get(holder.presetId) ?? '', listed }]));
   }, [preset, presets]);
   const gemPreservationRoles = useMemo(() => {
     const lines = referenceLines(game?.data);

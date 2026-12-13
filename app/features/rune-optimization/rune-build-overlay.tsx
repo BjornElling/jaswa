@@ -130,12 +130,21 @@ type Places = {
   onOpenMonster: OpenMonsterOverlay;
 };
 
-export type PoolPlace = { presetId: string; presetName: string; unitId: string };
+export type PoolPlace = {
+  presetId: string;
+  presetName: string;
+  unitId: string;
+  /** Whether the game's rune list names this holder where the build's preset leaves the rune in inventory. */
+  listed: boolean;
+};
 
 /* `presetId` is where the monster carries the rune, so its overlay opens on the
    build the rune is part of there. */
-function monsterName(place: string, presetId: string, { thisMonster, engravedOn, onOpenMonster }: Places): ReactNode {
-  if (place === thisMonster) return 'This monster';
+function monsterName(place: string, presetId: string, places: Places): ReactNode {
+  return place === places.thisMonster ? 'This monster' : monsterLink(place, presetId, places);
+}
+
+function monsterLink(place: string, presetId: string, { engravedOn, onOpenMonster }: Places): ReactNode {
   const engraved = engravedOn(place);
   return engraved
     ? <MonsterLink target={{ kind: 'copy', unitId: place, masterId: engraved.masterId }} name={engraved.name}
@@ -157,28 +166,42 @@ function removedFromScenarioMonster(runeId: string, place: string | null, loaded
   return place === null && loadedPlace != null && loadedPlace === (places.scenarioPlaces?.get(runeId) ?? null);
 }
 
+/* The deck of the pool whose monster the game's rune list names for a rune this
+   preset leaves in inventory — Siege Battle Defense's — or none. */
+function listedPoolPlace(runeId: string, place: string | null, places: Places): PoolPlace | undefined {
+  const pooled = place === null ? places.poolPlaces?.get(runeId) : undefined;
+  return pooled?.listed ? pooled : undefined;
+}
+
 function gamePlaceName(runeId: string, place: string | null, places: Places, loadedPlace?: string | null): ReactNode {
   const shown = gameListPlaceName(runeId, place, places, loadedPlace);
-  /* Location copies the game's rune list, which names the Scenario monster even
-     where another team of the pool holds the rune too. That team is still where
-     an engrave takes it from, so it is named on hover, never in place of the game's. */
+  /* Location copies the game's rune list. Where that list names the Scenario
+     monster though another team of the pool holds the rune too, that team is
+     still where an engrave takes it from, so it is named on hover, never in
+     place of the game's. Where the list names the team's monster, hover names
+     its deck. */
   const pooled = places.poolPlaces?.get(runeId);
-  return pooled
-    ? <span title={`Also engraved on ${places.engravedOn(pooled.unitId)?.name ?? 'a monster not in this import'} · ${pooled.presetName}`}>{shown}</span>
-    : shown;
+  if (!pooled) return shown;
+  return <span title={listedPoolPlace(runeId, place, places) ? pooled.presetName
+    : `Also engraved on ${places.engravedOn(pooled.unitId)?.name ?? 'a monster not in this import'} · ${pooled.presetName}`}>{shown}</span>;
 }
 
 function gameListPlaceName(runeId: string, place: string | null, places: Places, loadedPlace?: string | null): ReactNode {
   if (place !== null) return presetPlaceName(place, places);
+  const listed = listedPoolPlace(runeId, place, places);
+  if (listed) return monsterLink(listed.unitId, listed.presetId, places);
   const inScenario = places.scenarioPlaces?.get(runeId) ?? null;
   return inScenario === null || inScenario === places.thisMonster || removedFromScenarioMonster(runeId, place, loadedPlace, places)
     ? 'Inventory' : monsterName(inScenario, scenarioPresetId, places);
 }
 
 /* The place a card names for a rune, as an id: the preset's monster, else —
-   outside Scenario — the Scenario monster the game's rune list shows, else none. */
+   outside Scenario — the pool's or the Scenario monster the game's rune list
+   shows, else none. */
 function shownPlace(runeId: string, place: string | null, places: Places, loadedPlace?: string | null): string | null {
   if (place !== null || places.presetId === scenarioPresetId) return place;
+  const listed = listedPoolPlace(runeId, place, places);
+  if (listed) return listed.unitId;
   const inScenario = places.scenarioPlaces?.get(runeId) ?? null;
   return inScenario === places.thisMonster || removedFromScenarioMonster(runeId, place, loadedPlace, places) ? null : inScenario;
 }
