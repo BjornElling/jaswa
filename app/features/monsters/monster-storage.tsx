@@ -558,35 +558,35 @@ export function MonsterStorage({ monsters, snapshot, preferences, onOpenMonster 
         </div>
       </div>
       <div className="filter-group storage-filter-special" role="group" aria-label="Only show Numbers monsters if">
-        <span className="filter-label">Only show if</span>
+        <span className="filter-label" title="Every ticked condition must hold. Each one reads the whole account, whatever Location shows">Only show if</span>
         <div className="storage-special-options">
-          <label className="checkbox-row">
+          <label className="checkbox-row" title="Copies below Lv. 40 of a mon you already have at Lv. 40, at any awakening">
             <Input type="checkbox" checked={alreadyHaveLevel40}
               onChange={(event) => setFilters((current) => ({ ...current, alreadyHaveLevel40: event.target.checked }))} />
             <span>Already have lvl 40 of this mon</span>
           </label>
-          <label className="checkbox-row">
+          <label className="checkbox-row" title="Copies below Lv. 40 from a family whose every Lv. 40 copy, in any element, is max skilled">
             <Input type="checkbox" checked={familyFullySkilled}
               onChange={(event) => setFilters((current) => ({ ...current, familyFullySkilled: event.target.checked }))} />
             <span>All lvl 40 of this family max skilled</span>
           </label>
-          <label className="checkbox-row">
+          <label className="checkbox-row" title="Lv. 40 copies whose own skills are not all maxed">
             <Input type="checkbox" checked={needsSkillUps}
               onChange={(event) => setFilters((current) => ({ ...current, needsSkillUps: event.target.checked }))} />
             <span>Needs skill-ups</span>
           </label>
-          <label className="checkbox-row">
+          <label className="checkbox-row" title="Copies below Lv. 40 that can skill up a Lv. 40 family member still short of max. Your only copy of a mon stays out until you have levelled one">
             <Input type="checkbox" checked={fodderMon}
               onChange={(event) => setFilters((current) => ({ ...current, fodderMon: event.target.checked }))} />
             <span>Fodder mon</span>
           </label>
-          <label className="checkbox-row">
+          <label className="checkbox-row" title="Copies below Lv. 40 of a mon you already have at Lv. 40, in a family with no skill left to take on any Lv. 40">
             <Input type="checkbox" checked={notNeeded}
               onChange={(event) => setFilters((current) => ({ ...current, notNeeded: event.target.checked }))} />
             <span>Not needed</span>
           </label>
           <div className="storage-quantity-filter">
-            <label className="checkbox-row">
+            <label className="checkbox-row" title="Mons you hold at least this many copies of, in this exact form and element, counted across every location">
               <Input type="checkbox" checked={minimumQuantityEnabled}
                 onChange={(event) => setFilters((current) => ({ ...current, minimumQuantityEnabled: event.target.checked }))} />
               <span>Have ≥</span>
