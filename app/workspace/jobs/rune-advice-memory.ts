@@ -11,6 +11,7 @@
 import { runeCalculationKey } from '../../domain/runes/rune-calculation-inputs';
 import { registerAccountJobReset } from './account-job-memory';
 import { referenceLines } from '../../domain/reference/rune-reference-stats';
+import type { ReferenceStats } from '../../domain/reference/rune-reference-stats';
 import { runeAdviceKey } from '../../domain/runes/cleanup/rune-cleanup-refresh';
 import type { GameRecord } from '../../domain/account/game-record';
 import type { RuneAdvice } from '../../domain/runes/cleanup/rune-cleanup-advice';
@@ -23,6 +24,13 @@ export type RuneAdviceInputs = {
   data: GameRecord;
   settings: RunePotentialSettings;
   roles: readonly RuneRole[];
+  /**
+   * The reference averages the answers were judged under, where a table holds
+   * older ones than `data` now gives (`RUNE-CLEANUP-INTERFACE.md`); read from
+   * `data` when absent. Answers are filed under the averages they were judged by,
+   * so a held answer is never served as one judged under the account's newer ones.
+   */
+  base?: ReadonlyMap<string, ReferenceStats> | null;
 };
 
 let remembered: { key: string; entries: Map<string, { rune: Rune; advice: RuneAdvice }> } | null = null;
@@ -31,6 +39,7 @@ export function clearRuneAdviceMemory(): void { remembered = null; }
 registerAccountJobReset(clearRuneAdviceMemory);
 
 function inputsKey(inputs: RuneAdviceInputs): string {
+  if (inputs.base !== undefined) return runeCalculationKey({ ...inputs, base: inputs.base });
   const lines = referenceLines(inputs.data);
   const base = lines ? new Map([...lines].map(([type, line]) => [type, line.stats])) : null;
   return runeCalculationKey({ ...inputs, base });

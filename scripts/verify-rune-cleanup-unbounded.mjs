@@ -40,7 +40,9 @@ forbid('advice', /keepMoreForLargerSets|fourPiece/u,
 
 for (const required of [
   ['advice', /intangibleRunes/u, 'the Intangible retention preference must remain in the calculation.'],
-  ['advice', /quality \* rankPercent \* setPercent/u,
+  /* The factor is scaled since the floors were tightened (`setPercent / 10`); what
+     is held is that it still multiplies the one allowance. */
+  ['advice', /quality \* rankPercent \* \(?setPercent\b/u,
     'set preference must widen the same reading allowance.'],
 ]) {
   if (!required[1].test(source[required[0]])) failures.push(required[2]);

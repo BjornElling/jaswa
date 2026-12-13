@@ -320,15 +320,21 @@ export function wantedCraftItems(rows: readonly CraftRecommendation[], count: nu
 }
 
 /**
- * A remembered answer. `key` is everything but the items and the runes
- * (`craftCalculationKey`); `items` and `runes` name every item and rune it has
- * judged (`craftItemKey`, `craftRuneKey`), so a change to the account — a stone
- * spent, a rune powered up, a live sync — costs only what is new to it
- * (`reconcileCraftCalculation`).
+ * A remembered answer. `key` is the user's question (`craftCalculationKey`);
+ * `items` and `runes` name every item and rune it has judged (`craftItemKey`,
+ * `craftRuneKey`), so a change to the account — a stone spent, a rune powered up,
+ * a live sync — costs only what is new to it (`reconcileCraftCalculation`).
+ * `base` is the reference averages it was judged under, held like the rest of the
+ * standards: a monster reaching Lv. 40 in the game moves the account's averages,
+ * and a farming run must not empty the page. What is new is judged under `base`
+ * too, so the answer stays one answer; Calculate takes up the account's own.
+ * `keepers`: whether the Calculate that made it also asked Rune Clean-up which runes it
+ * keeps, so turning *Only keep-runes* on afterwards is a new question, not a new calculation.
  */
-/** `keepers`: whether the Calculate that made it also asked Rune Clean-up which runes it
-    keeps, so turning *Only keep-runes* on afterwards is a new question, not a new calculation. */
-export type CraftCalculation = { key: string; items: readonly string[]; runes: readonly string[]; result: CraftRecommendations; keepers?: boolean };
+export type CraftCalculation = {
+  key: string; base: ReadonlyMap<RoleType, ReferenceStats>;
+  items: readonly string[]; runes: readonly string[]; result: CraftRecommendations; keepers?: boolean;
+};
 
 /**
  * What an item contributes to the arithmetic: everything but how many are held.
@@ -346,6 +352,8 @@ export const craftRuneKey = (rune: Rune): string => JSON.stringify(rune);
 
 export type ReconciledCraftCalculation = {
   result: CraftRecommendations;
+  /** The averages the answer was judged under, which what is new is judged under too. */
+  base: ReadonlyMap<RoleType, ReferenceStats>;
   /** Items nobody has judged yet. */
   addedItems: CraftItem[];
   /** Runes nobody has judged yet: new to the account, or changed since. */
@@ -373,6 +381,7 @@ export function reconcileCraftCalculation(calculation: CraftCalculation, items: 
   });
   return {
     result: { ...calculation.result, candidates },
+    base: calculation.base,
     addedItems: items.filter((item) => !judgedItems.has(craftItemKey(item))),
     addedRunes: runes.filter((rune) => !judgedRunes.has(craftRuneKey(rune))),
   };
@@ -381,15 +390,16 @@ export function reconcileCraftCalculation(calculation: CraftCalculation, items: 
 /**
  * The questions that bring a reconciled answer up to date, and no more: every
  * item on each new rune, and each new item on the runes already judged. The two
- * never ask about the same pair, so their answers simply add up.
+ * never ask about the same pair, so their answers simply add up. Both are asked
+ * under the averages the answer holds, never the account's newer ones.
  */
 export function craftExtensionRequests(request: CraftRecommendationRequest, reconciled: ReconciledCraftCalculation): CraftRecommendationRequest[] {
-  const { addedItems, addedRunes } = reconciled;
+  const { addedItems, addedRunes, base } = reconciled;
   const newRunes = new Set(addedRunes);
   const known = request.runes.filter((rune) => !newRunes.has(rune));
   const asks: CraftRecommendationRequest[] = [];
-  if (addedRunes.length) asks.push({ ...request, runes: addedRunes, items: [...request.items, ...request.missing], missing: [] });
-  if (addedItems.length && known.length) asks.push({ ...request, runes: known, items: addedItems, missing: [] });
+  if (addedRunes.length) asks.push({ ...request, base, runes: addedRunes, items: [...request.items, ...request.missing], missing: [] });
+  if (addedItems.length && known.length) asks.push({ ...request, base, runes: known, items: addedItems, missing: [] });
   return asks;
 }
 
@@ -405,6 +415,7 @@ export function extendCraftCalculation(calculation: CraftCalculation, added: rea
   }, items, runes).result;
   return {
     key: calculation.key,
+    base: calculation.base,
     keepers: calculation.keepers,
     items: items.map(craftItemKey),
     runes: runes.map(craftRuneKey),
@@ -437,13 +448,14 @@ export function craftMatchesChangeFilter(rune: Pick<Rune, 'subProperties'>, item
 }
 
 /**
- * Only calculation inputs address the shared result; a filter cannot invalidate it.
- * The items and runes are left out: each pair is judged on its own, so a change to
- * the account extends or prunes the answer rather than discarding it
- * (`reconcileCraftCalculation`).
+ * Only the user's calculation inputs address the shared result; a filter cannot
+ * invalidate it. The items and runes are left out: each pair is judged on its own,
+ * so a change to the account extends or prunes the answer rather than discarding
+ * it (`reconcileCraftCalculation`). The reference averages are left out too: they
+ * move with the game's Lv. 40 roster, and the answer holds its own (`CraftCalculation.base`).
  */
-export function craftCalculationKey(request: Omit<CraftRecommendationRequest, 'items' | 'missing' | 'runes'>): string {
-  return JSON.stringify([request.roles, [...request.base], creditKey(request.settings.craftCredit),
+export function craftCalculationKey(request: Omit<CraftRecommendationRequest, 'items' | 'missing' | 'runes' | 'base'>): string {
+  return JSON.stringify([request.roles, creditKey(request.settings.craftCredit),
     request.settings.acceptedRunes, request.settings.brokenRunes, request.settings.runeQuality,
     request.settings.intangibleRunes, request.roll]);
 }

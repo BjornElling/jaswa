@@ -82,14 +82,18 @@ test('keeps the calculated list and its arrangement across navigation', async ({
   await expect(rows).toHaveCount(4);
   await expect(page.locator('.calculation-status')).toHaveText(restoredStatus ?? '');
 
-  // The reference averages, not the number of monsters alone, shape the answers.
+  /* The reference averages move with the game's Lv. 40 roster — a monster levelled
+     while farming — so the held list keeps the averages it was judged under rather
+     than empty (`AGENTS.md` §5), and Calculate takes up the new ones. */
   const raw = JSON.parse(readFileSync(account, 'utf8'));
   raw.unit_list[0].atk = (raw.unit_list[0].atk ?? 0) + 100;
   await visit('Home');
   await fileInput.setInputFiles({ name: 'changed-reference.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(raw)) });
   await page.getByRole('button', { name: 'Replace data' }).click();
   await visit('Rune Clean-up');
-  await expect(warning).toBeVisible();
+  await expect(warning).toBeHidden();
+  await expect(rows).toHaveCount(4);
+  await expect(page.locator('.calculation-status')).toHaveText(restoredStatus ?? '');
   await page.getByRole('button', { name: 'Calculate', exact: true }).click();
   await expect(warning).toBeHidden();
   await expect(rows).toHaveCount(4);

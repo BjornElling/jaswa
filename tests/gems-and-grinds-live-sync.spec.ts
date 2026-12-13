@@ -101,6 +101,43 @@ for (const [title, mode] of [['Recommendations', 'recommendations'], ['Best use 
   });
 }
 
+/* A Cairos run levels a monster to 40 while the page is open. Its base stats move
+   the reference averages, which the game changed and the user did not: the answer
+   keeps the averages it was calculated under, and only the changed rune is asked. */
+test('A monster reaching level 40 in the game keeps the answer on the page', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const workers = await holdWorkerRequests(page);
+  const helper = await liveHelper(page, (data, revision) => {
+    const farmed = { ...data.unit_list[0], unit_id: 990001, con: 1500, atk: 1100, def: 300, unit_level: revision === 1 ? 39 : 40,
+      runes: [], artifacts: [] };
+    data.unit_list = [...data.unit_list, farmed];
+    const rune = data.runes.find((entry: { rune_id: number }) => entry.rune_id === 102);
+    rune.upgrade_curr = 15;
+    rune.sec_eff = [[2, 8, 0, 0], [8, 30, 0, 1], [9, 6, 0, 0], [10, 5, 0, 0]];
+  });
+  await page.getByRole('navigation').getByRole('button', { name: 'Gems & Grinds' }).click();
+  await openSection(page, 'Recommendations');
+  const panel = page.locator('[data-mode="recommendations"]');
+  await panel.getByRole('combobox', { name: 'Narrow the list to one stat' }).selectOption('8');
+  await panel.getByRole('button', { name: 'Calculate', exact: true }).click();
+  await expect(panel.locator('.calculation-actions-status')).toContainText('Processor');
+  const results = panel.locator('.craft-best-use-results');
+  await expect(results.locator('.craft-recommendation').first()).toBeVisible();
+  const cards = await results.locator('.craft-recommendation').count();
+  await page.screenshot({ path: testInfo.outputPath('before-level-40.png'), fullPage: true });
+  /* The same sync powers a rune up: only an answer still held asks about it. */
+  await workers.hold();
+  helper.advance();
+  await expect(panel.locator('.calculation-actions-status')).toContainText('Calculating');
+  await expect(panel.getByText('Something changed since the last calculation')).toHaveCount(0);
+  await expect(results.locator('.craft-recommendation')).toHaveCount(cards);
+  await workers.release();
+  await expect(panel.locator('.calculation-actions-status')).toContainText('Processor');
+  await expect(panel.getByText('Something changed since the last calculation')).toHaveCount(0);
+  await expect(results.locator('.craft-recommendation')).toHaveCount(cards);
+  await page.screenshot({ path: testInfo.outputPath('after-level-40.png'), fullPage: true });
+});
+
 /* Every rune a calculated Keep, as Clean-up's table would leave it, so Only keep-runes shows the whole tall list. */
 const seedKeepers = (page: Page) => page.evaluate(async () => {
   const storagePath = '/app/platform/browser-storage.ts', importsPath = '/app/domain/profiles/preference-defaults.ts', runesPath = '/app/domain/runes/runes.ts';

@@ -406,7 +406,9 @@ parts an agent must not quietly break:
     place; a rune, artifact, relic, Gem, Grindstone or anything else that left
     the account — sold, fed, spent — leaves every table at once and is never
     kept as a dimmed row; everything else keeps its answer and its place. Figures every entity is judged by, such as the reference
-    averages, are standards, not entities.
+    averages, are standards, not entities — and when the game moves them (a
+    monster levelled to 40 while farming), the answer keeps the ones it was
+    calculated under until Calculate rather than empty.
 
   A filter that only narrows what is shown is neither, and changes nothing.
   Rune Clean-up, Rune Optimization, Rune Simulator, Gems & Grinds and the

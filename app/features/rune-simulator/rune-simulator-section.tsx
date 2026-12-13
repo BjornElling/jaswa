@@ -135,8 +135,10 @@ export function RuneSimulatorSection({ game, settings, roles, general, hardwareA
     .some((policy) => policy === 'recommendation');
   const count = positiveCount(form.count);
   /* Only Calculate generates (`AGENTS.md` §5): a changed form, role or setting hides
-     the batch, and changing it back shows the same batch again. */
-  const key = JSON.stringify({ form, standards: runeCalculationKey({ roles, settings, base }) });
+     the batch, and changing it back shows the same batch again. The reference
+     averages follow the game's Lv. 40 roster, so the batch holds the ones it was
+     judged under rather than vanish when a monster is levelled. */
+  const key = JSON.stringify({ form, standards: runeCalculationKey({ roles, settings, base: null }) });
   const shown = run !== null && run.key === key ? run : null;
 
   function reset() {

@@ -960,7 +960,10 @@ needs a running dev server and a card, and is not part of `npm test`.
 3. **Status** — directly under *Calculate*, dimmed: the search's progress while it
    runs, then builds checked and runes considered on one line and time and engine on
    the next. Beneath it, in space it always holds, *Something changed since the last
-   calculation* when the question on screen is not the one searched; a search that stopped
+   calculation* when the question on screen is not the one searched. Of the priority
+   list, the question holds only what the search reads (`priorityRead`): which monsters
+   stand above the one asked about. Reordering monsters that all stand on one side of
+   it — in JASWA or in the game's own deck order — asks nothing new. A search that stopped
    at its limit says so above the table. A change to the runes or locks since the search
    is not announced here: the rows it touches say so (item 5).
 4. **Builds** — the current build pinned first as `Now`, then the ranked builds, in the

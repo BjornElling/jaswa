@@ -271,15 +271,18 @@ export function RuneRecommendations({ game, profiles, runeHolds, lockedRunes, se
   const account = game?.snapshot.accountId ?? '';
   /* Two kinds of change, and two answers (`AGENTS.md` §5). The standards are the
      user's: one that changes empties the table until Calculate, and setting it back
-     shows the held list again. The runes are the game's: a new or changed rune is
-     judged on its own under the held standards and lands in place, and a sold one
-     leaves the table, so a sync never costs the reader the rest of it. */
+     shows the held list again. The runes and the roster are the game's: a new or
+     changed rune is judged on its own under the held standards and lands in place,
+     a sold one leaves the table, and a monster reaching Lv. 40 leaves the held
+     averages alone, so a sync never costs the reader the rest of it. */
   const stored = game !== null && result !== null && result.account === account ? result : null;
-  const stale = stored !== null && runeCleanupStandardsChanged(stored, roles, settings, base);
+  const stale = stored !== null && runeCleanupStandardsChanged(stored, roles, settings);
   const held = stale ? null : stored;
   const runesById = useMemo(() => new Map(runes.map((rune) => [rune.id, rune])), [runes]);
 
-  const standardsKey = runeCalculationKey({ roles, settings, base });
+  /* The user's standards only: averages that move while a calculation runs are
+     the ones it was asked under, and it holds them like any finished answer. */
+  const standardsKey = runeCalculationKey({ roles, settings, base: null });
   const currentStandardsKey = useRef(standardsKey);
   useLayoutEffect(() => { currentStandardsKey.current = standardsKey; }, [standardsKey]);
   const canCalculate = Boolean(game && runes.length && base && roles.length);
@@ -358,7 +361,7 @@ export function RuneRecommendations({ game, profiles, runeHolds, lockedRunes, se
   useEffect(() => {
     if (held === null || !game?.data) return;
     const fitting = shownRuneAdvice(held.entries, runesById).filter((entry) => runesById.get(entry.rune.id) === entry.rune);
-    rememberRuneAdvice({ data: game.data, settings, roles }, fitting.map((entry) => entry.rune),
+    rememberRuneAdvice({ data: game.data, settings, roles, base: held.base }, fitting.map((entry) => entry.rune),
       new Map(fitting.map((entry) => [entry.rune.id, entry.advice])));
   }, [held, game, roles, settings, runesById]);
 

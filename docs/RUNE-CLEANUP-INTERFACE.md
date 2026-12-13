@@ -26,18 +26,21 @@ account clears the calculated session; preferences stay saved.
 | Holds, rune locks, or any *Never sell if…* safeguard or threshold | Apply the current protection immediately to the held advice. |
 | *Power-up policy*, *Rune quality floor*, *Accepted runes*, *Broken runes*, *Intangible runes* | Empty the table until Calculate. |
 | Role added, removed, reordered or edited — targets, type, artifacts, sets, slot choices | Empty the table until Calculate. |
-| Reference averages change | Empty the table until Calculate: they are part of the standards every rune is judged by, so no rune's answer survives them. The averages depend on the level-40 roster, family classification and base stats, so a new, removed, awakened or levelled monster may change them even if no rune changed. Equal averages change nothing. |
+| Reference averages change | Keep the held list and the averages it was judged under; a rune judged again is judged under those too, and Calculate takes up the new ones. The averages depend on the level-40 roster, family classification and base stats, so they move with the game — a monster levelled to 40 while farming, one awakened, fed or sold — and a change in the game never empties the table. The rune overlay answers under the account's current averages. |
 | Display formatting, hardware acceleration, craft inventory, buildings, artifacts or relics | Nothing to rejudge: formatting is read live, acceleration chooses an engine, and Clean-up uses assumed craft credit and roster base stats rather than owned items or a monster's engraved gear. |
 
-**Two kinds of change** (`AGENTS.md` §5). A standard — a setting, a role, the reference
-averages — is the user's, and only Calculate judges by a new one: the table holds no
+**Two kinds of change** (`AGENTS.md` §5). A standard the user sets — a setting, a
+role — is the user's, and only Calculate judges by a new one: the table holds no
 rows and says *Something changed since the last calculation*, and setting the
-standards back shows the held list again, because it then answers them once more. A
-rune is the game's: a sync or an import that adds or changes runes judges just those,
-under the held standards, and leaves every other row and the row order alone; a
-failure says so and offers Calculate. One calculation is held per account.
-Standards are compared by mathematical content, not object identity. A calculation
-whose standards change while it runs reports that and commits nothing.
+standards back shows the held list again, because it then answers them once more.
+The reference averages are standards too, but the game moves them, so the held list
+keeps the ones it was judged under until Calculate. A rune is the game's: a sync or
+an import that adds or changes runes judges just those, under the held standards,
+and leaves every other row and the row order alone; a failure says so and offers
+Calculate. One calculation is held per account. Standards are compared by
+mathematical content, not object identity. A calculation whose settings or roles
+change while it runs reports that and commits nothing; one whose averages move
+keeps the averages it was asked under.
 
 The table, Statistics and the rune overlay key their answers with
 `rune-calculation-inputs.ts`. Rune bodies are compared separately from placement. Every role and used reference type can affect the reading weights or verdict.

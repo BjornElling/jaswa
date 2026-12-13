@@ -17,7 +17,7 @@ import {
 import { engraveImportedGame } from '../app/domain/placements/engrave-rune-build.ts';
 import { addToGamePreset } from '../app/domain/placements/game-preset-edits.ts';
 import { noRuneLocks } from '../app/domain/placements/rune-locks.ts';
-import { includeHigherPriorityApplies, withheldRunes } from '../app/domain/placements/rune-sources.ts';
+import { includeHigherPriorityApplies, priorityRead, withheldRunes } from '../app/domain/placements/rune-sources.ts';
 import { presetPriorityOf } from '../app/domain/profiles/monster-priority.ts';
 import { readRunes } from '../app/domain/runes/runes.ts';
 import { deckContent, presetContent, presetContents } from '../app/domain/placements/preset-contents.ts';
@@ -395,6 +395,23 @@ assert.deepEqual(withheldRunes(unlistedScenario, '3', [], sources(true, false), 
 assert.deepEqual(withheldRunes(unlistedScenario, '3', ['1'], sources(true, true), noRuneLocks), {}, 'Include opens every engraved rune to it');
 assert.deepEqual(withheldRunes(unlistedScenario, '3', ['1'], sources(false, true), noRuneLocks), { a: '1', b: '2' }, 'and only free runes keeps them all');
 assert.deepEqual(withheldRunes(unlistedScenario, '1', ['1'], sources(true, false), noRuneLocks), {}, 'while a copy on the list takes from those off it');
+/* Rune Optimization keys its answer by what the rule reads of the list, so
+   reordering monsters on one side of the one asked about must neither change
+   the key nor the answer, and a reading that differs must differ in the key. */
+{
+  const owners = ['1', '2', '3', '4', '5'];
+  const fivePreset = { ...scenarioPreset, runeOwner: new Map(owners.map((owner) => [`r${owner}`, owner])) };
+  const orders = [['1', '2', '3', '4', '5'], ['2', '1', '3', '5', '4'], ['3', '1', '2', '4', '5'], ['1', '2', '4', '3'], ['5', '4', '3', '2', '1'], []];
+  for (const settings of [sources(true, false), sources(true, true), sources(false, true), sources(false, false)]) {
+    for (const left of orders) for (const right of orders) {
+      const same = JSON.stringify(priorityRead(left, '3', settings)) === JSON.stringify(priorityRead(right, '3', settings));
+      const sameAnswer = JSON.stringify(withheldRunes(fivePreset, '3', left, settings, noRuneLocks))
+        === JSON.stringify(withheldRunes(fivePreset, '3', right, settings, noRuneLocks));
+      assert.equal(same, sameAnswer, `priorityRead disagrees with withheldRunes for ${left} against ${right}`);
+    }
+  }
+  assert.deepEqual(priorityRead(['2', '1', '3', '5', '4'], '3', sources(true, false)), ['1', '2'], 'the monsters above, unordered');
+}
 /* Every other preset lists all its members, so only Scenario has a copy off the list. */
 for (const preset of pooled.filter((entry) => entry.kind !== 'scenario')) {
   assert.deepEqual([...presetPriorityOf(preset, [], {})].sort(), [...preset.members].sort(), `${preset.name} ranks every member`);

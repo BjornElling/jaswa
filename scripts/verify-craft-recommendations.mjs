@@ -7,7 +7,7 @@ import { defaultRunePotentialSettings } from '../app/domain/profiles/preference-
 import { runeAdvice, runeRankWorth } from '../app/domain/runes/cleanup/rune-cleanup-advice.ts';
 import { ordinarySample, prepareRuneCandidate, roleBuilds, newRuneAdviceScope } from '../app/domain/runes/cleanup/rune-cleanup-model.ts';
 import { recommendRuneCraft as recommendWith, craftRecommendationRankings, craftMatchesChangeFilter, heldCraftBenchmark, isHeldCraft,
-  wantedCraftItems, craftItemKey, craftRuneKey, reconcileCraftCalculation, craftExtensionRequests, extendCraftCalculation,
+  wantedCraftItems, craftItemKey, craftRuneKey, craftCalculationKey, reconcileCraftCalculation, craftExtensionRequests, extendCraftCalculation,
   desirableGemStats, onDesirableGemStat } from '../app/domain/runes/craft-advice/rune-craft-recommendations.ts';
 import { craftScoreLayout as L } from '../app/domain/runes/craft-advice/craft-score-layout.ts';
 import { craftScore } from '../app/domain/runes/craft-advice/craft-score.ts';
@@ -405,7 +405,7 @@ const sorted = (rows) => JSON.stringify(rows.map((row) => [row.rune.id, row.rune
 const firstBox = items.slice(0, 20);
 const firstRunes = runes.slice(0, 36);
 const firstAnswer = await recommendRuneCraft({ ...emptyRequest, runes: firstRunes, items: firstBox, roles, roll: 'two-thirds' });
-const remembered = { key: 'context', items: firstBox.map(craftItemKey), runes: firstRunes.map(craftRuneKey), result: firstAnswer };
+const remembered = { key: 'context', base, items: firstBox.map(craftItemKey), runes: firstRunes.map(craftRuneKey), result: firstAnswer };
 const spent = firstBox.slice(2).find((item) => firstAnswer.candidates.some((row) => row.item === item));
 const powered = firstRunes.slice(2).find((rune) => rune.subProperties.length && firstAnswer.candidates.some((row) => row.rune === rune));
 assert.ok(spent && powered, 'the first answer judged nothing to change');
@@ -419,6 +419,13 @@ assert.deepEqual(reconciled.addedRunes.map((rune) => rune.id), [changed, ...rune
 const secondRequest = { ...emptyRequest, runes: secondRunes, items: secondBox, roles, roll: 'two-thirds' };
 const asks = craftExtensionRequests(secondRequest, reconciled);
 assert.equal(asks.length, 2, 'new runes and new items are two questions');
+/* A monster reaching Lv. 40 moves the account's averages; the held answer is
+   extended under its own, so the page never mixes two standards nor empties. */
+const movedBase = new Map([...base].map(([type, stats]) => [type, { ...stats, hp: stats.hp + 1000 }]));
+assert.ok(craftExtensionRequests({ ...secondRequest, base: movedBase }, reconciled).every((ask) => ask.base === base),
+  'an extension was asked under the account\'s new averages instead of the held ones');
+assert.equal(craftCalculationKey({ ...secondRequest, base: movedBase }), craftCalculationKey(secondRequest),
+  'the reference averages emptied a held answer');
 const answers = await Promise.all(asks.map((ask) => recommendRuneCraft(ask)));
 const published = extendCraftCalculation(remembered, answers, secondBox, secondRunes);
 const extended = reconcileCraftCalculation(published, secondBox, secondRunes);

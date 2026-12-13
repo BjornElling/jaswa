@@ -42,6 +42,20 @@ export function includeHigherPriorityApplies(settings: Pick<RuneSourceSettings, 
 }
 
 /**
+ * What `withheldRunes` reads of the priority list for `unitId`, and nothing more:
+ * the monsters standing above it, unordered, or `'unlisted'` for one off the list,
+ * and `null` while the switches leave the list nothing to decide. A question keyed
+ * by this is not made new by reordering monsters that all stand on one side of
+ * this one — the game reordering a defense, or the user tidying the list — since
+ * no answer could differ.
+ */
+export function priorityRead(priority: MonsterPriority, unitId: string, settings: RuneSourceSettings): readonly string[] | 'unlisted' | null {
+  if (!settings.runesOnOtherMonsters || settings.includeHigherPriority) return null;
+  const place = priority.indexOf(unitId);
+  return place === -1 ? 'unlisted' : [...priority.slice(0, place)].sort();
+}
+
+/**
  * Every engraved rune `unitId` may not take, by rune, with the copy holding it —
  * in this team or another preset — so a dimmed build can say whose
  * rune it would have taken.

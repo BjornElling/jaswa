@@ -455,10 +455,14 @@ else under `app/` may read the list either; only the Gems & Grinds views read it
 and only `root.tsx` writes it. `npm run verify:rune-craft-single-source` fails if
 any other module names it.
 
-Assumed roll sits in the question panel as a calculation assumption. Changing them, the roles, scoring preferences or the account's
-Lv. 40 monsters is a new question: the answer leaves the page behind *Something changed
+Assumed roll sits in the question panel as a calculation assumption. Changing it, the roles or
+scoring preferences is a new question: the answer leaves the page behind *Something changed
 since the last calculation* until Calculate, and asking the old question again shows it
-again.
+again. The account's Lv. 40 monsters are not: the reference averages they give move with
+the game — a monster levelled to 40 in a farming run — so the answer keeps the averages it
+was calculated under (`CraftCalculation.base`), judges whatever is new under them too, and
+Calculate takes up the account's current ones. *Only keep-runes* asks Rune Clean-up under
+the same held averages.
 
 **A change to the box or the runes never does.** Every rune/item pair is judged
 on that rune and that item alone, so the remembered answer is keyed by

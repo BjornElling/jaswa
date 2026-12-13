@@ -40,10 +40,14 @@ export function createRuneCleanupSession(account: string | null): RuneCleanupSes
   return { account, read: () => snapshot, remember: (next) => { snapshot = next; } };
 }
 
-/** One definition of calculation inputs for the table, statistics and overlay. */
+/**
+ * Whether the user changed a standard the held list answers. The reference
+ * averages are not asked: they follow the game's Lv. 40 roster, so a monster
+ * levelled while farming would otherwise empty the table (`AGENTS.md` §5). The
+ * list keeps the averages it was judged under, and Calculate takes up the new ones.
+ */
 export function runeCleanupStandardsChanged(
   result: RuneCleanupResult, roles: readonly RuneRole[], settings: RunePotentialSettings,
-  base: ReadonlyMap<string, ReferenceStats> | null,
 ): boolean {
-  return runeCalculationKey(result) !== runeCalculationKey({ roles, settings, base });
+  return runeCalculationKey(result) !== runeCalculationKey({ roles, settings, base: result.base });
 }

@@ -182,7 +182,7 @@ export function CraftItemBestUse({ mode, items, runes, monsters, profiles, roles
   }  function calculate() {
     if (!request) return;
     const keepers = keepWanted;
-    run(request, [request], ([result]) => ({ key: calculationKey, keepers,
+    run(request, [request], ([result]) => ({ key: calculationKey, base: request.base, keepers,
       items: [...request.items, ...request.missing].map(craftItemKey), runes: request.runes.map(craftRuneKey), result }));
   }
   /* Only what the answer has never judged is asked, once per account state: a
@@ -227,11 +227,16 @@ export function CraftItemBestUse({ mode, items, runes, monsters, profiles, roles
   const keepMissing = keepWanted && calculation !== null && !calculation.keepers;
   const result = reconciled && !keepMissing ? extensions.length ? calculation?.result : reconciled.result : undefined;
   const outdated = calculation !== null && result === undefined && !current?.busy;
-  const adviceInputs = useMemo(() => ({ data: { unit_list: monsters } as GameRecord, settings, roles }), [monsters, settings, roles]);
+  /* Clean-up's Keep is read under the averages the answer holds, so a monster
+     reaching Lv. 40 mid-session neither re-asks every rune nor narrows the cards
+     by a standard the cards themselves were not judged by. */
+  const keeperBase = calculation?.base ?? base;
+  const adviceInputs = useMemo(() => ({ data: { unit_list: monsters } as GameRecord, settings, roles, base: keeperBase }),
+    [monsters, settings, roles, keeperBase]);
   /* Asked only for an answer whose Calculate included it, so the filter alone never
      starts Rune Clean-up's worker; a sync afterwards asks only the runes it changed. */
   const keepers = useRuneKeepers({ enabled: keepWanted && result !== undefined,
-    runes, inputs: adviceInputs, base, hardwareAcceleration });
+    runes, inputs: adviceInputs, base: keeperBase, hardwareAcceleration });
   /* The runes the rankings may show: Clean-up's answer, or while it is being
      brought up to date the one before it, so an update never empties the page. */
   const keepSet = keepers.state === 'ready' ? keepers.keep : keepers.state === 'pending' ? keepers.previous : null;

@@ -45,7 +45,7 @@ import type { RuneSlotKey } from '../../domain/profiles/monster-defaults';
 import { monsterPresentation } from '../../domain/monsters/monster-catalog';
 import { monsterNameCollator } from '../../domain/monsters/monster-grid';
 import { presetPriorityOf } from '../../domain/profiles/monster-priority';
-import { includeHigherPriorityApplies, withheldRunes } from '../../domain/placements/rune-sources';
+import { includeHigherPriorityApplies, priorityRead, withheldRunes } from '../../domain/placements/rune-sources';
 import { monsterCopyNames } from '../../domain/monsters/monster-names';
 import { monsterStatTargetKeys, profilesIn, readTargetField } from '../../domain/profiles/monster-preferences';
 import { completedTeamSets, isStatFigure, ledStats, monsterStatSheet } from '../../domain/combat/monster-stats';
@@ -390,9 +390,11 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
      brings that back updates the builds (`rune-optimization-refresh.ts`). Listing
      fewer builds is the same table cut shorter. What the game sets — the team's
      sets and leads, the buildings, which runes the other monsters hold — is read
-     from the account too, so it stays out of the key; the priority list and the
-     switches that decide whose runes may be taken are the user's and stay in. */
+     from the account too, so it stays out of the key; the switches that decide
+     whose runes may be taken are the user's and stay in, and so does the part of
+     the priority list the search reads (`priorityRead`). */
   const { resultCount, ...searchSettings } = settings;
+  const priorityKey = priorityRead(priority, unitId, { runesOnOtherMonsters, includeHigherPriority });
   const keyOf = (asked: RequirementsDraft | undefined) => {
     const ownPart = asked && { ...asked, teammateSets: undefined, leadRules: undefined, automaticLeadLines: undefined,
       buildings: undefined, leads: team.leads.scenario ? asked.leads : undefined,
@@ -402,7 +404,7 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
         ...manualBonusStats.map((stat) => asked.combatModifiers?.extra?.[stat] ?? 0),
       ],
     };
-    return JSON.stringify({ presetId: activePresetId, unitId, requirements: ownPart, settings: searchSettings, priority,
+    return JSON.stringify({ presetId: activePresetId, unitId, requirements: ownPart, settings: searchSettings, priority: priorityKey,
       gemRoles: preferences.runeRoles, craftCredit: creditKey(craftCredit) });
   };
   const inputKey = keyOf(requirements);
