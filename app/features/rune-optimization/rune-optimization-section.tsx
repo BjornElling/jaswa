@@ -329,11 +329,16 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
   const runes = useMemo(() => (preset ? runesInPreset(accountRunes, preset) : []), [accountRunes, preset]);
   /* A member's runes in the preset are the preset's to say, so a rune its Scenario
      owner does not carry here is unengraved in the game's preset list, however it
-     came off — in JASWA or in the game. Only a monster outside the preset is named. */
+     came off — in JASWA or in the game. Only a monster outside the preset is named.
+     Where the pool's rune list names its own holders — Siege Battle Defense — every
+     defense decides its members' runes, so a monster standing in any of them is
+     not named by its Scenario runes either: the game shows those as free. */
   const scenarioPlaces = useMemo(() => {
     const scenario = presets.find((entry) => entry.kind === 'scenario');
     if (!preset || preset.kind === 'scenario' || !scenario) return undefined;
-    const members = new Set(preset.members);
+    const pooled = preset.pool !== null && preset.content?.sharedPool?.runeListNames === 'holder'
+      ? presets.filter((entry) => entry.pool === preset.pool) : [preset];
+    const members = new Set(pooled.flatMap((entry) => entry.members));
     return new Map(accountRunes.map((rune) => {
       const owner = scenario.runeOwner.get(rune.id) ?? null;
       return [rune.id, owner !== null && members.has(owner) ? null : owner];

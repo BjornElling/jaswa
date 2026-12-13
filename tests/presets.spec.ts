@@ -1263,26 +1263,28 @@ test('World Guild Battle takes runes in preset order and follows the selection s
   expect(updated.find((entry) => entry.deck_seq === 2)?.equip?.[0]?.rune_id_list).toEqual([]);
 });
 
-test('Siege Battle Defense names the defense monster holding a rune, as the game\'s defense screen does', async ({ page }, testInfo) => {
-  test.slow();
+/* The account's only six runes, on `scenarioOwner` in Scenario. Siege Battle
+   Defense 1 holds 11 unruned and Defense 2 holds 12 on `defenseTwoRunes`; the
+   build is 11's in Defense 1. */
+async function siegeDefenseBuild(page: Page, scenarioOwner: 11 | 12, defenseTwoRunes: 'all' | 'none') {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await freshWorkspace(page);
-  /* 11 carries the account's only six runes in Scenario; Siege Battle Defense 2
-     has them on 12, and Defense 1 holds 11 unruned. */
-  const elevenRunes = base.unit_list.find((unit: { unit_id: number }) => unit.unit_id === 11).runes;
-  const runeIds = elevenRunes.map((rune: { rune_id: number }) => rune.rune_id);
+  const sixRunes = base.unit_list.find((unit: { unit_id: number }) => unit.unit_id === 11).runes;
+  const runeIds = sixRunes.map((rune: { rune_id: number }) => rune.rune_id);
   const gear = (unit_id: number, rune_id_list: number[]) => ({ unit_id, rune_id_list, artifact_id_list: [] });
   const siegeAccount = {
     ...base,
     runes: [],
-    unit_list: base.unit_list.map((unit: { unit_id: number; runes: unknown[] }) => ({ ...unit, runes: unit.unit_id === 11 ? elevenRunes : [] })),
+    unit_list: base.unit_list.map((unit: { unit_id: number; runes: unknown[] }) => ({
+      ...unit, runes: unit.unit_id === scenarioOwner ? sixRunes.map((rune: object) => ({ ...rune, occupied_id: scenarioOwner })) : [],
+    })),
     guildsiege_defense_deck_unit_list: [
       { deck_id: 31, wizard_id: 7, unit_id_list: [11, 0, 0] },
       { deck_id: 32, wizard_id: 7, unit_id_list: [12, 0, 0] },
     ],
     guildsiege_defense_deck_equip_list: {
       31: { deck_id: 31, wizard_id: 7, equip: [gear(11, [])] },
-      32: { deck_id: 32, wizard_id: 7, equip: [gear(12, runeIds)] },
+      32: { deck_id: 32, wizard_id: 7, equip: [gear(12, defenseTwoRunes === 'all' ? runeIds : [])] },
     },
   };
   await page.locator('input[type="file"][accept="application/json,.json"]').setInputFiles({
@@ -1301,8 +1303,25 @@ test('Siege Battle Defense names the defense monster holding a rune, as the game
   await page.getByRole('button', { name: 'Show build 1', exact: true }).click();
   const detail = page.getByRole('dialog', { name: 'Build 1' });
   await expect(detail.locator('.rune-build-card')).toHaveCount(6);
+  return { detail, names };
+}
+
+test('Siege Battle Defense frees the Scenario runes of a monster standing in another defense', async ({ page }, testInfo) => {
+  test.slow();
+  /* 12 carries the runes in Scenario but stands unruned in Defense 2. That
+     defense decides 12's runes, so the defense screen shows them free. */
+  const { detail } = await siegeDefenseBuild(page, 12, 'none');
+  for (const card of await detail.locator('.rune-build-card').all()) {
+    await expect(card.locator('.rune-build-card-where').first()).toHaveText('LocationInventory');
+  }
+  await detail.screenshot({ path: testInfo.outputPath('siege-defense-scenario-freed.png') });
+});
+
+test('Siege Battle Defense names the defense monster holding a rune, as the game\'s defense screen does', async ({ page }, testInfo) => {
+  test.slow();
   /* Scenario has the runes on this very monster, which would read Inventory in
      another pool; the defense screen names 12, which holds them in Defense 2. */
+  const { detail, names } = await siegeDefenseBuild(page, 11, 'all');
   for (const card of await detail.locator('.rune-build-card').all()) {
     const where = card.locator('.rune-build-card-where').first();
     await expect(where).not.toContainText('Inventory');

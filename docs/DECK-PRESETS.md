@@ -477,9 +477,12 @@ chosen preset as the game's rune list does:
   inventory, is named as that content's rune list names it, which the game
   decides per content (`SharedPool.runeListNames`):
   - **Siege Battle Defense** names the defense monster holding the rune, with
-    its defense on hover (the developer's in-game observation, December 13,
-    2026: a rune engraved on a monster in another defense read as that monster,
-    not its Scenario monster);
+    its defense on hover. Every defense decides its own members' runes, so a
+    rune whose Scenario monster stands in any defense of the pool, and which no
+    defense holds, says *Inventory* (the developer's in-game observations,
+    December 13, 2026: a rune engraved on a monster in another defense read as
+    that monster; Theomars' Scenario slot-1 rune read as free, because Theomars
+    stood in another defense on a different slot-1 rune);
   - every other pool keeps the rules above — its Scenario monster or
     *Inventory* — never that deck (the developer's in-game observation,
     December 11, 2026: a Temple of Chaos rune another Temple of Chaos team held
