@@ -81,7 +81,10 @@ test('a changed standard empties the plan; a re-import re-scores only the change
   await page.screenshot({ path: testInfo.outputPath('empty.png'), fullPage: true });
 
   await calculate.click();
+  /* Clear the opening work-list filters so the whole plan is held. */
   await recommendations.getByRole('group', { name: 'Location after', exact: true }).getByRole('button', { name: 'Engraved' }).click();
+  await recommendations.getByRole('group', { name: 'Conversion', exact: true }).getByRole('button', { name: 'Yes', exact: true }).click();
+  await recommendations.getByRole('group', { name: 'Already matching', exact: true }).getByRole('button', { name: 'No', exact: true }).click();
   await expect(rows).toHaveCount(3);
   const held = await rows.allTextContents();
   const calculated = await count();
