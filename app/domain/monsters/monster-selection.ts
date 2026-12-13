@@ -1,11 +1,20 @@
 import { monsterIdentity, type MonsterIdentity } from './monster-identity';
 
 export type MonsterSelectionRecord = {
+  /** The record's own key, unique within the records indexed together. */
+  key: string;
   masterId: unknown;
   level: number | null;
   maxSkilled: boolean;
+  /** Skill-ups the record has taken; `null` when the export does not say. */
+  skillUps: number | null;
   /** How many copies this row represents, including a shrine stack. */
   copies: number;
+  /**
+   * The caller's preference for keeping this record when everything that
+   * measures a copy's worth ties: lower is kept first.
+   */
+  keepRank: number;
 };
 
 export type MonsterSelectionRequirements = {
@@ -13,11 +22,19 @@ export type MonsterSelectionRequirements = {
   familyFullySkilled: boolean;
   fodderMon: boolean;
   notNeeded: boolean;
+  /** The key of the record being tested; one the index does not hold is never kept back. */
+  candidateKey: string;
   candidateLevel: number | null;
 };
 
 export type MonsterSelectionIndex = {
   matches: (masterId: unknown, requirements: MonsterSelectionRequirements) => boolean;
+  /**
+   * Whether this record holds the one copy *Fodder mon* keeps back, because
+   * nothing levelled yet stands for its monster. A record holding several
+   * copies still offers the others as fodder.
+   */
+  keptBack: (key: string) => boolean;
 };
 
 export type MonsterCopyRecord = {
@@ -70,9 +87,7 @@ export function createMonsterSelectionIndex(records: readonly MonsterSelectionRe
   const level40Identities = new Set<string>();
   const level40Families = new Map<number, { allMaxSkilled: boolean }>();
   const level40CopiesByIdentity = new Map<string, number>();
-  const copiesByIdentity = new Map<string, number>();
   const level40SecondAwakeningCopiesByIdentity = new Map<string, number>();
-  const secondAwakeningCopiesByIdentity = new Map<string, number>();
   const unskilledLevel40FamilyTiers = new Map<number, Set<number | undefined>>();
   const level40FodderTwinKeys = new Set<string>();
 
@@ -85,14 +100,6 @@ export function createMonsterSelectionIndex(records: readonly MonsterSelectionRe
     const identity = canonical.identityId;
     const awakeningTier = canonical.awakeningTier;
     const copies = Number.isSafeInteger(record.copies) && record.copies > 0 ? record.copies : 1;
-    copiesByIdentity.set(identity, (copiesByIdentity.get(identity) ?? 0) + copies);
-    if (awakeningTier === 3) {
-      secondAwakeningCopiesByIdentity.set(
-        identity,
-        (secondAwakeningCopiesByIdentity.get(identity) ?? 0) + copies,
-      );
-    }
-
     if (record.level === null || record.level < 40) continue;
     const twinKey = fodderTwinKey(canonical);
     if (twinKey !== undefined) level40FodderTwinKeys.add(twinKey);
@@ -117,18 +124,48 @@ export function createMonsterSelectionIndex(records: readonly MonsterSelectionRe
     }
   }
 
+  /* With nothing levelled to stand for a monster, Fodder mon keeps one copy of
+     it back however many there are — offering every copy would spend the
+     monster the account has not yet decided about. The copy kept is the one
+     worth most: the highest level, then the furthest awakening, then the most
+     skill-ups, and only then the caller's place preference. Location only
+     breaks a tie, so a copy the user has already invested in is never offered
+     while a fresh one is kept. A 2A candidate takes only 2A material, so its
+     copies are a scope of their own, as in `matches` below. */
+  const keepFirst = (left: MonsterSelectionRecord, right: MonsterSelectionRecord): number =>
+    (right.level ?? 0) - (left.level ?? 0)
+    || (monsterIdentity(right.masterId).awakeningTier ?? 0) - (monsterIdentity(left.masterId).awakeningTier ?? 0)
+    || (right.skillUps ?? 0) - (left.skillUps ?? 0)
+    || left.keepRank - right.keepRank
+    || left.key.localeCompare(right.key);
+  const keeperByScope = new Map<string, MonsterSelectionRecord>();
+  const copiesByKey = new Map<string, number>();
+  for (const record of records) {
+    const canonical = monsterIdentity(record.masterId);
+    copiesByKey.set(record.key, Number.isSafeInteger(record.copies) && record.copies > 0 ? record.copies : 1);
+    const twinKey = fodderTwinKey(canonical);
+    if (twinKey !== undefined && level40FodderTwinKeys.has(twinKey)) continue;
+    const scopes = [
+      ...(level40CopiesByIdentity.has(canonical.identityId) ? [] : [`all:${canonical.identityId}`]),
+      ...(canonical.awakeningTier === 3 && !level40SecondAwakeningCopiesByIdentity.has(canonical.identityId)
+        ? [`2a:${canonical.identityId}`] : []),
+    ];
+    for (const scope of scopes) {
+      const keeper = keeperByScope.get(scope);
+      if (!keeper || keepFirst(record, keeper) < 0) keeperByScope.set(scope, record);
+    }
+  }
+  const keptBackKeys = new Set([...keeperByScope.values()].map((record) => record.key));
+
   return {
+    keptBack: (key) => keptBackKeys.has(key),
     matches(masterId, requirements) {
       const canonical = monsterIdentity(masterId);
       const identity = canonical.known ? canonical.identityId : undefined;
       const familyId = canonical.skillFamilyId;
       const candidateIdentity = canonical.identityId;
-      const twinKey = fodderTwinKey(canonical);
       const candidateTier = canonical.awakeningTier;
       const fodderTiers = familyId === undefined ? undefined : unskilledLevel40FamilyTiers.get(familyId);
-      const candidateCopies = candidateTier === 3
-        ? secondAwakeningCopiesByIdentity.get(candidateIdentity) ?? 0
-        : copiesByIdentity.get(candidateIdentity) ?? 0;
       const level40Copies = candidateTier === 3
         ? level40SecondAwakeningCopiesByIdentity.get(candidateIdentity) ?? 0
         : level40CopiesByIdentity.get(candidateIdentity) ?? 0;
@@ -139,10 +176,12 @@ export function createMonsterSelectionIndex(records: readonly MonsterSelectionRe
       const alreadyHaveAnotherLevel40 = requirements.candidateLevel !== null && requirements.candidateLevel >= 40
         ? level40Copies > 1
         : level40Copies > 0;
-      const alreadyHaveLevel40Twin = twinKey !== undefined && level40FodderTwinKeys.has(twinKey)
-        && (requirements.candidateLevel === null || requirements.candidateLevel < 40);
-      const safeSpecificMonster = alreadyHaveAnotherLevel40 || alreadyHaveLevel40Twin
-        || candidateCopies > 1;
+      /* A Lv. 40 candidate is spare only beside another Lv. 40 copy. Below
+         that, every copy is spare except the one kept back above, and a record
+         holding several copies still has the rest to offer. */
+      const safeSpecificMonster = requirements.candidateLevel !== null && requirements.candidateLevel >= 40
+        ? alreadyHaveAnotherLevel40
+        : !keptBackKeys.has(requirements.candidateKey) || (copiesByKey.get(requirements.candidateKey) ?? 1) > 1;
       const hasNonSecondAwakeningTarget = fodderTiers !== undefined
         && [...fodderTiers].some((tier) => tier !== 3);
       const hasSecondAwakeningTarget = fodderTiers?.has(3) === true;
@@ -153,9 +192,9 @@ export function createMonsterSelectionIndex(records: readonly MonsterSelectionRe
         && (!requirements.familyFullySkilled || familyAllMaxSkilled)
         /* A 2A target can only take another 2A family member as skill-up. A
            non-2A target keeps the game's broader family rule and can take any
-           awakening stage. The second gate protects the only copy of a
-           monster unless the account holds another copy of its lineage or
-           has levelled its same-element collaboration twin. */
+           awakening stage. The second gate keeps one copy of a monster back
+           unless the account has levelled its lineage or its same-element
+           collaboration twin. */
         && (!requirements.fodderMon || (suitableForUnskilledTarget && safeSpecificMonster))
         /* The mirror of the condition above: the monster is already levelled in
            another copy — read the same tier-aware way, so a 2A is not declared

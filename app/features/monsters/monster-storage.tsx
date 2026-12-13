@@ -126,6 +126,8 @@ type StorageMonsterRow = {
   owned: boolean;
   location: StorageLocation;
   locations: StorageLocation[];
+  /** How many of `quantity` stand in each of `locations`. */
+  locationCopies: Partial<Record<StorageLocation, number>>;
   /** Position in the table's own default order, so `#` can sort back to it. */
   ordinal: number;
   quantity: number;
@@ -150,6 +152,34 @@ const storageLocationLabels: Record<StorageLocation, string> = {
   'sealed-summoned': 'Sealed Shrine · Summoned',
   'sealed-normal': 'Sealed Shrine · Normal',
 };
+
+/* Where Fodder mon would rather keep a monster's last copy when its copies are
+   otherwise alike: the Sealed Shrine first, Normal before Summoned, then
+   Monster Storage, and the working Inventory last, so the copy offered as
+   fodder is the one closest to hand. */
+const storageKeepOrder: readonly StorageLocation[] = ['sealed-normal', 'sealed-summoned', 'storage', 'inventory'];
+
+function storageKeepRank(row: StorageMonsterRow): number {
+  return row.locations.reduce((best, location) => Math.min(best, storageKeepOrder.indexOf(location)), storageKeepOrder.length);
+}
+
+/**
+ * The row as Fodder mon shows it once the kept copy is taken out: one copy
+ * fewer, gone from the place it was kept in. `undefined` when the kept copy
+ * was all the row held.
+ */
+function withoutKeptCopy(row: StorageMonsterRow): StorageMonsterRow | undefined {
+  if (row.quantity <= 1) return undefined;
+  const kept = storageKeepOrder.find((location) => (row.locationCopies[location] ?? 0) > 0);
+  if (kept === undefined) return { ...row, quantity: row.quantity - 1 };
+  const left = (row.locationCopies[kept] ?? 0) - 1;
+  return {
+    ...row,
+    quantity: row.quantity - 1,
+    locationCopies: { ...row.locationCopies, [kept]: left },
+    locations: left > 0 ? row.locations : row.locations.filter((location) => location !== kept),
+  };
+}
 
 function storageLocationText(row: StorageMonsterRow): string {
   return row.locations.map((location) => storageLocationLabels[location]).join(' / ');
@@ -184,12 +214,13 @@ function mergeStorageRows(rows: readonly StorageMonsterRow[]): StorageMonsterRow
   for (const row of rows) {
     const existing = rowsByMergeKey.get(storageMergeKey(row));
     if (!existing) {
-      const copy = { ...row, locations: [row.location] };
+      const copy = { ...row, locations: [row.location], locationCopies: { [row.location]: row.quantity } };
       rowsByMergeKey.set(storageMergeKey(row), copy);
       merged.push(copy);
       continue;
     }
     existing.quantity += row.quantity;
+    existing.locationCopies[row.location] = (existing.locationCopies[row.location] ?? 0) + row.quantity;
     existing.locations = storageLocationOptions.filter((location) =>
       existing.locations.includes(location) || row.location === location);
     /* A real unit gives the merged row a useful copy overlay; a shrine stack
@@ -356,6 +387,7 @@ export function MonsterStorage({ monsters, snapshot, preferences, onOpenMonster 
         owned: monster.unit_id !== undefined && monster.unit_id !== null,
         location,
         locations: [location],
+        locationCopies: {},
         ordinal: 0,
         quantity: storageEntryQuantity(monster, location),
         name: presentation.name,
@@ -387,11 +419,26 @@ export function MonsterStorage({ monsters, snapshot, preferences, onOpenMonster 
      the same verdict however the Location boxes are set. Build either index
      from `visible` and that stops being true. */
   const monsterSelection = useMemo(() => createMonsterSelectionIndex(rows.map((row) => ({
+    key: row.unitId,
     masterId: row.masterId,
     level: row.level,
     maxSkilled: row.maxSkilled,
+    skillUps: row.currentSkillUps,
     copies: row.quantity,
+    keepRank: storageKeepRank(row),
   }))), [rows]);
+
+  /* Fodder mon keeps one copy back where nothing levelled stands for the
+     monster. A row holding that copy and others stays, showing only what it
+     offers; this runs before the Location boxes, so a row whose only copy
+     elsewhere is the kept one does not answer for that place. */
+  const candidateRows = useMemo(() => (fodderMon
+    ? rows.flatMap((row) => {
+      if (!monsterSelection.keptBack(row.unitId)) return [row];
+      const offered = withoutKeptCopy(row);
+      return offered ? [offered] : [];
+    })
+    : rows), [fodderMon, monsterSelection, rows]);
 
   /* `rows` is the unfiltered set, so the tally spans all four locations. It
      counts one exact form, though: an awakened copy does not inherit the
@@ -420,7 +467,7 @@ export function MonsterStorage({ monsters, snapshot, preferences, onOpenMonster 
     return withHigherAwakenings(named, rows.map((row) => row.masterId));
   }, [rows, search]);
 
-  const visible = useMemo(() => rows.filter((row) => {
+  const visible = useMemo(() => candidateRows.filter((row) => {
       /* A row whose level the export never states is visible for the complete
          1–40 range, but cannot honestly match a narrower interval. Summoned
          stacks are no longer such a row: `sealedStackDefaults` gives them the
@@ -449,6 +496,7 @@ export function MonsterStorage({ monsters, snapshot, preferences, onOpenMonster 
         familyFullySkilled,
         fodderMon,
         notNeeded,
+        candidateKey: row.unitId,
         candidateLevel: row.level,
       })) return false;
       /* Skill-ups are a priority for the copies the user has raised to Lv. 40.
@@ -460,7 +508,7 @@ export function MonsterStorage({ monsters, snapshot, preferences, onOpenMonster 
       if (minimumQuantityEnabled && storageCopies.copies(row.masterId) < minimumQuantity) return false;
       return searchedMasterIds === undefined || searchedMasterIds.has(row.masterId);
     }),
-  [alreadyHaveLevel40, familyFullySkilled, fodderMon, maximumLevel, minimumLevel, minimumQuantity, minimumQuantityEnabled, monsterSelection, needsSkillUps, notNeeded, rows, searchedMasterIds, selectedArchetypes, selectedElements, selectedGrades, selectedLocations, storageCopies]);
+  [alreadyHaveLevel40, candidateRows, familyFullySkilled, fodderMon, maximumLevel, minimumLevel, minimumQuantity, minimumQuantityEnabled, monsterSelection, needsSkillUps, notNeeded, searchedMasterIds, selectedArchetypes, selectedElements, selectedGrades, selectedLocations, storageCopies]);
 
   /* The table opens in its default order, which `#` also sorts back to. The
      tiebreak keeps equal rows in that same order rather than letting them
@@ -575,7 +623,7 @@ export function MonsterStorage({ monsters, snapshot, preferences, onOpenMonster 
               onChange={(event) => setFilters((current) => ({ ...current, needsSkillUps: event.target.checked }))} />
             <span>Needs skill-ups</span>
           </label>
-          <label className="checkbox-row" title="Copies below Lv. 40 that can skill up a Lv. 40 family member still short of max. Your only copy of a mon stays out until you have levelled one">
+          <label className="checkbox-row" title="Copies below Lv. 40 that can skill up a Lv. 40 family member still short of max. Until you have a mon at Lv. 40, one copy of it stays out: the most levelled, else the one furthest into the Sealed Shrine">
             <Input type="checkbox" checked={fodderMon}
               onChange={(event) => setFilters((current) => ({ ...current, fodderMon: event.target.checked }))} />
             <span>Fodder mon</span>

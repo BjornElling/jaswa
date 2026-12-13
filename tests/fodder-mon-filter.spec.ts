@@ -19,19 +19,61 @@ test('Fodder mon finds safe family fodder and keeps 2A fodder at 2A', async ({ p
 
   await filterGroup.getByRole('checkbox', { name: 'Fodder mon' }).check();
 
-  /* The Fire 2A pair is one level-one row with quantity two. The unawakened
-     Fairy is valid fodder for the incomplete awakened Fairy, and the two
-     Choco Knight copies are valid fodder for the incomplete Praline family.
-     The lone Water and Fire Madeleine Cookies have no levelled copy of their
-     element in either release. */
+  /* The Fire 2A pair is one level-one row with quantity two, and so are the
+     two Fire Choco Knights. Neither lineage has a Lv. 40, so each keeps one
+     copy back and offers the other: both rows read ×1. The unawakened Fairy
+     is valid fodder for the incomplete awakened Fairy, whose Lv. 40 means
+     nothing is kept back. The lone Water and Fire Madeleine Cookies have no
+     levelled copy of their element in either release. */
   await expect(table.locator('tbody tr')).toHaveCount(3);
-  await expect(table.locator('tbody')).toContainText('Iselia (2A)');
-  await expect(table.locator('tbody')).toContainText('×2');
+  const rows = table.locator('tbody tr');
+  await expect(rows.filter({ hasText: 'Iselia (2A)' })).toContainText('×1');
+  await expect(rows.filter({ hasText: 'Choco Knight (Fire)' })).toContainText('×1');
+  await expect(table.locator('tbody')).not.toContainText('×2');
   await expect(table.locator('tbody')).toContainText('Fairy');
-  await expect(table.locator('tbody')).toContainText('Choco Knight (Fire)');
   await expect(table.locator('tbody')).not.toContainText('Elucia (2A)');
   await expect(table.locator('tbody')).not.toContainText('Elucia');
   await expect(table.locator('tbody')).not.toContainText('Madeleine Cookie');
+});
+
+test('Fodder mon keeps one copy back, the Sealed Shrine Normal one first', async ({ page }, testInfo) => {
+  await page.goto('/');
+  await expect(page.getByText('Preparing your local workspace…')).toBeHidden();
+  const monster = (masterId: number, unitId: number, level: number) => ({
+    unit_id: unitId, wizard_id: 7, unit_master_id: masterId, unit_level: level, class: 4,
+    con: 600, atk: 600, def: 600, spd: 100, critical_rate: 15, critical_damage: 50, resist: 15, accuracy: 0,
+    skills: [[1, 1]],
+  });
+  /* An unskilled Lv. 40 Fire Elucia wants fodder; three unlevelled Wind
+     Fairies, one in each place, are alike in every other way, and no Wind
+     Fairy is at Lv. 40. The Normal tab's copy is the one kept. It shares a row
+     with the identical Inventory copy, which stays, one copy fewer. */
+  const profile = {
+    wizard_id: 7,
+    unit_list: [monster(10112, 901, 40), monster(10103, 902, 1)],
+    unit_storage_list: [{ unit_master_id: 10103, quantity: 1, class: 4 }],
+    unit_storage_normal_list: [monster(10103, 903, 1)],
+    runes: [],
+  };
+  await page.locator('input[type="file"][accept="application/json,.json"]').setInputFiles({
+    name: 'kept-copy.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(profile)),
+  });
+  await expect(page.getByText('Currently loaded', { exact: true })).toBeVisible();
+  await page.getByRole('navigation').getByRole('button', { name: 'Monster Usage', exact: true }).click();
+
+  const table = page.getByRole('table', { name: 'Monster numbers' });
+  const rows = table.locator('tbody tr');
+  const merged = rows.filter({ hasText: 'Inventory / Sealed Shrine · Normal' });
+  await expect(merged).toContainText('×2');
+  await expect(rows.filter({ hasText: 'Sealed Shrine · Summoned' })).toContainText('×1');
+  await page.screenshot({ path: testInfo.outputPath('before.png') });
+  await page.getByRole('group', { name: 'Only show Numbers monsters if' })
+    .getByRole('checkbox', { name: 'Fodder mon' }).check();
+  await page.screenshot({ path: testInfo.outputPath('after.png') });
+  await expect(rows).toHaveCount(2);
+  await expect(table.locator('tbody')).not.toContainText('Sealed Shrine · Normal');
+  await expect(rows.filter({ hasText: 'Inventory' })).toContainText('×1');
+  await expect(rows.filter({ hasText: 'Sealed Shrine · Summoned' })).toContainText('×1');
 });
 
 for (const [targetId, candidateId, candidateName, candidatePortrait] of [

@@ -9,23 +9,38 @@ try {
   const { createMonsterCopyIndex, createMonsterSelectionIndex } = await server.ssrLoadModule('/app/domain/monsters/monster-selection.ts');
   const { monsterIdentity, monsterIdentityId, monsterSkillFamilyId } = await server.ssrLoadModule('/app/domain/monsters/monster-identity.ts');
   const { collaborationSpecies } = await server.ssrLoadModule('/app/domain/monsters/monster-species.ts');
+  /* Most cases below ask about a monster, not a row: each record gets a key,
+     and a question names the first record of that monster at that level, or a
+     record the index does not hold when the candidate is hypothetical. */
+  const selectionIndex = (records) => {
+    const full = records.map((record, at) => ({ key: `record-${at}`, skillUps: 0, keepRank: 0, ...record }));
+    const index = createMonsterSelectionIndex(full);
+    return {
+      keptBack: index.keptBack,
+      matches: (masterId, requirements) => index.matches(masterId, {
+        candidateKey: full.find((record) => String(record.masterId) === String(masterId)
+          && (requirements.candidateLevel === null || record.level === requirements.candidateLevel))?.key ?? 'not-held',
+        ...requirements,
+      }),
+    };
+  };
   const haveLevel40 = { alreadyHaveLevel40: true, familyFullySkilled: false, fodderMon: false, notNeeded: false, candidateLevel: null };
   const familyMaxSkilled = { alreadyHaveLevel40: false, familyFullySkilled: true, fodderMon: false, notNeeded: false, candidateLevel: null };
   const both = { alreadyHaveLevel40: true, familyFullySkilled: true, fodderMon: false, notNeeded: false, candidateLevel: null };
 
-  const trevor = createMonsterSelectionIndex([{ masterId: 20012, level: 40, maxSkilled: true, copies: 1 }]);
+  const trevor = selectionIndex([{ masterId: 20012, level: 40, maxSkilled: true, copies: 1 }]);
   assert.equal(trevor.matches(20002, haveLevel40), true,
     'a Lv. 40 Trevor must satisfy Neostone Fighter (Fire) ownership');
   assert.equal(trevor.matches(20002, both), true,
     'a max-skilled Lv. 40 Trevor must satisfy both Neostone Fighter conditions');
 
-  const unskilledTrevor = createMonsterSelectionIndex([{ masterId: 20012, level: 40, maxSkilled: false, copies: 1 }]);
+  const unskilledTrevor = selectionIndex([{ masterId: 20012, level: 40, maxSkilled: false, copies: 1 }]);
   assert.equal(unskilledTrevor.matches(20002, familyMaxSkilled), false,
     'one unskilled Lv. 40 family member must fail the family condition');
   assert.equal(unskilledTrevor.matches(20002, both), false,
     'two enabled conditions must combine with AND');
 
-  const ryu = createMonsterSelectionIndex([{ masterId: 24012, level: 40, maxSkilled: true, copies: 1 }]);
+  const ryu = selectionIndex([{ masterId: 24012, level: 40, maxSkilled: true, copies: 1 }]);
   assert.equal(ryu.matches(24502, both), false,
     'RYU does not satisfy the generic Striker ownership condition');
   assert.equal(ryu.matches(24502, familyMaxSkilled), true,
@@ -33,11 +48,11 @@ try {
 
   assert.equal(monsterIdentityId(10101), monsterIdentityId(10131),
     'an unawakened monster and its second awakening must share one identity');
-  const secondAwakening = createMonsterSelectionIndex([{ masterId: 10131, level: 40, maxSkilled: true, copies: 1 }]);
+  const secondAwakening = selectionIndex([{ masterId: 10131, level: 40, maxSkilled: true, copies: 1 }]);
   assert.equal(secondAwakening.matches(10101, both), true,
     'a Lv. 40 second awakening must satisfy both conditions for its base form');
 
-  const noLevel40 = createMonsterSelectionIndex([{ masterId: 20012, level: 39, maxSkilled: true, copies: 1 }]);
+  const noLevel40 = selectionIndex([{ masterId: 20012, level: 39, maxSkilled: true, copies: 1 }]);
   assert.equal(noLevel40.matches(20002, familyMaxSkilled), false,
     'a family with no Lv. 40 monster must not pass merely because it is empty');
 
@@ -63,7 +78,7 @@ try {
   assert.equal(threeStages.copies(10101), 12, 'the unawakened stack counts only itself');
   assert.equal(threeStages.copies(10111), 1, 'an awakened copy does not count its unawakened stack');
   assert.equal(threeStages.copies(10131), 1, 'a second awakening does not count its lesser stages');
-  const awakened = createMonsterSelectionIndex([{ masterId: 10111, level: 40, maxSkilled: true, copies: 1 }]);
+  const awakened = selectionIndex([{ masterId: 10111, level: 40, maxSkilled: true, copies: 1 }]);
   assert.equal(awakened.matches(10101, both), true,
     'a Lv. 40 awakened copy must satisfy both conditions for its unawakened form');
   assert.equal(createMonsterCopyIndex([
@@ -81,7 +96,7 @@ try {
      need skill-ups. A unique specific monster stays out, while a duplicate or
      an already-levelled specific monster is useful. A 2A target narrows the
      acceptable candidates to 2A forms of that family. */
-  const fodder = createMonsterSelectionIndex([
+  const fodder = selectionIndex([
     { masterId: 10111, level: 40, maxSkilled: false, copies: 1 },
     { masterId: 10112, level: 40, maxSkilled: true, copies: 1 },
     { masterId: 10113, level: 1, maxSkilled: false, copies: 2 },
@@ -102,7 +117,7 @@ try {
 
   /* Skill-up eligibility crosses elements, but safeguarding a lone copy
      still takes a levelled copy of its own element. */
-  const madeleineFamily = createMonsterSelectionIndex([
+  const madeleineFamily = selectionIndex([
     { masterId: 27113, level: 40, maxSkilled: false, copies: 1 },
     { masterId: 26611, level: 1, maxSkilled: false, copies: 1 },
     { masterId: 26612, level: 1, maxSkilled: false, copies: 1 },
@@ -118,7 +133,7 @@ try {
     'Madeleine Cookie and Choco Knight share a skill-up family');
   assert.notEqual(monsterIdentity(26612).identityId, monsterIdentity(26611).identityId,
     'the canonical identity record must preserve the element distinction');
-  const separateMadeleineFamily = createMonsterSelectionIndex([
+  const separateMadeleineFamily = selectionIndex([
     { masterId: 27113, level: 40, maxSkilled: false, copies: 1 },
     { masterId: 27112, level: 40, maxSkilled: true, copies: 1 },
     { masterId: 26611, level: 1, maxSkilled: false, copies: 1 },
@@ -136,7 +151,7 @@ try {
         `collaboration member ${memberId} must keep a separate monster identity from ${speciesId}`);
       if (entry.collab !== "Frieren: Beyond Journey's End") continue;
       for (const [target, candidate] of [[memberId, speciesId], [speciesId, memberId]]) {
-        const twins = createMonsterSelectionIndex([
+        const twins = selectionIndex([
           { masterId: target, level: 40, maxSkilled: false, copies: 1 },
           { masterId: candidate, level: 1, maxSkilled: false, copies: 1 },
         ]);
@@ -148,14 +163,14 @@ try {
     }
   }
 
-  const ordinaryElementFamily = createMonsterSelectionIndex([
+  const ordinaryElementFamily = selectionIndex([
     { masterId: 10111, level: 40, maxSkilled: false, copies: 1 },
     { masterId: 10102, level: 1, maxSkilled: false, copies: 1 },
   ]);
   assert.equal(ordinaryElementFamily.matches(10102, fodderOnly), false,
     'an ordinary family sibling of another element is not a duplicate');
 
-  const secondAwakeningFodder = createMonsterSelectionIndex([
+  const secondAwakeningFodder = selectionIndex([
     { masterId: 10131, level: 40, maxSkilled: false, copies: 1 },
     { masterId: 10132, level: 1, maxSkilled: false, copies: 2 },
     { masterId: 10101, level: 1, maxSkilled: false, copies: 1 },
@@ -165,7 +180,39 @@ try {
   assert.equal(secondAwakeningFodder.matches(10101, fodderOnly), false,
     'a non-2A family member cannot feed an unskilled 2A target');
 
-  const twoLevel40Copies = createMonsterSelectionIndex([
+  /* One copy is kept back however many there are, while nothing levelled
+     stands for the monster: the most invested copy, and between equals the
+     caller's place preference. */
+  const keptTarget = { masterId: 10112, level: 40, maxSkilled: false, copies: 1 };
+  const twoFresh = selectionIndex([
+    keptTarget,
+    { key: 'summoned', masterId: 10101, level: 1, maxSkilled: false, copies: 1, keepRank: 1 },
+    { key: 'normal', masterId: 10101, level: 1, maxSkilled: false, copies: 1, keepRank: 0 },
+  ]);
+  assert.equal(twoFresh.keptBack('normal'), true, 'the preferred place keeps the copy');
+  assert.equal(twoFresh.keptBack('summoned'), false, 'the other copy is offered');
+  const raw = createMonsterSelectionIndex([
+    { key: 'target', skillUps: 0, keepRank: 9, ...keptTarget },
+    { key: 'summoned', masterId: 10101, level: 1, maxSkilled: false, skillUps: 0, copies: 1, keepRank: 1 },
+    { key: 'normal', masterId: 10101, level: 1, maxSkilled: false, skillUps: 0, copies: 1, keepRank: 0 },
+    { key: 'invested', masterId: 10101, level: 20, maxSkilled: false, skillUps: 0, copies: 1, keepRank: 3 },
+    { key: 'stack', masterId: 10103, level: 1, maxSkilled: false, skillUps: 0, copies: 2, keepRank: 1 },
+  ]);
+  const fodderFor = (key) => ({ ...fodderOnly, candidateKey: key });
+  assert.equal(raw.matches(10101, fodderFor('invested')), false, 'the most levelled copy is kept, wherever it stands');
+  assert.equal(raw.matches(10101, fodderFor('normal')), true, 'with a levelled copy kept, a fresh one is fodder');
+  assert.equal(raw.matches(10101, fodderFor('summoned')), true, 'every copy but the kept one is fodder');
+  assert.equal(raw.keptBack('stack'), true, 'a lone stack holds the kept copy');
+  assert.equal(raw.matches(10103, fodderFor('stack')), true, 'a stack still offers the copies beyond the kept one');
+  const levelledLineage = selectionIndex([
+    keptTarget,
+    { masterId: 10111, level: 40, maxSkilled: true, copies: 1 },
+    { masterId: 10101, level: 1, maxSkilled: false, copies: 1 },
+  ]);
+  assert.equal(levelledLineage.keptBack('record-2'), false, 'a Lv. 40 of the lineage keeps nothing back');
+  assert.equal(levelledLineage.matches(10101, fodderOnly), true, 'so even a lone copy is fodder');
+
+  const twoLevel40Copies = selectionIndex([
     { masterId: 10111, level: 40, maxSkilled: false, copies: 1 },
     { masterId: 10112, level: 40, maxSkilled: true, copies: 1 },
     { masterId: 10112, level: 40, maxSkilled: false, copies: 1 },
@@ -176,7 +223,7 @@ try {
   /* Not needed mirrors Fodder mon: a levelled copy exists and no Lv. 40 of the
      family has a skill left to take, so there is nothing for this one to feed. */
   const notNeededOnly = { alreadyHaveLevel40: false, familyFullySkilled: false, fodderMon: false, notNeeded: true, candidateLevel: 1 };
-  const finishedFamily = createMonsterSelectionIndex([
+  const finishedFamily = selectionIndex([
     { masterId: 10111, level: 40, maxSkilled: true, copies: 1 },
     { masterId: 10101, level: 1, maxSkilled: false, copies: 1 },
     { masterId: 10102, level: 1, maxSkilled: false, copies: 1 },
@@ -189,7 +236,7 @@ try {
     'the only Lv. 40 copy must not count itself as the levelled one');
   assert.equal(fodder.matches(10101, notNeededOnly), false,
     'a family with an unskilled Lv. 40 still needs its fodder');
-  assert.equal(createMonsterSelectionIndex([
+  assert.equal(selectionIndex([
     { masterId: 10111, level: 40, maxSkilled: true, copies: 1 },
     { masterId: 10131, level: 1, maxSkilled: false, copies: 1 },
   ]).matches(10131, notNeededOnly), false, 'a Lv. 40 1A does not make its 2A spare');

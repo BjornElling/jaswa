@@ -124,11 +124,19 @@ Lv. 40 copy that needs skill-ups. Skill-up groups follow Swarfarm and include
 both collaboration and original releases where the game shares the group. A
 second-awakened target takes only second-awakened material from its group.
 
-The filter protects a lone candidate unless the account has already levelled
-that lineage or its same-element alternate release to Lv. 40. Two unlevelled
-copies qualify as duplicates when they share an owned lineage, with second
-awakenings counted separately for second-awakened candidates. The quantity
-column still counts each release under its own name.
+**Developer decision, December 13, 2026.** Until the account has levelled a
+lineage or its same-element alternate release to Lv. 40, the filter keeps **one
+copy** of that lineage back, however many there are — two fresh copies offer
+one, not two. Second awakenings form their own scope for second-awakened
+candidates, as before. The copy kept is the one worth most: the highest level,
+then the furthest awakening, then the most skill-ups; only between otherwise
+equal copies does the place decide, kept in this order — Sealed Shrine ·
+Normal, Sealed Shrine · Summoned, Monster Storage, Inventory — so the fodder
+offered is the copy closest to hand. A row that merges the kept copy with
+others stays, one copy fewer and without the place the kept copy stood in;
+that happens before the Location boxes are read. `keptBack` in
+`monster-selection.ts` is the rule and `verify:monster-selection` holds it. The
+quantity column still counts each release under its own name.
 
 ## 5. The artifact recommendation figures add up
 
