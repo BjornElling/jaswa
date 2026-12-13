@@ -395,7 +395,7 @@ label[for] {
 .type-caption, .slot-label, .editor-slot-label, .target dt, .choice-legend,
 .field-compact > span,
 .role-type, .overlay-provenance, .game-statistics-part-title,
-.overlay-stat-current, .overlay-slot-name, .engraved-rune-level, .engraved-artifact-class,
+.overlay-stat-current, .overlay-slot-name, .lead-accuracy-caption > span, .engraved-rune-level, .engraved-artifact-class,
 .speed-lane-turn text, .speed-lane-figure,
 /* A calculation's report is about the answer, not the answer itself, so it
    speaks at the size of the estimate above it rather than the figures below. */
@@ -5796,6 +5796,9 @@ tr[data-opens-row] .monster-link:hover:not(:focus-visible) .monster-name { color
 /* Always rendered, whatever it says: the three wordings sit on one line of a
    height, so a block cannot resize when its provenance changes. */
 .overlay-provenance { margin: 0; color: var(--text-muted); min-height: 1lh; }
+/* An empty note still has a line to align on, or its heading, aligned by
+   baseline, sits lower than one whose note has words. */
+.overlay-provenance:empty::before { content: '\00a0'; }
 
 /* A fixed label column, the gear grid's too, so every answer on the left starts
    on one vertical line. */
@@ -5974,7 +5977,7 @@ tr[data-opens-row] .monster-link:hover:not(:focus-visible) .monster-name { color
    lines reserve: nothing ever replaces these three fields. */
 .overlay-leads-fields.combat-bonus-fields { min-height: 0; }
 .combat-bonus-fields .overlay-lead-grid { margin-bottom: 0; }
-.overlay-leads-fields {
+.overlay-leads-fields, .rune-optimization-leads-head, .lead-accuracy-caption {
   --lead-field: calc(3ch + 2 * var(--s3) + 2px);
   --lead-columns: 7ch var(--lead-field) var(--glyph-small);
   --lead-line: calc(7ch + var(--lead-field) + var(--glyph-small) + 2 * var(--s2));
@@ -5983,6 +5986,41 @@ tr[data-opens-row] .monster-link:hover:not(:focus-visible) .monster-name { color
      both, and the two lists Scenario adds did not: each sat in one lead's width
      with its wider lines spilling over the other and into the next block. */
   --team-lead-line: calc(2 * var(--glyph-small) + 12ch + 17ch + 3 * var(--s3));
+}
+/* Rune Optimization's heading for the block, laid out as the overlay's section
+   heading, whose note the artifact lines' caption is in both. */
+.rune-optimization-leads-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+/* `Incl.` over `ACC`, centred on the boxes' column: measured from the heading's
+   start, which is the lines' start, in the lines' own type so the line width
+   comes out the same, and out of the flow so the heading keeps one line's
+   height. A box is 16px at the start of its column; its centre is 8px in. */
+:is(.overlay-block-head, .rune-optimization-leads-head):has(.lead-accuracy-caption) { position: relative; }
+.lead-accuracy-caption {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: calc(var(--team-lead-line) - var(--glyph-small) + 8px);
+  font-size: var(--type-body);
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+/* Above the overlay heading's rule, on the heading's line. */
+.overlay-block-head .lead-accuracy-caption { bottom: var(--s2); }
+.lead-accuracy-caption > span {
+  display: grid;
+  justify-items: center;
+  line-height: 1.1;
+  transform: translateX(50%);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.overlay-leads-fields {
   /* One fixed width, the wider of the two forms, so Scenario's fields and a
      preset's lines take the same box and switching between them moves nothing. */
   display: grid;

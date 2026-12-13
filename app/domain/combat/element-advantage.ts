@@ -20,8 +20,27 @@ const beats: Readonly<Record<Element, Element>> = {
 /** Why a copy always has element advantage in an area, where it does. */
 export type AreaElementAdvantage = { area: string; enemy: Element };
 
-/** Why the switch is held, for its title; none where the profile decides it. */
-export function elementAdvantageHeld(team: { elementAdvantage: AreaElementAdvantage | null }): string | undefined {
+/**
+ * Species whose own passive gives every attack element advantage, in every
+ * fight: Water Ifrit and Theomars, its awakened form ("Elemental King": "Always
+ * gains attribute advantage when attacking an enemy"). Read off every skill
+ * Swarfarm lists on December 13, 2026. No other skill qualifies: Bael, Kassandra,
+ * Eleni, Cichlid, the two Fire and Dark Gojos and Werners, Zenitsu and Qilin
+ * Slasher have it on one skill only; Mayasura and Odin only once a stack is full;
+ * Hwoarang and Taebaek only when attacked, which lends their own hits nothing.
+ */
+const ownElementAdvantage: ReadonlyMap<string, string> = new Map([
+  ['19201', 'Elemental King'], ['19211', 'Elemental King'],
+]);
+
+/**
+ * Why the switch is held, for its title; none where the profile decides it. A
+ * species' own passive holds it everywhere, Scenario included; an area's one
+ * element holds it in that area's presets.
+ */
+export function elementAdvantageHeld(team: { elementAdvantage: AreaElementAdvantage | null }, masterId: unknown): string | undefined {
+  const passive = ownElementAdvantage.get(String(masterId ?? ''));
+  if (passive !== undefined) return `${passive} gives every attack element advantage`;
   const held = team.elementAdvantage;
   return held ? `Every monster in ${held.area} is ${held.enemy}` : undefined;
 }

@@ -255,7 +255,7 @@ export function MonsterStats({ monsters, gameData, snapshot, presets, preference
       const team = teamBonusesFor(preset, presets, unitId, items, roster);
       const figures = monsterTargetFigures(monster, {
         alwaysCrits: stated?.alwaysCrits ?? false,
-        alwaysElementAdvantage: fightElementAdvantage(team, stated),
+        alwaysElementAdvantage: fightElementAdvantage(team, stated, monster.unit_master_id),
         combatModifiers: stated?.combatModifiers,
         leads: fightLeads(team, stated),
         teammateSets: team.teammateSets,

@@ -12,8 +12,9 @@ import { fileURLToPath } from 'node:url';
  */
 const fixture = fileURLToPath(new URL('./fixtures/speed-account.json', import.meta.url));
 
-async function open(page: Page) {
+async function open(page: Page, masterOfCopy2?: number) {
   const source = JSON.parse(readFileSync(fixture, 'utf8'));
+  if (masterOfCopy2 !== undefined) source.unit_list.find((unit: { unit_id: number }) => unit.unit_id === 2).unit_master_id = masterOfCopy2;
   source.deck_list = [{ deck_type: 24, deck_seq: 101, unit_id_list: [1, 2, 3, 6, 0], leader_unit_id: 1, equip: null }];
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto('/');
@@ -74,4 +75,28 @@ test("a monster beating Giant's Keep's element always has advantage there, held"
   await page.getByLabel('Monster', { exact: true }).selectOption('1');
   await expect(advantage).not.toBeChecked();
   await expect(advantage).toBeEnabled();
+});
+
+/* Theomars' Elemental King gives every attack element advantage, so his switch is
+   held in every preset, even a Water area his Water does not beat, and in Scenario. */
+test('Theomars always has element advantage, held everywhere', async ({ page }, testInfo) => {
+  await open(page, 19211);
+  const fight = page.getByRole('region', { name: 'Requirements for this calculation' }).locator('.rune-optimization-fight');
+  const advantage = fight.getByRole('checkbox', { name: 'Always element advantage' });
+  const reason = 'Elemental King gives every attack element advantage';
+  for (const preset of ['deck-24-101', 'scenario']) {
+    await page.getByLabel('Preset', { exact: true }).selectOption(preset);
+    await page.getByLabel('Monster', { exact: true }).selectOption('2');
+    await expect(advantage).toBeChecked();
+    await expect(advantage).toBeDisabled();
+    await expect(fight.getByTitle(reason)).toHaveCount(1);
+  }
+  await expect(page.locator('.stat-range[data-figure="criRate"]').getByTitle(/Element advantage \+15%/)).toHaveCount(1);
+  await page.screenshot({ path: testInfo.outputPath('optimization-theomars.png') });
+
+  await page.getByRole('button', { name: 'Open profile', exact: true }).click();
+  const held = page.getByRole('dialog').getByRole('checkbox', { name: 'Always element advantage' });
+  await expect(held).toBeChecked();
+  await expect(held).toBeDisabled();
+  await page.screenshot({ path: testInfo.outputPath('overlay-theomars.png') });
 });

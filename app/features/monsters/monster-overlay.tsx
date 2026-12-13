@@ -27,7 +27,7 @@ import { usePresets } from '../../ui/presets-context';
 import { accountItems, scenarioPresetId, monsterInPreset } from '../../domain/placements/presets';
 import { noTeamBonuses, rosterOf, teamBonusesFor } from '../../domain/combat/team-leads';
 import { elementAdvantageHeld } from '../../domain/combat/element-advantage';
-import { AreaLines, LeadFields, TeamLeads } from './fight-conditions';
+import { AreaLines, ArtifactAccuracyCaption, LeadFields, TeamLeads } from './fight-conditions';
 import type { ArtifactAccuracyChoice } from './fight-conditions';
 import { withSkillAccuracy } from '../../domain/combat/combat-stat-modifiers';
 import { CombatBuffFields, CustomBonusFields } from './combat-modifier-fields';
@@ -102,7 +102,7 @@ const targetRows: ReadonlyArray<{ key: keyof MonsterStatTargets; label: string }
 /* `clip` is for a title that changes with a choice: it ends in an ellipsis rather
    than wrap, and is named whole on hover. `hint` is what the title is about when
    the line has no room to say it. */
-function Section({ title, clip, hint, note, children }: { title: string; clip?: boolean; hint?: string; note?: string; children: ReactNode }) {
+function Section({ title, clip, hint, note, children }: { title: string; clip?: boolean; hint?: string; note?: ReactNode; children: ReactNode }) {
   return <section className="overlay-block">
     <header className="overlay-block-head">
       <h3 className={`overlay-block-title${clip ? ' overlay-block-title-contextual' : ''}`} title={hint ?? (clip ? title : undefined)}>{title}</h3>
@@ -599,10 +599,10 @@ export function MonsterOverlay({ target, game, snapshot, general, profiles, pres
                   (checked) => change((state) => ({ ...state, allowIntangibleRunes: checked })))}
                 {toggle('Always element advantage', resolved.alwaysElementAdvantage,
                   (checked) => change((state) => ({ ...state, alwaysElementAdvantage: checked })),
-                  elementAdvantageHeld(team))}
+                  elementAdvantageHeld(team, masterId))}
               </div>
             </Section>
-            <Section title="Leads and bonuses">
+            <Section title="Leads and bonuses" note={<ArtifactAccuracyCaption choice={artifactAccuracy} />}>
               {team.leads.scenario
                 ? <LeadFields values={statedLeads(draft)} reading={team.leads} names={leaderNames}
                   artifactAccuracy={artifactAccuracy} general={general}

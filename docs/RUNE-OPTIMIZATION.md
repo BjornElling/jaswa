@@ -170,6 +170,10 @@ beats it has element advantage as a fact of the area, not a profile answer
 (`element-advantage.ts`, `TeamBonuses.elementAdvantage`): the switch is ticked and
 disabled here and in the profile, its title names the area and element, and Monster Overview
 counts it too. Nothing is stored, so the profile's own answer returns in every other area.
+A species whose own passive gives every attack element advantage holds the switch the
+same way in every preset, Scenario included, its title naming the passive. Only Water
+Ifrit and Theomars (*Elemental King*) qualify; `element-advantage.ts` records why every
+other "attribute advantage" in the game's skill texts does not.
 
 **Buffs and custom bonuses** start from the monster's profile. An edit on Rune
 Optimization applies to the question on screen. ATK, DEF and SPD buffs increase the

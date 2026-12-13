@@ -41,21 +41,29 @@ async function open(page: Page, withArtifact = true, replacing = false) {
 
 const accuracyLines = (scope: ReturnType<Page['locator']>) => scope.locator('.overlay-team-lead[data-source="artifact"]');
 
-/* The boxes' quiet heading: once, above the first box, flush with its right edge
-   and clear of the box itself. The lines' text above is unchanged by it. */
-async function expectCaptionOverBoxes(scope: ReturnType<Page['locator']>) {
-  await expect(accuracyLines(scope).first()).toHaveAttribute('data-caption', 'Incl. ACC');
-  await expect(scope.locator('.overlay-team-lead[data-caption]')).toHaveCount(1);
-  const { labelBottom, labelRight, boxTop, boxRight } = await accuracyLines(scope).first().evaluate((line) => {
-    const row = line.getBoundingClientRect();
-    const box = line.querySelector('input[type="checkbox"]')!.getBoundingClientRect();
-    const label = getComputedStyle(line, '::before');
-    return { labelBottom: row.bottom - parseFloat(label.bottom), labelRight: row.right - parseFloat(label.right),
-      boxTop: box.top, boxRight: box.right };
-  });
-  expect(labelBottom).toBeLessThanOrEqual(boxTop + 1);
-  expect(Math.abs(labelRight - boxRight)).toBeLessThan(2);
+/* The boxes' quiet heading: `Incl.` directly over `ACC`, the lower word on the
+   block heading's line, both centred on the boxes, and the heading a line high. */
+async function expectCaptionOverBoxes(heading: ReturnType<Page['locator']>, head: ReturnType<Page['locator']>,
+  scope: ReturnType<Page['locator']>) {
+  const words = head.locator('.lead-accuracy-caption > span > span');
+  await expect(words).toHaveText(['Incl.', 'ACC']);
+  const [title, upper, lower, box] = await Promise.all([heading.boundingBox(), words.nth(0).boundingBox(),
+    words.nth(1).boundingBox(), accuracyLines(scope).first().getByRole('checkbox').boundingBox()]);
+  expect(title && upper && lower && box).toBeTruthy();
+  if (!title || !upper || !lower || !box) return;
+  const centre = (rect: { x: number; width: number }) => rect.x + rect.width / 2;
+  expect(upper.y + upper.height).toBeLessThanOrEqual(lower.y + 1);
+  expect(Math.abs(lower.y + lower.height - (title.y + title.height))).toBeLessThan(4);
+  expect(Math.abs(centre(upper) - centre(box))).toBeLessThan(1.5);
+  expect(Math.abs(centre(lower) - centre(box))).toBeLessThan(1.5);
 }
+const optimizationHead = (page: Page) =>
+  page.getByRole('region', { name: 'Requirements for this calculation' }).locator('.rune-optimization-leads-head');
+const optimizationCaption = (page: Page) => [optimizationHead(page).locator('.filter-label'), optimizationHead(page)] as const;
+const overlayCaption = (dialog: ReturnType<Page['locator']>) => {
+  const head = dialog.locator('.overlay-block-head').filter({ hasText: 'Leads and bonuses' });
+  return [head.locator('.overlay-block-title'), head] as const;
+};
 
 test('a skill Accuracy line is named under the leads, in their columns, and counted nowhere unticked', async ({ page }, testInfo) => {
   await open(page);
@@ -74,9 +82,10 @@ test('a skill Accuracy line is named under the leads, in their columns, and coun
   const columns = await leads.getByRole('listitem').evaluateAll((lines) => lines.map((line) =>
     [...line.children].slice(0, 3).map((cell) => Math.round(cell.getBoundingClientRect().x))));
   expect(new Set(columns.map((line) => line.join(','))).size).toBe(1);
-  await expectCaptionOverBoxes(fight);
+  await expectCaptionOverBoxes(...optimizationCaption(page), fight);
+  const headWith = await optimizationHead(page).boundingBox();
+  const fightWith = await fight.boundingBox();
   await page.screenshot({ path: testInfo.outputPath('optimization-accuracy.png') });
-  await fight.screenshot({ path: testInfo.outputPath('optimization-fight.png') });
 
   /* The monster overlay's preset reads the same lines, and the ACC range names no artifact. */
   await page.getByRole('button', { name: 'Open profile', exact: true }).click();
@@ -84,9 +93,13 @@ test('a skill Accuracy line is named under the leads, in their columns, and coun
   await expect(dialog.getByRole('list', { name: 'Leads and bonuses' }).getByRole('listitem'))
     .toHaveText(['ATK30%', 'ATK21%', 'HP33%', 'ACC (S2)+6%', 'ACC (S3)+5%']);
   await expect(dialog.locator('.stat-range[data-figure="acc"]').getByTitle(/Skill/)).toHaveCount(0);
-  await expectCaptionOverBoxes(dialog);
+  await expectCaptionOverBoxes(...overlayCaption(dialog), dialog);
+  /* Its heading stays on the line of the headings beside it, whose notes are empty. */
+  const headingTops = await dialog.locator('.overlay-block-title').filter({ hasText: /^(Settings|Leads and bonuses)$/ })
+    .evaluateAll((titles) => titles.map((title) => Math.round(title.getBoundingClientRect().top)));
+  expect(headingTops).toHaveLength(2);
+  expect(new Set(headingTops).size).toBe(1);
   await page.screenshot({ path: testInfo.outputPath('overlay-accuracy.png') });
-  await dialog.getByRole('group', { name: 'Leads and bonuses' }).screenshot({ path: testInfo.outputPath('overlay-leads.png') });
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
 
   /* Scenario's typed leads keep their fields, with the artifact's lines beneath. */
@@ -96,9 +109,8 @@ test('a skill Accuracy line is named under the leads, in their columns, and coun
   await expect(dialog.getByRole('group', { name: 'Leads and bonuses' }).getByRole('spinbutton')).toHaveCount(4);
   await expect(dialog.getByRole('list', { name: 'Artifact skill accuracy' }).getByRole('listitem'))
     .toHaveText(['ACC (S2)+6%', 'ACC (S3)+5%']);
-  await expectCaptionOverBoxes(dialog);
+  await expectCaptionOverBoxes(...overlayCaption(dialog), dialog);
   await page.screenshot({ path: testInfo.outputPath('scenario-accuracy.png') });
-  await dialog.getByRole('group', { name: 'Leads and bonuses' }).screenshot({ path: testInfo.outputPath('scenario-leads.png') });
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
 
   /* A copy without such an artifact adds no line. */
@@ -106,6 +118,10 @@ test('a skill Accuracy line is named under the leads, in their columns, and coun
   await page.getByLabel('Monster', { exact: true }).selectOption('3');
   await expect(fight.getByRole('list', { name: 'Leads and bonuses' }).getByRole('listitem')).toHaveCount(3);
   await expect(accuracyLines(fight)).toHaveCount(0);
+  await expect(optimizationHead(page).locator('.lead-accuracy-caption')).toHaveCount(0);
+  /* Without the caption the heading, and everything below its top, stands where it stood. */
+  expect(await optimizationHead(page).boundingBox()).toEqual(headWith);
+  expect((await fight.boundingBox())?.y).toBe(fightWith?.y);
 });
 
 test('the ACC figure is the same with and without an unticked skill Accuracy artifact', async ({ page }) => {

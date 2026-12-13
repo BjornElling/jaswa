@@ -45,6 +45,18 @@ export type ArtifactAccuracyChoice = {
   onCount: (skill: AccuracySkill | undefined) => void;
 };
 
+/**
+ * The quiet heading of the artifact lines' boxes, for the block heading's note:
+ * `Incl.` over `ACC`, the lower word on the heading's line and the pair out of
+ * the flow, so the heading keeps one line's height with it or without it. The
+ * space keeps the note a line to align on when there is nothing to tick.
+ */
+export function ArtifactAccuracyCaption({ choice }: { choice: ArtifactAccuracyChoice }) {
+  return <>{' '}{choice.lines.length > 0 && <span className="lead-accuracy-caption">
+    <span><span>Incl.</span><span>{statLabels.acc}</span></span>
+  </span>}</>;
+}
+
 /** Scenario's leads, typed: one field a stat, empty for none and `0` for a stated zero. */
 export function LeadFields({ values, onChange, reading, names, artifactAccuracy, general }: {
   values: Leads;
@@ -81,15 +93,12 @@ export function LeadFields({ values, onChange, reading, names, artifactAccuracy,
  * skill the user names (`artifact-skill-accuracy.ts`).
  */
 function ArtifactAccuracyRows({ choice, general }: { choice: ArtifactAccuracyChoice; general: GeneralSettings }) {
-  return choice.lines.map((line, at) => {
+  return choice.lines.map((line) => {
     const value = `+${formatNumber(line.valueHundredths / 100, general)}%`;
     const counted = choice.counted === line.skill;
     const reading = `Skill ${line.skill} Accuracy ${value} from the ${artifactCategoryLabels[line.category].toLowerCase()} artifact. `
       + (counted ? `Counted in ACC, as the skill that lands the debuff.` : 'Tick to count it in ACC. One skill counts at a time.');
-    /* The boxes' column heading, once, above the first box and out of the flow:
-       the lines keep a lead's height and text, and each box names itself. */
-    return <li key={`${line.artifactId}-${line.skill}`} className="overlay-team-lead" data-source="artifact" title={reading}
-      data-caption={at === 0 ? `Incl. ${statLabels.acc}` : undefined}>
+    return <li key={`${line.artifactId}-${line.skill}`} className="overlay-team-lead" data-source="artifact" title={reading}>
       <ArtifactEmblem category={line.category} grade={line.grade} element={line.element} archetype={line.archetype} />
       <span className="overlay-team-lead-stat">{statLabels.acc} (S{line.skill})</span>
       <span className="overlay-team-lead-value">{value}</span>

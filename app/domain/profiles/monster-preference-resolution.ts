@@ -14,6 +14,7 @@ import { monsterStatTargetKeys, statedAnswer, statedLeads } from './monster-pref
 import { ledStats } from '../combat/monster-stats';
 import type { Leads, TeammateSets } from '../combat/monster-stats';
 import type { CombatStatModifiers } from '../combat/combat-stat-modifiers';
+import { elementAdvantageHeld } from '../combat/element-advantage';
 import type { AutomaticStatLine, PassiveStatRule } from '../combat/passive-stat-bonuses';
 import { noTeamBonuses } from '../combat/team-leads';
 import type { TeamBonuses } from '../combat/team-leads';
@@ -136,7 +137,7 @@ export type ResolvedMonsterPreferences = {
   runeSuggestionStat?: keyof MonsterStatTargets;
   /** Whether every figure is counted at a certain crit (`monster-stats.ts` `alwaysCritsFloor`). */
   alwaysCrits: boolean;
-  /** Stated by the profile, or a fact of the preset's area (`TeamBonuses.elementAdvantage`). */
+  /** Stated by the profile, or a fact of the species or the preset's area (`elementAdvantageHeld`). */
   alwaysElementAdvantage: boolean;
   combatModifiers?: CombatStatModifiers;
   /**
@@ -315,9 +316,12 @@ export function fightLeads(team: TeamBonuses, stated: MonsterCopyPreferences | u
   return values;
 }
 
-/** Whether a copy fights with element advantage: always where its area settles it, else as its profile states. */
-export function fightElementAdvantage(team: TeamBonuses, stated: MonsterCopyPreferences | undefined): boolean {
-  return Boolean(team.elementAdvantage) || (stated?.alwaysElementAdvantage ?? false);
+/**
+ * Whether a copy fights with element advantage: always where its own passive or
+ * its area settles it (`elementAdvantageHeld`), else as its profile states.
+ */
+export function fightElementAdvantage(team: TeamBonuses, stated: MonsterCopyPreferences | undefined, masterId: unknown): boolean {
+  return elementAdvantageHeld(team, masterId) !== undefined || (stated?.alwaysElementAdvantage ?? false);
 }
 
 /**
@@ -350,7 +354,7 @@ export function resolveMonsterPreferences(
     statCeilings: resolveStatTargets(stated?.statCeilings),
     ...(stated?.runeSuggestionStat === undefined ? {} : { runeSuggestionStat: stated.runeSuggestionStat }),
     alwaysCrits: stated?.alwaysCrits ?? false,
-    alwaysElementAdvantage: fightElementAdvantage(team, stated),
+    alwaysElementAdvantage: fightElementAdvantage(team, stated, masterId),
     combatModifiers: stated?.combatModifiers,
     leads: fightLeads(team, stated),
     teammateSets: team.teammateSets,

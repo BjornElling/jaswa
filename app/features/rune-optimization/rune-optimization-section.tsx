@@ -50,7 +50,7 @@ import { monsterCopyNames } from '../../domain/monsters/monster-names';
 import { monsterStatTargetKeys, profilesIn, readTargetField } from '../../domain/profiles/monster-preferences';
 import { completedTeamSets, isStatFigure, ledStats, monsterStatSheet } from '../../domain/combat/monster-stats';
 import type { CombatBonuses, Leads, MonsterStatSheet, TeammateSets } from '../../domain/combat/monster-stats';
-import { AreaLines, CombatBuffFields, CustomBonusFields, LeadFields, TeamLeads } from '../monsters/public';
+import { AreaLines, ArtifactAccuracyCaption, CombatBuffFields, CustomBonusFields, LeadFields, TeamLeads } from '../monsters/public';
 import type { ArtifactAccuracyChoice } from '../monsters/public';
 import { areaFacts } from '../../domain/reference/area-facts';
 import { accountItems, scenarioPresetId, monsterInPreset, runesInPreset } from '../../domain/placements/presets';
@@ -285,6 +285,8 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
   const team = useMemo(() => preset && selected ? teamBonusesFor(preset, presets, selected.unitId, items, roster) : noTeamBonuses,
     [preset, presets, selected, items, roster]);
   const { teammateSets } = team;
+  /* Element advantage the species or the area settles, so no switch here turns it off. */
+  const heldAdvantage = elementAdvantageHeld(team, selected?.masterId);
   /* The preset's artifacts on the chosen monster, for *Leads and bonuses* to name
      their skill Accuracy. The one skill ticked counts into ACC through the
      requirements' modifiers, as every other fight bonus does
@@ -312,12 +314,12 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
       ...draft,
       teammateSets,
       leads: team.leads.scenario ? draft.leads : team.leads.bonuses,
-      alwaysElementAdvantage: Boolean(team.elementAdvantage) || draft.alwaysElementAdvantage,
+      alwaysElementAdvantage: heldAdvantage !== undefined || draft.alwaysElementAdvantage,
       leadRules: team.leads.rules,
       automaticLeadLines: team.leads.automaticLines,
       buildings,
     } : undefined;
-  }, [edited, edits, profile, teammateSets, team, buildings]);
+  }, [edited, edits, profile, teammateSets, team, heldAdvantage, buildings]);
   /* The requirements as a question the search can take: only once a figure to
      rank by is named, by the profile or here. Nothing names one for the user. */
   const question = useMemo(() => (requirements ? askable(requirements) : undefined), [requirements]);
@@ -386,7 +388,7 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
   const keyOf = (asked: RequirementsDraft | undefined) => {
     const ownPart = asked && { ...asked, teammateSets: undefined, leadRules: undefined, automaticLeadLines: undefined,
       buildings: undefined, leads: team.leads.scenario ? asked.leads : undefined,
-      alwaysElementAdvantage: team.elementAdvantage ? undefined : asked.alwaysElementAdvantage,
+      alwaysElementAdvantage: heldAdvantage !== undefined ? undefined : asked.alwaysElementAdvantage,
       combatModifiers: [
         ...buffStats.map((stat) => asked.combatModifiers?.buffs?.[stat] ?? false),
         ...manualBonusStats.map((stat) => asked.combatModifiers?.extra?.[stat] ?? 0),
@@ -737,7 +739,7 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
               <CheckboxRow label="Always crits" checked={requirements.alwaysCrits}
                 onChange={(checked) => change((state) => ({ ...state, alwaysCrits: checked }))} />
               <CheckboxRow label="Always element advantage" checked={requirements.alwaysElementAdvantage}
-                disabled={Boolean(team.elementAdvantage)} title={elementAdvantageHeld(team)}
+                disabled={heldAdvantage !== undefined} title={heldAdvantage}
                 onChange={(checked) => change((state) => ({ ...state, alwaysElementAdvantage: checked }))} />
               <CheckboxRow label="Allow broken sets" checked={requirements.allowBroken}
                 onChange={(checked) => change((state) => ({ ...state, allowBroken: checked }))} />
@@ -746,7 +748,10 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
               <Provenance />
             </div>
             <div className="filter-group">
-              <span className="filter-label">Leads and bonuses</span>
+              <div className="rune-optimization-leads-head">
+                <span className="filter-label">Leads and bonuses</span>
+                <span className="overlay-provenance"><ArtifactAccuracyCaption choice={artifactAccuracy} /></span>
+              </div>
               {team.leads.scenario
                 ? <LeadFields values={withoutAutomaticLeads(requirements.leads ?? {}, team.leads.bonuses)} reading={team.leads} names={leaderNames}
                   artifactAccuracy={artifactAccuracy} general={general}
