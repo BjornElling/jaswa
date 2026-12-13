@@ -1263,29 +1263,39 @@ test('World Guild Battle takes runes in preset order and follows the selection s
   expect(updated.find((entry) => entry.deck_seq === 2)?.equip?.[0]?.rune_id_list).toEqual([]);
 });
 
-/* The account's only six runes, on `scenarioOwner` in Scenario. Siege Battle
-   Defense 1 holds 11 unruned and Defense 2 holds 12 on `defenseTwoRunes`; the
-   build is 11's in Defense 1. */
-async function siegeDefenseBuild(page: Page, scenarioOwner: 11 | 12, defenseTwoRunes: 'all' | 'none') {
+/* The account's only six runes, on `scenarioOwner` in Scenario. Defense 1 holds
+   11 unruned and Defense 2 holds 12 on `defenseTwoRunes`; the build is 11's in
+   Defense 1. Siege Battle's defenses by default, World Guild Battle's on asking. */
+async function siegeDefenseBuild(page: Page, scenarioOwner: 11 | 12, defenseTwoRunes: 'all' | 'none',
+  content: 'siege' | 'world-guild' = 'siege') {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await freshWorkspace(page);
   const sixRunes = base.unit_list.find((unit: { unit_id: number }) => unit.unit_id === 11).runes;
   const runeIds = sixRunes.map((rune: { rune_id: number }) => rune.rune_id);
   const gear = (unit_id: number, rune_id_list: number[]) => ({ unit_id, rune_id_list, artifact_id_list: [] });
-  const siegeAccount = {
-    ...base,
-    runes: [],
-    unit_list: base.unit_list.map((unit: { unit_id: number; runes: unknown[] }) => ({
-      ...unit, runes: unit.unit_id === scenarioOwner ? sixRunes.map((rune: object) => ({ ...rune, occupied_id: scenarioOwner })) : [],
-    })),
+  const twoRunes = defenseTwoRunes === 'all' ? runeIds : [];
+  const defenses = content === 'siege' ? {
     guildsiege_defense_deck_unit_list: [
       { deck_id: 31, wizard_id: 7, unit_id_list: [11, 0, 0] },
       { deck_id: 32, wizard_id: 7, unit_id_list: [12, 0, 0] },
     ],
     guildsiege_defense_deck_equip_list: {
       31: { deck_id: 31, wizard_id: 7, equip: [gear(11, [])] },
-      32: { deck_id: 32, wizard_id: 7, equip: [gear(12, defenseTwoRunes === 'all' ? runeIds : [])] },
+      32: { deck_id: 32, wizard_id: 7, equip: [gear(12, twoRunes)] },
     },
+  } : {
+    world_guild_defense_decks: [
+      { deck_id: 41, round: 1, unit_id_list: [11, 0, 0], equip: [gear(11, [])] },
+      { deck_id: 42, round: 2, unit_id_list: [12, 0, 0], equip: [gear(12, twoRunes)] },
+    ],
+  };
+  const siegeAccount = {
+    ...base,
+    runes: [],
+    unit_list: base.unit_list.map((unit: { unit_id: number; runes: unknown[] }) => ({
+      ...unit, runes: unit.unit_id === scenarioOwner ? sixRunes.map((rune: object) => ({ ...rune, occupied_id: scenarioOwner })) : [],
+    })),
+    ...defenses,
   };
   await page.locator('input[type="file"][accept="application/json,.json"]').setInputFiles({
     name: 'siege-defense.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(siegeAccount)),
@@ -1293,7 +1303,7 @@ async function siegeDefenseBuild(page: Page, scenarioOwner: 11 | 12, defenseTwoR
   await openPresets(page);
   const names = await copyNames(page);
   await openOptimization(page);
-  await page.getByLabel('Preset', { exact: true }).selectOption('siege-defense-31');
+  await page.getByLabel('Preset', { exact: true }).selectOption(content === 'siege' ? 'siege-defense-31' : 'world-guild-defense-round-1');
   await page.getByLabel('Monster', { exact: true }).selectOption('11');
   const settings = page.getByRole('complementary', { name: 'Settings' });
   await settings.getByLabel('Only runes not engraved in preset').uncheck();
@@ -1315,6 +1325,16 @@ test('Siege Battle Defense frees the Scenario runes of a monster standing in ano
     await expect(card.locator('.rune-build-card-where').first()).toHaveText('LocationInventory');
   }
   await detail.screenshot({ path: testInfo.outputPath('siege-defense-scenario-freed.png') });
+});
+
+test('World Guild Battle Defense frees the Scenario runes of a monster standing in another defense', async ({ page }, testInfo) => {
+  test.slow();
+  /* As Siege Battle's: 12 stands unruned in Defense 2, which decides its runes. */
+  const { detail } = await siegeDefenseBuild(page, 12, 'none', 'world-guild');
+  for (const card of await detail.locator('.rune-build-card').all()) {
+    await expect(card.locator('.rune-build-card-where').first()).toHaveText('LocationInventory');
+  }
+  await detail.screenshot({ path: testInfo.outputPath('world-guild-defense-scenario-freed.png') });
 });
 
 test('Siege Battle Defense names the defense monster holding a rune, as the game\'s defense screen does', async ({ page }, testInfo) => {

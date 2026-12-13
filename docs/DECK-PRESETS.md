@@ -483,6 +483,11 @@ chosen preset as the game's rune list does:
     December 13, 2026: a rune engraved on a monster in another defense read as
     that monster; Theomars' Scenario slot-1 rune read as free, because Theomars
     stood in another defense on a different slot-1 rune);
+  - **World Guild Battle Defense** reads the same way. That it frees a
+    defender's Scenario runes is observed (the developer, December 13, 2026:
+    Savannah's Scenario slot-5 rune read as free while she stood in a
+    defense); that it names another defense's holder follows Siege Battle
+    Defense by analogy until the screen shows a case;
   - every other pool keeps the rules above — its Scenario monster or
     *Inventory* — never that deck (the developer's in-game observation,
     December 11, 2026: a Temple of Chaos rune another Temple of Chaos team held

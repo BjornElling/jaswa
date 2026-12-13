@@ -125,9 +125,12 @@ const contents: readonly PresetContent[] = [
     { id: 'world-guild', monsters: false, oneDeckPerContent: false, runeListNames: 'scenario' }),
   /* The World Guild Battle defense decks stand at once, as Siege Battle's do.
      **Modelled, unsourced:** no notice or observation states this pool; it
-     follows Siege Battle's by analogy. */
+     follows Siege Battle's by analogy. Its defense screen frees the Scenario runes
+     of a monster standing in a defense, as Siege Battle's does (the developer,
+     December 13, 2026); that it names another defense's holder follows Siege
+     Battle's by the same analogy. */
   content('world-guild-defense', 'World Guild Battle Defense', 'Guild', 'other', 3, 'world-guild-defense',
-    { id: 'world-guild-defense', monsters: false, oneDeckPerContent: false, runeListNames: 'scenario' }),
+    { id: 'world-guild-defense', monsters: false, oneDeckPerContent: false, runeListNames: 'holder' }),
   content('labyrinth-normal', 'Labyrinth Normal', 'Guild', 'other', 5, 'guild'),
   /* Rescue's deck rows hold four monsters on the game's screen (October 30, 2026). */
   content('labyrinth-rescue', 'Labyrinth Rescue', 'Guild', 'other', 4, 'guild'),
