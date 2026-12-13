@@ -110,20 +110,21 @@ in that order; the box alone opens by itself. All three craft views are one
 component, `craft-item-best-use.tsx`, with one mode each, and read
 `rune-craft-recommendations.ts`.
 
-Every view is laid out in columns of one height. First the controls, as one
-surface: the question — the item kind, the stack (Best use only) and Assumed
-roll — and beneath it, with no rule between them, the filters in
-two rows: Family, Grade, Location and Level; then Rune set, Stat, Stat already
-grinded / Can change gem'ed stat? and *No. of suggestions*, the ranking length.
-Best use adds Only keep-runes after Level, or on a row of its own beneath them
-where the window is under 1800px wide. Item and Family share a first track as
-wide as Rune set's field, which ends where the word Ancient ends above it, and
-every other track is as wide as its widest group, so no gap opens between
-columns. No group moves
-between views; the grinded / gem'ed group keeps room for both its wordings, so
-switching the item kind moves nothing. Where the controls share the row with
-Most wanted, or the screen is narrower, the filters fold into two tracks, Level
-still beside Location.
+Every view is laid out in columns of one height. First the controls, one panel
+in three rows, written in the order they are read so Tab follows the rows:
+Item, Family, Location and Assumed roll — what is asked, and of which runes;
+then Rune set, Stat and Level, and in Best use the chosen stack; then Already
+grinded / Already gem'ed, Grade, Can change gem'ed stat? and *No. of
+suggestions*, the ranking length, and in Best use Only keep-runes, which takes
+a row of its own where the window is under 1800px wide. Item, Rune set and
+the Already group share a first track as wide as Rune set's field, which ends where the
+word Ancient ends in the row below it, and every other track is as wide as its
+widest group, so no gap opens between columns; Grade sits second because
+five grades overrun the first track. The three views share these
+areas, so no group moves between them; the Already group keeps room for both
+its wordings, and Can change gem'ed stat? stays in place, unavailable, for a
+Grindstone, so switching the item kind moves nothing. Under 1000px the panel
+folds into two tracks.
 
 *Level* is a two-handle range over the rune's power-up level, `+0` to `+15`,
 both ends included. It opens at `+12` to `+15`: from `+12` a rune has rolled
@@ -135,9 +136,15 @@ panel ends in (`calculation-actions.tsx`): Clear results and Calculate, the
 calculation status beneath them, and Reset filters and Reset ignored at its
 foot. While it works, Calculate reads *Calculating…* and, under the pointer or
 keyboard focus, *Cancel calculation* in red; pressing it then stops the work
-and leaves the answer from before it started. In What's missing, *Most wanted* follows
-at the far edge in a box of the Statistics kind: ten rows always, whatever the
-ranking length, in the caption size so the box stays narrow.
+and leaves the answer from before it started. In What's missing a *Statistics*
+button stands under the report, unavailable until there is an answer, and
+opens *Most wanted* over the page (`craft-missing-statistics.tsx`): the head
+counts the items lacking and the runes they lift, the *Filters* block lists
+every filter the count was taken under — Any where a group narrows nothing —
+and the list holds every item, not a top ten. It counts the page's own
+filtered rows, so changing a filter changes the count. A box beside the
+filters used to hold ten of them, and squeezed What's missing's filters into
+two narrow tracks its sibling views did not have.
 
 *No. of suggestions* runs over the stops 1, 5, 10, 25, 50 and 100: one step of
 the hand should matter, and the difference between 60 and 65 runes does not.
@@ -266,8 +273,8 @@ another stat is dropped before the rankings. In What's missing only absent Gems
 of the winning stat are listed, and the box's bar (`heldCraftBenchmark`) counts
 a held Gem only when it has that stat, because a held Gem of a lesser stat is
 never suggested and so has done nothing for the rune; *Most wanted* tallies the
-same rows. Filters do not enter the choice: *Can change gem'ed stat?*, Grade,
-Family, Stat, Location and Level narrow what is shown afterwards, so a filter can hide
+same rows. Filters do not enter the choice: *Can change gem'ed stat?*, *Already
+gem'ed*, Grade, Family, Stat, Location and Level narrow what is shown afterwards, so a filter can hide
 the chosen Gem but never promote another stat in its place. A stat the user has
 ignored on a rune is the one exception: Ignore says the user does not want that
 stat there, so it leaves that rune's choice and the next stat in the rule's
@@ -336,9 +343,15 @@ function (`craftRecommendationRankings`) serves all three views; the box's views
 pass the rune before the item as their bar. An account with runes and an empty box
 can still ask; one with no runes is told to import some.
 
-**Stat already grinded** reads the item's specific stat on the rune before
-spending anything: Yes includes a positive existing Grindstone bonus and No
-includes none. A bonus on a different stat does not match.
+**Already grinded** (Grindstones) reads the item's specific stat on the rune
+before spending anything: Yes includes a positive existing Grindstone bonus and
+No includes none. A bonus on a different stat does not match.
+
+**Already gem'ed** (Gems) reads the rune: Yes includes a rune that carries a Gem
+on any line, No a rune that carries none. It asks about the rune rather than the
+stat because a rune takes one Gem, whatever its line. The group shows the
+wording of the item kind chosen, and the two answers are saved apart
+(`already` and `gemmed`), so each kind keeps its own.
 
 **Can change gem'ed stat?** controls whether suggestions may replace an existing
 Gem with a different stat. Yes permits every legal Gem application. No keeps
@@ -360,15 +373,16 @@ nothing §5.1 protects. Read as the placement rule alone, Yes emptied such a
 rune whenever the box lacked the rule's stat, while No still showed the better
 roll — and Yes looked like *must change*.
 
-The two read differently on purpose. *Stat already grinded* is an inclusive
-filter under `AGENTS.md` §2.2: Yes and No are independent, neither is chosen
-by default, and neither or both leaves the answer unrestricted. *Can change
-gem'ed stat?* is a permission, not a filter: exactly one of Yes and No is
+They read differently on purpose. *Already grinded* and *Already gem'ed* are
+inclusive filters under `AGENTS.md` §2.2: Yes and No are independent, neither
+is chosen by default, and neither or both leaves the answer unrestricted. *Can
+change gem'ed stat?* is a permission, not a filter: exactly one of Yes and No is
 always chosen, Yes by default, and Reset filters returns it to Yes. As an
 inclusive group "neither" and "both" both meant Yes, so No was the only choice
-that said anything. The two are saved apart (`already` and `gemChange`).
-Both filter the complete answer without recalculating, in Recommendations, Best
-use and What's missing. *Stat already grinded* never moves the held-box
+that said anything. For a Grindstone, which changes no Gem, it stays in place,
+unavailable. The three are saved apart (`already`, `gemmed` and `gemChange`).
+All filter the complete answer without recalculating, in Recommendations, Best
+use and What's missing. Neither *Already* filter moves the held-box
 benchmark. *Can change gem'ed stat?* moves it only by deciding which Gem stat a
 rune wants: under No a held Gem of the gemmed stat is suggested, so the box
 counts it as done, and a missing item must beat it.

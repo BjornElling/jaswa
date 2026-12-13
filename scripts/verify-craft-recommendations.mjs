@@ -40,7 +40,7 @@ const items = [1, 2, 5, 6].flatMap((type) => [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12
 const noCraft = noCraftCredit;
 const marked = { subProperties: [{ statId: 8, value: 5, grind: 3, gemmed: true }, { statId: 2, value: 8, grind: 0, gemmed: false }] };
 for (const gemChange of ['yes', 'no']) {
-  const choice = { grinded: [], gemChange };
+  const choice = { grinded: [], gemmed: [], gemChange };
   assert.equal(craftMatchesChangeFilter(marked, { kind: 'gem', statId: 8 }, choice), true,
     'keeping a converted stat permits a better same-stat Gem');
   assert.equal(craftMatchesChangeFilter(marked, { kind: 'gem', statId: 4 }, choice), gemChange === 'yes',
@@ -49,9 +49,18 @@ for (const gemChange of ['yes', 'no']) {
     'the first Gem has no converted stat to protect');
 }
 for (const grinded of [[], ['yes'], ['no'], ['yes', 'no']]) {
-  const choice = { grinded, gemChange: 'no' };
+  /* Already gem'ed is the Gem's question; a Grindstone never reads it. */
+  const choice = { grinded, gemmed: ['no'], gemChange: 'no' };
   assert.equal(craftMatchesChangeFilter(marked, { kind: 'grindstone', statId: 8 }, choice), grinded.length !== 1 || grinded[0] === 'yes');
   assert.equal(craftMatchesChangeFilter(marked, { kind: 'grindstone', statId: 2 }, choice), grinded.length !== 1 || grinded[0] === 'no');
+}
+/* Already gem'ed asks about the rune, not the Gem's stat: any gemmed line answers Yes. */
+for (const gemmed of [[], ['yes'], ['no'], ['yes', 'no']]) {
+  const choice = { grinded: ['no'], gemmed, gemChange: 'yes' };
+  assert.equal(craftMatchesChangeFilter(marked, { kind: 'gem', statId: 4 }, choice), gemmed.length !== 1 || gemmed[0] === 'yes',
+    "a rune with a Gem on any line is already gem'ed");
+  assert.equal(craftMatchesChangeFilter({ subProperties: [{ statId: 8, value: 5, grind: 3, gemmed: false }] }, { kind: 'gem', statId: 8 }, choice),
+    gemmed.length !== 1 || gemmed[0] === 'no', "a ground line alone does not make a rune gem'ed");
 }
 const scope = newRuneAdviceScope(rulerCraftCredit);
 const families = roles.map((role) => ({ role, builds: roleBuilds(role) }));

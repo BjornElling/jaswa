@@ -285,11 +285,13 @@ test('Level opens at +12 to +15, narrows the runes listed without moving a contr
   await expect(highest).toHaveValue('15');
   await expect(lowest).toHaveAttribute('min', '0');
   await expect(highest).toHaveAttribute('max', '15');
-  /* Right of Location, on its row. */
+  /* Right of Stat, on the fields' row, under Location. */
+  const stat = await panel.locator('.craft-view-stat').boundingBox();
   const location = await panel.getByRole('group', { name: 'Choose rune locations' }).boundingBox();
   const level = await group.boundingBox();
-  expect(level!.x).toBeGreaterThan(location!.x + location!.width);
-  expect(level!.y).toBe(location!.y);
+  expect(level!.x).toBeGreaterThan(stat!.x + stat!.width);
+  expect(level!.y).toBe(stat!.y);
+  expect(level!.x).toBe(location!.x);
   await panel.getByRole('button', { name: 'Calculate', exact: true }).click();
   /* The fixture's one Grindstone suggestion is for its +9 rune, so the default
      range lists nothing; readiness is the summary, not a card. */
@@ -348,7 +350,7 @@ test('both craft views share a complete calculation and filter beyond its initia
   await recommendations.getByRole('combobox', { name: 'Filter candidate runes by set' }).selectOption('Fatal');
   await expect(recommendations.locator('.craft-ranking').first().locator('.craft-recommendation')).toHaveCount(1);
   expect(craftWorkers).toBe(1);
-  await expect(best.locator('.craft-best-use-filters').getByText('Assumed roll', { exact: true })).toHaveCount(0);
+  await expect(best.locator('.craft-best-use-filters').getByText('Assumed roll', { exact: true })).toHaveCount(1);
   await page.getByRole('navigation').getByRole('button', { name: 'Home', exact: true }).click();
   await page.getByRole('navigation').getByRole('button', { name: 'Gems & Grinds', exact: true }).click();
   await expect(recommendations.locator('.craft-recommendation').first()).toContainText('Fatal');
@@ -420,7 +422,7 @@ test('Grind state and permission to change a Gem stat filter instantly in both v
     const panel = page.locator(`[data-mode="${mode}"]`);
     await showEveryLevel(panel);
     const highest = panel.locator('.craft-ranking').first().locator('.craft-recommendation');
-    const alreadyGround = panel.getByRole('group', { name: 'Stat already grinded', exact: true });
+    const alreadyGround = panel.getByRole('group', { name: 'Already grinded', exact: true });
     await expect(alreadyGround.getByRole('button', { name: 'Yes', exact: true })).toHaveAttribute('aria-pressed', 'false');
     await expect(alreadyGround.getByRole('button', { name: 'No', exact: true })).toHaveAttribute('aria-pressed', 'false');
     if (mode === 'selected') await panel.getByRole('button', { name: 'Calculate', exact: true }).click();
@@ -435,7 +437,7 @@ test('Grind state and permission to change a Gem stat filter instantly in both v
     await alreadyGround.getByRole('button', { name: 'No', exact: true }).click();
     await panel.getByRole('button', { name: 'Enchanted gem', exact: true }).click();
     const canChange = panel.getByRole('group', { name: "Can change gem'ed stat?", exact: true });
-    const controlBoxes = () => panel.locator('.craft-question, .craft-best-use-filters, .craft-best-use-filters .filter-group').evaluateAll((nodes) => nodes.map((node) => {
+    const controlBoxes = () => panel.locator('.craft-best-use-filters, .craft-best-use-filters .filter-group').evaluateAll((nodes) => nodes.map((node) => {
       const { x, y, width, height } = node.getBoundingClientRect(); return { x, y, width, height };
     }));
     const bounds = await controlBoxes();
@@ -464,6 +466,38 @@ test('Grind state and permission to change a Gem stat filter instantly in both v
     await yes.click();
     await expect(yes).toHaveAttribute('aria-pressed', 'true');
     await expect(highest).toHaveCount(unrestricted);
+    expect(await controlBoxes()).toEqual(bounds);
+
+    /* Already gem'ed asks about the rune, whatever line its Gem is on: an
+       inclusive pair, neither or both meaning every rune. */
+    const gemmed = panel.getByRole('group', { name: "Already gem'ed", exact: true });
+    const gemmedYes = gemmed.getByRole('button', { name: 'Yes', exact: true });
+    const gemmedNo = gemmed.getByRole('button', { name: 'No', exact: true });
+    await expect(gemmedYes).toHaveAttribute('aria-pressed', 'false');
+    await expect(gemmedNo).toHaveAttribute('aria-pressed', 'false');
+    const gemsPerCard = () => highest.evaluateAll((cards) => cards.map((card) =>
+      card.querySelectorAll('tbody td:first-child .rune-sub-gem').length));
+    const all = await gemsPerCard();
+    expect(all.some((count) => count > 0)).toBe(true);
+    expect(all.some((count) => count === 0)).toBe(true);
+    await gemmedYes.click();
+    await expect(highest).toHaveCount(all.filter((count) => count > 0).length);
+    expect((await gemsPerCard()).every((count) => count > 0)).toBe(true);
+    expect(await controlBoxes()).toEqual(bounds);
+    await page.screenshot({ path: testInfo.outputPath(`${mode}-already-gemmed.png`), fullPage: true });
+    await gemmedNo.click();
+    await expect(highest).toHaveCount(unrestricted);
+    await gemmedYes.click();
+    await expect(highest).toHaveCount(all.filter((count) => count === 0).length);
+    expect((await gemsPerCard()).every((count) => count === 0)).toBe(true);
+    await gemmedNo.click();
+    await expect(highest).toHaveCount(unrestricted);
+    /* Each kind keeps its own answer: the Grindstone's is still unset. */
+    await gemmedYes.click();
+    await panel.getByRole('button', { name: 'Grindstone', exact: true }).click();
+    for (const answer of ['Yes', 'No']) await expect(alreadyGround.getByRole('button', { name: answer, exact: true })).toHaveAttribute('aria-pressed', 'false');
+    /* A Grindstone changes no Gem: the permission stays in place, unavailable. */
+    await expect(canChange.getByRole('button', { name: 'Yes', exact: true })).toBeDisabled();
     expect(await controlBoxes()).toEqual(bounds);
     expect(craftWorkers).toBe(1);
   }
@@ -903,11 +937,52 @@ test("What's missing lists only absent items that beat the box, without moving a
     return { x: x - origin.x, y: y - origin.y, width, height };
   }));
   const before = await boxes();
+  /* Statistics stands in the column from the start, unavailable until there is an answer to count. */
+  const statistics = panel.getByRole('button', { name: 'Statistics', exact: true });
+  await expect(statistics).toBeDisabled();
+  await expect(statistics).toHaveAttribute('aria-haspopup', 'dialog');
+  await expect(panel.getByRole('region', { name: 'Most wanted' })).toHaveCount(0);
+  const statisticsPlace = () => statistics.evaluate((element) => {
+    const origin = element.closest('.craft-best-use')!.getBoundingClientRect();
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return { x: x - origin.x, y: y - origin.y, width, height };
+  });
+  const statisticsBox = await statisticsPlace();
   await panel.getByRole('button', { name: 'Calculate', exact: true }).click();
   await expect(panel.getByRole('heading', { name: /^Highest stat/ }).first()).toBeVisible();
   expect(await boxes()).toEqual(before);
-  const wanted = panel.getByRole('region', { name: 'Most wanted' });
-  await expect(wanted.locator('tbody tr').first()).toBeVisible();
+  await expect(statistics).toBeEnabled();
+  expect(await statisticsPlace()).toEqual(statisticsBox);
+  /* The page's own filtered answer, counted: the filters it was counted under head it. */
+  await statistics.click();
+  const dialog = page.getByRole('dialog', { name: 'Most wanted' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('.craft-statistics-criteria dt')).toHaveText(
+    ['Item', 'Assumed roll', 'Family', 'Grade', 'Location', 'Level', 'Rune set', 'Stat', 'Already grinded', 'Ignored']);
+  await expect(dialog.locator('.craft-statistics-criteria dd')).toHaveText(
+    ['Grindstone', 'Average', 'Any', 'Any', 'Any', '+12 to +15', 'Any', 'Any', 'Any', 'None']);
+  const wanted = dialog.locator('.craft-statistics-table tbody tr');
+  await expect(wanted.first()).toBeVisible();
+  const counted = await wanted.count();
+  await page.screenshot({ path: testInfo.outputPath('craft-missing-statistics.png') });
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(statistics).toBeFocused();
+  expect(await boxes()).toEqual(before);
+  /* A narrower filter counts fewer rows, and the overlay names it. */
+  await showEveryLevel(panel);
+  await statistics.click();
+  await expect(dialog.locator('.craft-statistics-criteria dd').nth(5)).toHaveText('+0 to +15');
+  expect(await wanted.count()).toBeGreaterThanOrEqual(counted);
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await panel.getByRole('combobox', { name: 'Filter candidate runes by set' }).selectOption('Fatal');
+  await statistics.click();
+  await expect(dialog.locator('.craft-statistics-criteria dd').nth(6)).toHaveText('Fatal');
+  for (const name of await dialog.locator('.craft-statistics-table tbody td:first-child').allTextContents()) {
+    expect(name).toContain('Fatal');
+  }
+  await page.keyboard.press('Escape');
+  await panel.getByRole('combobox', { name: 'Filter candidate runes by set' }).selectOption('');
   /* The box holds a Hero Violent SPD stone, so only the Legend one may be wanted. */
   for (const title of await panel.locator('.craft-recommendation-title').allTextContents()) {
     expect(title).not.toBe('Hero Violent · SPD');

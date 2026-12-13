@@ -1,7 +1,7 @@
 import { type ReactNode, useMemo } from 'react';
 import { MonsterPortrait } from '../../ui/gear/monster-portrait';
 import { Overlay } from '../../ui/overlay';
-import { StatisticsIcon } from './game-statistics-button';
+import { StatisticsIcon } from '../../ui/statistics-icon';
 import { artifactCategoryLabels } from '../../domain/artifacts/artifact-properties';
 import { formatDecimal } from '../../domain/shared/formatting';
 import { monsterPresentation } from '../../domain/monsters/monster-catalog';

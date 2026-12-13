@@ -157,7 +157,7 @@ export function desirableGemStats(rows: readonly CraftRecommendation[],
   const desirable = new Map<string, readonly GemStatChoice[] | null>();
   const topOf = (row: CraftRecommendation, choices: readonly GemStatChoice[], change: 'yes' | 'no') => {
     const open = choices.filter((choice) => !waived(row.rune.id, choice.statId)
-      && craftMatchesChangeFilter(row.rune, { kind: 'gem', statId: choice.statId }, { grinded: [], gemChange: change }));
+      && craftMatchesChangeFilter(row.rune, { kind: 'gem', statId: choice.statId }, { grinded: [], gemmed: [], gemChange: change }));
     const top = open.length ? open[0].score : -Infinity;
     return open.filter((choice) => choice.score === top);
   };
@@ -417,19 +417,23 @@ export function extendCraftCalculation(calculation: CraftCalculation, added: rea
   };
 }
 
+const craftChangeAnswers = ['yes', 'no'] as const;
+
 /**
- * A Grindstone answers *Stat already grinded* (`grinded`, inclusive); a Gem
- * answers *Can change gem'ed stat?* (`gemChange`). Refusing a change of Gem stat
- * still permits the first Gem and a better same-stat Gem.
+ * A Grindstone answers *Already grinded* (`grinded`, inclusive) by the stat it
+ * would grind; a Gem answers *Already gem'ed* (`gemmed`, inclusive) by the rune,
+ * since a rune takes one Gem whichever line it sits on, and *Can change gem'ed
+ * stat?* (`gemChange`). Refusing a change of Gem stat still permits the first Gem
+ * and a better same-stat Gem.
  */
 export function craftMatchesChangeFilter(rune: Pick<Rune, 'subProperties'>, item: Pick<CraftItem, 'kind' | 'statId'>,
-  choice: { grinded: readonly ('yes' | 'no')[]; gemChange: 'yes' | 'no' }): boolean {
+  choice: { grinded: readonly ('yes' | 'no')[]; gemmed: readonly ('yes' | 'no')[]; gemChange: 'yes' | 'no' }): boolean {
   if (item.kind === 'grindstone') {
     const property = rune.subProperties.find((line) => line.statId === item.statId);
-    return filterIncludes(choice.grinded, (property?.grind ?? 0) > 0 ? 'yes' : 'no', ['yes', 'no'] as const);
+    return filterIncludes(choice.grinded, (property?.grind ?? 0) > 0 ? 'yes' : 'no', craftChangeAnswers);
   }
-  return choice.gemChange === 'yes'
-    || rune.subProperties.every((line) => !line.gemmed || line.statId === item.statId);
+  return filterIncludes(choice.gemmed, rune.subProperties.some((line) => line.gemmed) ? 'yes' : 'no', craftChangeAnswers)
+    && (choice.gemChange === 'yes' || rune.subProperties.every((line) => !line.gemmed || line.statId === item.statId));
 }
 
 /**

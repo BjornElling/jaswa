@@ -319,6 +319,7 @@ label[for] {
 /* Body — every sentence, label and value that is not a heading. */
 .type-body, .lead, .notice, .dialog p, .slider-note, .radio-note,
 .overlay-nickname-input, .overlay-empty, .overlay-stat-value, .game-statistics-share,
+.craft-statistics-table td, .craft-statistics-criteria dd,
 .rune-build-set, .overlay-toggle, .overlay-leads-fields, .overlay-lead, .overlay-team-lead, .overlay-accuracy-label, .overlay-accuracy-value,
 .engraved-rune-main, .engraved-rune-innate, .engraved-rune-subs, .engraved-artifact-main, .engraved-artifact-subs,
 .engraved-relic-main, .engraved-relic-unique,
@@ -376,7 +377,7 @@ label[for] {
 
 /* Labels name a group or column; captions name a nearby value. They share the
    one label size so only weight and casing distinguish the two. */
-.type-label, .rail-heading, .craft-recommendation-lines th, .craft-wanted-table th,
+.type-label, .rail-heading, .craft-recommendation-lines th, .craft-statistics-table th, .craft-statistics-criteria dt,
 .filter-label, .eyebrow, .route-option,
 .grid-table thead th, .best-artifact-improvements-title,
 .best-artifact-result th, .best-monster-table th,
@@ -400,7 +401,7 @@ label[for] {
    speaks at the size of the estimate above it rather than the figures below. */
 .calculation-status,
 .rune-optimization-provenance, .rune-optimization-build-mains, .rune-build-card-grade, .rune-build-change-kind,
-.speed-summary-state, .speed-leader-skill, .inline-button, .craft-wanted-table td {
+.speed-summary-state, .speed-leader-skill, .inline-button {
   font-family: var(--font-body);
   font-size: var(--type-label);
   font-weight: 400;
@@ -1375,70 +1376,54 @@ label[for] {
 .craft-quantity-filter .range-slider { flex: 1 1 auto; width: auto; min-width: 0; margin-top: var(--s1); }
 
 /* The split Rune Optimization makes (`RUNE-OPTIMIZATION.md` §8), in columns
-   of one height. First the controls, as one surface with only a rule between
-   its halves: the question — item kind, the stack where there is one to choose,
-   the assumptions — then the filters, which only narrow its answer and never
-   start the craft worker (Only keep-runes may ask Rune Clean-up's, for verdicts
-   it lacks). Then a column of its own for the buttons that ask, their report
-   and the ways back, so none of them waits on where the controls end; in
-   What's missing, Most wanted at the far edge.
-   The filters run in two rows: the chips first — Family, Grade, Location and
-   the Level range beside it — then the fields — Rune set and Stat, followed by
-   the two that shape the answer rather than pick from it: whether a Gem may
-   change a stat, and how many suggestions each list holds. Their tracks are as
-   wide as their widest group and no wider: tracks sharing the panel's width
-   opened gaps that belonged to no control. Every view shares these areas, so a
-   group never changes place between them; Only keep-runes is Best use's own
-   and closes its first row, or takes a row of its own where the page is too
-   narrow for a fifth track. The question asks the same things of a Gem
-   and of a Grindstone, so changing the item kind moves nothing. */
+   of one height. First the controls, one panel in three rows: what is asked
+   and of which runes — Item, Family, Location and Assumed roll — then the
+   fields that pick from them — Rune set, Stat and the Level range, and in Best
+   use the chosen stack — then what shapes or trims the answer — Already
+   grinded / gem'ed, Grade (second, because five grades overrun the first
+   track), whether a Gem may change a stat, No. of suggestions, and in Best use
+   Only keep-runes. None of it but Calculate starts the craft worker
+   (Only keep-runes may ask Rune Clean-up's, for verdicts it lacks). Then a
+   column of its own for the buttons that ask, their report, What's missing's
+   Statistics and the ways back, so none of them waits on where the controls
+   end. The tracks are as wide as their widest group and no wider: tracks
+   sharing the panel's width opened gaps that belonged to no control. Every view
+   shares these areas, so a group never changes place between them, and a Gem
+   and a Grindstone are asked the same things, so changing the item kind moves
+   nothing. */
 .craft-best-use { display: grid; gap: var(--s4); grid-template-columns: minmax(0, 1fr) max-content; align-items: stretch; }
-.craft-best-use[data-mode="missing"] { grid-template-columns: minmax(0, 1fr) max-content 44ch; }
-/* One surface: the filters continue the question's rows at the question's own
-   spacing, with no rule between them, and Item and Family share a first track as
-   wide as Rune set's field, so the two halves read as one column set. */
 .craft-controls {
-  /* Rune set's field ends where the word Ancient ends above it: a set name
-     needs no more, and the 17px it gives back is what lets Only keep-runes
-     share the first row. */
+  /* Rune set's field ends where the word Ancient ends in the row below it: a
+     set name needs no more, and the 17px it gives back is what lets Only
+     keep-runes close the last row. */
   --craft-set-field: 243px;
   --craft-lead: calc(var(--craft-set-field) + var(--s4) + 1px);
   display: grid; align-content: start; background: var(--raise);
 }
-.craft-controls .craft-best-use-filters { padding-top: 0; }
-.craft-question {
-  grid-template-columns: var(--craft-lead) 16ch;
-  grid-template-areas: "kind roll";
-  justify-content: start;
-}
-.craft-best-use[data-mode="selected"] .craft-question {
-  grid-template-columns: var(--craft-lead) minmax(24ch, 48ch) 16ch;
-  grid-template-areas: "kind item roll";
-}
-.craft-view-kind { grid-area: kind; }
-.craft-view-select { grid-area: item; }
-.craft-view-roll { grid-area: roll; }
-.craft-question .filter-group-controls { width: 100%; }
-.craft-view-select .jaswa-select, .craft-view-roll .jaswa-select { width: 100%; min-width: 0; }
 .craft-best-use-filters {
   grid-template-columns: var(--craft-lead) repeat(3, max-content);
   grid-template-areas:
-    "family grade location level"
-    "set    stat  already  count";
+    "kind  family  location roll"
+    "set   stat    level    ."
+    "already grade change   count";
   justify-content: start;
 }
 .craft-best-use[data-mode="selected"] .craft-best-use-filters {
   grid-template-columns: var(--craft-lead) repeat(4, max-content);
   grid-template-areas:
-    "family grade location level keep"
-    "set    stat  already  count .";
+    "kind  family  location roll  ."
+    "set   stat    level    item  item"
+    "already grade change   count keep";
 }
-/* Where the controls share the row with Most wanted, four tracks would run past
-   the column: the filters fold into two, Level still beside Location. */
-.craft-best-use[data-mode="missing"] .craft-best-use-filters {
-  grid-template-columns: var(--craft-lead) max-content;
-  grid-template-areas: "family grade" "location level" "set stat" "already count";
-}
+.craft-view-kind { grid-area: kind; }
+.craft-view-select { grid-area: item; }
+.craft-view-roll { grid-area: roll; }
+/* The stack's name is long and its field takes the room its tracks give it,
+   never more: sized by its content, it would widen the columns above it. */
+.craft-view-select { contain: inline-size; }
+.craft-view-select .filter-group-controls { width: 100%; }
+.craft-view-select .jaswa-select { width: 100%; min-width: 0; }
+.craft-best-use-filters .craft-view-roll .jaswa-select { width: 16ch; }
 .craft-view-lineage { grid-area: family; }
 .craft-view-grade { grid-area: grade; }
 .craft-view-stat { grid-area: stat; }
@@ -1446,9 +1431,12 @@ label[for] {
 .craft-view-set { grid-area: set; }
 .craft-view-location { grid-area: location; }
 .craft-view-level { grid-area: level; }
-/* The measure of No. of suggestions' slider (`.range-slider-single`), so the two rails in the column read as one. */
+/* The measure of No. of suggestions' slider (`.range-slider-single`), so the panel's two rails read as one kind of control. */
 .craft-view-level .range-slider { width: 180px; }
 .craft-view-already { grid-area: already; }
+.craft-view-change { grid-area: change; }
+/* A Grindstone changes no Gem: the group keeps its place and reads unavailable. */
+.craft-view-change[data-disabled] .filter-label { color: var(--text-muted); }
 .craft-view-keep { grid-area: keep; }
 /* The box's own measure (`.craft-filter-set`): a set or stat name needs no more. */
 .craft-best-use-filters .jaswa-select { width: 260px; max-width: 100%; }
@@ -1461,45 +1449,26 @@ label[for] {
 @media (max-width: 1799px) {
   .craft-best-use[data-mode="selected"] .craft-best-use-filters {
     grid-template-columns: var(--craft-lead) repeat(3, max-content);
-    grid-template-areas: "family grade location level" "set stat already count" "keep . . .";
+    grid-template-areas:
+      "kind  family  location roll"
+      "set   stat    level    item"
+      "already grade change   count"
+      "keep  .       .        .";
   }
-}
-@media (max-width: 1400px) {
-  /* Most wanted moves below the controls, which take the full width again. */
-  .craft-best-use[data-mode="missing"] .craft-best-use-filters {
-    grid-template-columns: var(--craft-lead) repeat(3, max-content);
-    grid-template-areas: "family grade location level" "set stat already count";
-  }
-  .craft-best-use[data-mode="missing"] { grid-template-columns: minmax(0, 1fr) 44ch; }
-  .craft-best-use[data-mode="missing"] .craft-controls { grid-column: 1 / -1; }
 }
 @media (max-width: 1000px) {
-  .craft-best-use, .craft-best-use[data-mode="missing"] { grid-template-columns: minmax(0, 1fr); }
-  .craft-question, .craft-best-use[data-mode="selected"] .craft-question {
-    grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "kind item" "roll .";
-  }
-  .craft-best-use:not([data-mode="selected"]) .craft-question { grid-template-areas: "kind roll"; }
-  .craft-best-use-filters, .craft-best-use[data-mode="missing"] .craft-best-use-filters {
+  .craft-best-use { grid-template-columns: minmax(0, 1fr); }
+  .craft-best-use-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas: "family grade" "location level" "set stat" "already count";
+    grid-template-areas: "kind family" "location roll" "set stat" "level ." "already grade" "change count";
   }
   .craft-best-use[data-mode="selected"] .craft-best-use-filters {
-    grid-template-areas: "family grade" "location level" "set stat" "already count" "keep .";
+    grid-template-areas: "kind family" "location roll" "set stat" "level item" "already grade" "change count" "keep .";
   }
 }
 /* A live sync can re-rank a card without changing the list's height. Keep the
    viewport in place when the card that would anchor it changes rank. */
 .craft-best-use-results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); align-items: start; overflow-anchor: none; }
-.craft-wanted .statistics-lead { margin-bottom: var(--s3); }
-.craft-wanted-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.craft-wanted-table col, .craft-wanted-table th:first-child { width: auto; }
-.craft-wanted-table th:not(:first-child), .craft-wanted-table td:not(:first-child) { width: 7ch; text-align: right; }
-.craft-wanted-table th:last-child, .craft-wanted-table td:last-child { width: 10ch; }
-/* Include the collapsed border in the empty row's budget too; otherwise each
-   removed item shortens the box by 1px and pulls the reset buttons upwards. */
-.craft-wanted-table td { height: calc(1lh + 2 * var(--s1) + 1px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.craft-wanted-table th { padding: 0 0 var(--s2); text-align: left; color: var(--text-muted); border-bottom: 1px solid var(--line); }
-.craft-wanted-table td { padding: var(--s1) 0; color: var(--text-strong); border-bottom: 1px solid var(--line); }
 .craft-best-use-results[data-kind="gem"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .craft-ranking, .craft-stat-rankings { display: grid; gap: var(--s4); min-width: 0; }
 .craft-ranking > h3, .craft-ranking > p { margin: 0; }
@@ -6529,6 +6498,32 @@ tr[data-opens-row] .monster-link:hover:not(:focus-visible) .monster-name { color
    house's primary-against-secondary device; the folded tail reads muted. */
 .game-statistics-share[data-lead] { color: var(--text-strong); }
 .game-statistics-share[data-others] { color: var(--text-muted); }
+
+/* What's missing › Statistics (`craft-missing-statistics.tsx`): the game
+   statistics overlay's head, blocks and cards, around one list. Narrow, because
+   the list is three columns and an item's name is its longest cell. */
+.dialog.craft-statistics-overlay { width: min(760px, 100%); }
+/* No portrait: the identity takes the head, and the two totals sit at its end. */
+.craft-statistics-head { grid-template-columns: minmax(0, 1fr) auto; }
+/* The filters as labelled facts, three abreast, in the panel's own order. */
+.craft-statistics-criteria { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3) var(--s4); margin: 0; }
+.craft-statistics-criteria > div { display: grid; gap: var(--s1); min-width: 0; padding-inline: var(--s2); }
+.craft-statistics-criteria dt { color: var(--text-muted); }
+.craft-statistics-criteria dd { margin: 0; color: var(--text-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The share rows' measure: the item at the start, its two figures in columns
+   wide enough for any count and gain, so no figure moves its name. */
+.craft-statistics-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.craft-statistics-table th, .craft-statistics-table td { padding: var(--s1) var(--s2); text-align: left; }
+.craft-statistics-table th:not(:first-child), .craft-statistics-table td:not(:first-child) { width: 12ch; text-align: right; }
+.craft-statistics-table th { padding-bottom: var(--s2); color: var(--text-muted); border-bottom: 1px solid var(--line); white-space: nowrap; }
+.craft-statistics-table td { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The item most runes name leads in strong text against the rest, as in the game statistics. */
+.craft-statistics-table tr[data-lead] td { color: var(--text-strong); }
+.craft-statistics-table tbody tr + tr td { border-top: 1px solid var(--line); }
+@media (max-width: 640px) {
+  .craft-statistics-head { grid-template-columns: minmax(0, 1fr); }
+  .craft-statistics-criteria { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 /* ----------------------------------------------------------- responsive */
 

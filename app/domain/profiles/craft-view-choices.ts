@@ -44,8 +44,10 @@ export type CraftViewChoice = {
   showEngraved: boolean;
   showInventory: boolean;
   count: CraftSuggestionCount;
-  /** Grindstones only: *Stat already grinded*, an inclusive filter. */
+  /** Grindstones only: *Already grinded*, an inclusive filter on the stat the stone would grind. */
   already: Array<typeof craftChangeOptions[number]>;
+  /** Gems only: *Already gem'ed*, an inclusive filter on whether the rune carries a Gem at all. */
+  gemmed: Array<typeof craftChangeOptions[number]>;
   /**
    * Gems only: *Can change gem'ed stat?*. A permission rather than an inclusive
    * filter, so exactly one answer always stands: "neither" would read as "yes"
@@ -75,12 +77,12 @@ const isLevelRange = (value: unknown) => isRecord(value)
 export const defaultCraftViewChoice: CraftViewChoice = {
   kind: 'grindstone', lineages: [], grades: [], statId: '', selectedItemId: '', set: '',
   roll: 'average', showEngraved: false, showInventory: false,
-  count: 5, already: [], gemChange: 'yes', keepOnly: false,
+  count: 5, already: [], gemmed: [], gemChange: 'yes', keepOnly: false,
   level: { minimum: 12, maximum: craftHighestRuneLevel },
 };
 
 /** Reset filters returns these and only these: the item kind, the chosen stack and the assumptions are the question, not a filter. */
-export const craftFilterFields = ['lineages', 'grades', 'statId', 'set', 'showEngraved', 'showInventory', 'level', 'count', 'already', 'gemChange', 'keepOnly'] as const;
+export const craftFilterFields = ['lineages', 'grades', 'statId', 'set', 'showEngraved', 'showInventory', 'level', 'count', 'already', 'gemmed', 'gemChange', 'keepOnly'] as const;
 
 export type CraftViewChoices = Record<CraftViewMode, CraftViewChoice>;
 
@@ -101,7 +103,7 @@ export function readCraftViewChoices(value: unknown): CraftViewChoices {
       statId: (value) => value === '' || runeStatIds.some((id) => String(id) === value),
       selectedItemId: isString, set: isString, roll: isOneOf(craftRollAssumptions),
       showEngraved: isBoolean, showInventory: isBoolean, count: isOneOf(craftSuggestionCounts),
-      already: isListOf(craftChangeOptions), gemChange: isOneOf(craftChangeOptions), keepOnly: isBoolean,
+      already: isListOf(craftChangeOptions), gemmed: isListOf(craftChangeOptions), gemChange: isOneOf(craftChangeOptions), keepOnly: isBoolean,
       level: isLevelRange,
     });
     return [mode, {
@@ -109,6 +111,7 @@ export function readCraftViewChoices(value: unknown): CraftViewChoices {
       lineages: uniqueList(choice.lineages),
       grades: uniqueList(choice.grades),
       already: uniqueList(choice.already),
+      gemmed: uniqueList(choice.gemmed),
     }];
   })) as CraftViewChoices;
 }
