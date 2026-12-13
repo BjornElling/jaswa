@@ -75,7 +75,18 @@ test('a spent last artifact stone re-scores its class in place', async ({ page }
   revision = 1;
   await expect(page.getByRole('complementary', { name: 'Imported game data' })).toContainText('3 artifacts');
   await calculate.click();
+  /* The view opens on the work list: engraved by the plan, and either
+     converted or not yet in place. Clear it to measure the whole plan. */
+  const openingConversion = page.getByRole('group', { name: 'Conversion', exact: true }).getByRole('button', { name: 'Yes', exact: true });
+  const openingMatching = page.getByRole('group', { name: 'Already matching', exact: true }).getByRole('button', { name: 'No', exact: true });
+  const openingJoin = page.getByRole('group', { name: 'Join Conversion and Already matching', exact: true });
+  await expect(openingConversion).toHaveAttribute('aria-pressed', 'true');
+  await expect(openingMatching).toHaveAttribute('aria-pressed', 'true');
+  await expect(openingJoin.getByRole('button', { name: 'Or', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('group', { name: 'Location after', exact: true }).getByRole('button', { name: 'Engraved' }).click();
+  await openingConversion.click();
+  await openingMatching.click();
+  await openingJoin.getByRole('button', { name: 'And', exact: true }).click();
   const table = page.locator('.artifact-recommendation-table');
   const rows = table.locator('tbody tr');
   await expect(rows).toHaveCount(3);

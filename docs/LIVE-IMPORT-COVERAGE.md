@@ -530,6 +530,12 @@ model does not know this command yet" read differently.
   account inventory. A valid list replaces the whole defense collection,
   including when empty. A malformed own-account answer leaves the previous
   defenses available and reports a missed read.
+- **Siege Battle defenses arrive at login and when the player saves one.**
+  `ModifyGuildSiegeDefenseDeck` answers with every defense's engravings and the
+  saved defense's team (December 13, 2026). The helper replaces the engravings
+  and that one team, never Scenario. An answer whose team and engravings
+  disagree leaves the previous defenses in place and reports a missed read.
+  Until then, a save changed nothing until the next login.
 - **Only a command that moves gear changes which runes and artifacts a monster
   carries** — one whose name holds `equip` or `occupation`, and its request or
   the monsters' new gear lists in its answer say where each item went. Any other answer may show a monster in the gear of

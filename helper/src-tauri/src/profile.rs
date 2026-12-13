@@ -414,6 +414,9 @@ impl ProfileStore {
         if let Some(operation) = live::WorldGuildDefense::from_command(&command) {
             return self.apply_world_guild_defenses(operation, request, response, &command_name);
         }
+        if live::siege_defense_save(&command) {
+            return self.apply_siege_defense_save(request, response, &command_name);
+        }
         /* These answers move monsters between places. Read in part they
         would count a monster in two places or in none, so an answer missing
         one of the halves they need is set aside whole. */
@@ -768,6 +771,100 @@ impl ProfileStore {
         self.revision += 1;
         true
     }
+
+    fn apply_siege_defense_save(&mut self, request: &Value, response: &Value, command: &str) -> bool {
+        let profile = self.profile.as_mut().expect("checked above");
+        let Some(wizard) = positive_number(profile.get("wizard_id")) else {
+            return false;
+        };
+        if positive_number(request.get("wizard_id")) != Some(wizard) {
+            return false;
+        }
+        let Some((teams, engravings)) = siege_defenses(profile, request, response, wizard) else {
+            self.miss(command, "its Siege Battle defenses have an unreadable team or engraving list".into());
+            return false;
+        };
+        if profile.get(SIEGE_TEAMS).and_then(Value::as_array) == Some(&teams)
+            && profile.get(SIEGE_ENGRAVINGS) == Some(&engravings)
+        {
+            return false;
+        }
+        let Some(object) = profile.as_object_mut() else {
+            return false;
+        };
+        object.insert(SIEGE_TEAMS.into(), Value::Array(teams));
+        object.insert(SIEGE_ENGRAVINGS.into(), engravings);
+        self.updated_at = Some(now());
+        self.source = Some("live".into());
+        self.revision += 1;
+        true
+    }
+}
+
+const SIEGE_TEAMS: &str = "guildsiege_defense_deck_unit_list";
+const SIEGE_ENGRAVINGS: &str = "guildsiege_defense_deck_equip_list";
+
+/* The save answers with every defense's engravings, keyed by deck ID exactly
+as the login carries them, so they replace the login's whole. Only the saved
+defense's team comes back, by position, so that one team is rewritten and the
+others are kept. Engravings for a defense with no team would leave the import
+unreadable, so an answer that does not account for every team is set aside. */
+fn siege_defenses(profile: &Value, request: &Value, response: &Value, wizard: u64) -> Option<(Vec<Value>, Value)> {
+    let deck_id = positive_number(response.get("defense_deck_id"))?;
+    if positive_number(request.get("defense_deck_id")) != Some(deck_id)
+        || response.get("defense_deck").and_then(|deck| positive_number(deck.get("deck_id"))) != Some(deck_id)
+    {
+        return None;
+    }
+    let engravings = response.get("defense_deck_equip_list")?.as_object()?;
+    let mut saved_units = None;
+    for (key, defense) in engravings {
+        let id = positive_number(defense.get("deck_id"))?;
+        if key != &id.to_string() || positive_number(defense.get("wizard_id"))? != wizard {
+            return None;
+        }
+        let mut unit_ids = HashSet::new();
+        for entry in defense.get("equip")?.as_array()? {
+            let unit_id = positive_number(entry.get("unit_id"))?;
+            let readable = |field: &str| entry.get(field).and_then(Value::as_array).is_some_and(|ids| {
+                let mut seen = HashSet::new();
+                ids.iter().all(|value| positive_number(Some(value)).is_some_and(|id| seen.insert(id)))
+            });
+            if !unit_ids.insert(unit_id) || !readable("rune_id_list") || !readable("artifact_id_list") {
+                return None;
+            }
+        }
+        if id == deck_id {
+            saved_units = Some(unit_ids);
+        }
+    }
+    let mut positions = [0u64; 3];
+    for position in response.get("defense_unit_list")?.as_array()? {
+        let index = usize::try_from(positive_number(position.get("pos_id"))?.checked_sub(1)?).ok()?;
+        let unit_id = position.get("unit_info").and_then(|unit| positive_number(unit.get("unit_id")))?;
+        if positive_number(position.get("deck_id"))? != deck_id || *positions.get(index)? != 0 {
+            return None;
+        }
+        positions[index] = unit_id;
+    }
+    let placed = positions.iter().copied().filter(|id| *id != 0).collect::<HashSet<_>>();
+    if placed.len() != positions.iter().filter(|id| **id != 0).count() || Some(placed) != saved_units {
+        return None;
+    }
+    let unit_id_list = json!(positions);
+    let mut teams = collection(profile, SIEGE_TEAMS).to_vec();
+    match teams.iter_mut().find(|team| positive_number(team.get("deck_id")) == Some(deck_id)) {
+        Some(team) => {
+            team.as_object_mut()?.insert("unit_id_list".into(), unit_id_list);
+        }
+        None => {
+            let guild = response.get("defense_deck").and_then(|deck| deck.get("guild_id")).cloned()?;
+            teams.push(json!({"deck_id": deck_id, "guild_id": guild, "unit_id_list": unit_id_list, "wizard_id": wizard}));
+        }
+    }
+    let team_ids = teams.iter().map(|team| positive_number(team.get("deck_id"))).collect::<Option<HashSet<_>>>()?;
+    let engraved_ids = engravings.values().filter_map(|defense| positive_number(defense.get("deck_id"))).collect::<HashSet<_>>();
+    (team_ids.len() == teams.len() && team_ids == engraved_ids).then(|| (teams, Value::Object(engravings.clone())))
 }
 
 fn positive_number(value: Option<&Value>) -> Option<u64> {
@@ -5226,6 +5323,62 @@ mod phantom_rune_regression {
         assert!(store.apply_update(&json!({"ret_code": 0, "target_wizard_id": 7,
             "deck_list": [], "round_unit_list": []}), &request));
         assert_eq!(store.read().unwrap().data["world_guild_defense_decks"], json!([]));
+    }
+
+    #[test]
+    fn a_saved_siege_defense_replaces_the_engravings_and_that_team() {
+        let mut store = ProfileStore::default();
+        let gear = |unit: u64, runes: Value| json!({"unit_id": unit, "rune_id_list": runes, "artifact_id_list": [9]});
+        let baseline = json!({
+            "wizard_id": 7, "runes": [{"rune_id": 5}],
+            "unit_list": [{"wizard_id": 7, "unit_id": 1}, {"wizard_id": 7, "unit_id": 2}, {"wizard_id": 7, "unit_id": 3}],
+            "guildsiege_defense_deck_unit_list": [
+                {"deck_id": 90, "guild_id": 4, "unit_id_list": [1, 2, 0], "wizard_id": 7},
+                {"deck_id": 12, "guild_id": 4, "unit_id_list": [3], "wizard_id": 7}
+            ],
+            "guildsiege_defense_deck_equip_list": {
+                "90": {"deck_id": 90, "wizard_id": 7, "equip": [gear(1, json!([5])), gear(2, json!([]))]},
+                "12": {"deck_id": 12, "wizard_id": 7, "equip": [gear(3, json!([]))]}
+            }
+        });
+        assert!(store.accept_snapshot(baseline));
+        let original = store.read().unwrap().data;
+        let request = json!({"command": "ModifyGuildSiegeDefenseDeck", "wizard_id": 7, "defense_deck_id": 90});
+        assert!(requires_account_response(&request));
+        let unit = |deck: u64, position: u64, id: u64| json!({"deck_id": deck, "pos_id": position, "unit_info": {"unit_id": id}});
+        let response = json!({
+            "ret_code": 0, "defense_deck_id": 90,
+            "defense_deck": {"deck_id": 90, "guild_id": 4, "wizard_id": 7},
+            "defense_deck_equip_list": {
+                "90": {"deck_id": 90, "wizard_id": 7, "equip": [gear(3, json!([6])), gear(1, json!([5]))]},
+                "12": {"deck_id": 12, "wizard_id": 7, "equip": [gear(2, json!([]))]}
+            },
+            "defense_unit_list": [unit(90, 1, 3), unit(90, 3, 1)]
+        });
+        assert!(!store.apply_update(&response, &json!({"command": "ModifyGuildSiegeDefenseDeck", "wizard_id": 8, "defense_deck_id": 90})));
+        let revision = store.read().unwrap().revision;
+        assert!(store.apply_update(&response, &request));
+        let mut expected = original.clone();
+        expected["guildsiege_defense_deck_unit_list"][0]["unit_id_list"] = json!([3, 0, 1]);
+        expected["guildsiege_defense_deck_equip_list"] = response["defense_deck_equip_list"].clone();
+        assert_eq!(store.read().unwrap().data, expected);
+        assert_eq!(store.read().unwrap().revision, revision + 1);
+        assert!(!store.apply_update(&response, &request));
+        assert!(store.take_declined().missed.is_empty());
+
+        /* Each of these would leave a team and its engravings disagreeing, so
+        the answer is set aside and named rather than half applied. */
+        let mut unmatched = response.clone();
+        unmatched["defense_unit_list"][1]["unit_info"]["unit_id"] = json!(2);
+        let mut orphan = response.clone();
+        orphan["defense_deck_equip_list"]["44"] = json!({"deck_id": 44, "wizard_id": 7, "equip": []});
+        let mut misfiled = response.clone();
+        misfiled["defense_deck_equip_list"]["12"]["deck_id"] = json!(13);
+        for broken in [unmatched, orphan, misfiled] {
+            assert!(!store.apply_update(&broken, &request));
+            assert_eq!(store.take_declined().missed.len(), 1);
+            assert_eq!(store.read().unwrap().data, expected);
+        }
     }
 
     #[test]

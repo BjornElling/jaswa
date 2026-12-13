@@ -167,6 +167,18 @@ An empty rune list in a saved engraving is an unruned monster in that
 defense. It does not inherit Scenario runes. Siege Battle defenses use the
 same gear pool and local editing rules as the other imported presets.
 
+The December 13, 2026 capture confirms the save. Saving one defense sends
+`ModifyGuildSiegeDefenseDeck` with `defense_deck_id`. Its answer carries
+`defense_deck_equip_list`, which holds **every** defense's engravings in the
+login's own shape and keys. It also carries `defense_unit_list`, which holds the
+saved defense's team as `{deck_id, pos_id, unit_info}`. The helper replaces the
+engravings whole and rewrites only that defense's `unit_id_list`, by position,
+with `0` for an empty position. An answer whose team and engravings disagree,
+or whose engravings name a defense with no team, is set aside and reported as
+missed. Opening the defense screen (`GetGuildSiegeDefenseDeckByWizardId`)
+returns every team but only a count of each monster's gear, so it cannot
+establish placements and is not read.
+
 The December 11, 2026 capture confirms that opening the account's own World
 Guild Battle defense screen returns all five teams in
 `GetServerGuildWarDefenseDeckList`. The helper joins `deck_list[].round` to
@@ -540,8 +552,6 @@ and says so where it matters.
 - **Saving the Arena Interserver defense.** Not yet captured. The helper takes
   any answer carrying `server_arena_defense_deck_info` whole, as it does for
   the Arena defense, whose save is confirmed.
-- **Saving a Siege Battle defense.** The login supplies the saved defenses.
-  The response to a formation save has yet to be captured.
 - **Siege Battle defense: Normal and 4★ bases.** Since [930] *"you can now set
   the placement order separately for Normal Bases and 4★ Bases"*, with 4★
   defense decks saved under a category of their own. Whether that is one

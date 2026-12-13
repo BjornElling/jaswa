@@ -50,6 +50,14 @@ impl WorldGuildDefense {
     }
 }
 
+/* Saving one Siege Battle defense answers with every defense's engravings in
+the login's own shape, and the saved defense's team (captured December 13,
+2026). It names neither a verb the reader knows nor a path it follows, so it
+needs a reader of its own. */
+pub(super) fn siege_defense_save(command: &str) -> bool {
+    command_base(command) == "modifyguildsiegedefensedeck"
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum AccountRequest {
     SeparateInventory,
@@ -144,9 +152,10 @@ pub(super) fn account_request(request: &Value) -> AccountRequest {
 /// An unreadable answer to a known account operation is a change JASWA
 /// missed, not auxiliary traffic. The service and the reader share this line.
 pub fn requires_account_response(request: &Value) -> bool {
+    let command = request.get("command").and_then(Value::as_str).unwrap_or("").to_ascii_lowercase();
     account_request(request).reads_current()
-        || request.get("command").and_then(Value::as_str)
-            .and_then(|command| WorldGuildDefense::from_command(&command.to_ascii_lowercase()))
+        || siege_defense_save(&command)
+        || WorldGuildDefense::from_command(&command)
             .and_then(|operation| operation.own_wizard(request)).is_some()
 }
 

@@ -94,11 +94,12 @@ type Calculation = {
   categories: CategoryCalculation[]; allocations: Map<string, Allocation>; unfilledSlots: readonly MonsterSlot[];
   slotCount: number; unscoredSlots: readonly UnscoredSlot[];
 };
-/* The view opens on the artifacts the plan would engrave. The pieces to sell
-   stay one click away in the panel rather than filling the first screen with
-   rows carrying no action. It is an ordinary filter, so toggling it off
-   returns the complete plan. */
-const defaultFilters: ArtifactFilters = { categories: [], restrictions: [], grades: [], mainProperties: [], subPropertyId: '', locations: [], plannedLocations: ['engraved'], matching: [], conversions: [], adviceJoin: 'and' };
+/* The view opens on the work the plan asks for: the artifacts it would engrave
+   that either take a conversion or are not on their monster yet. The pieces to
+   sell and the rows already in place stay one click away in the panel rather
+   than filling the first screen with rows carrying no action. They are
+   ordinary filters, so toggling them off returns the complete plan. */
+const defaultFilters: ArtifactFilters = { categories: [], restrictions: [], grades: [], mainProperties: [], subPropertyId: '', locations: [], plannedLocations: ['engraved'], matching: ['no'], conversions: ['yes'], adviceJoin: 'or' };
 
 /* `names` is read off the whole roster, never off `monsters`: numbering a
    filtered subset would call the second Lushen "Lushen" whenever the first was

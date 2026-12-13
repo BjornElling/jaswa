@@ -6,9 +6,9 @@ import { isolatePersonalization } from './verification-browser.mjs';
  * Four properties, each of which the user can verify by eye and would
  * therefore notice breaking:
  *
- * - The view opens on the artifacts the plan would engrave, and that opening is
- *   exactly its default filter applied to the complete plan, not a separate
- *   reading of it.
+ * - The view opens on the work the plan asks for — engraved, and converted or
+ *   not yet in place — and that opening is exactly its default filters applied
+ *   to the complete plan, not a separate reading of it.
  * - Location before reads the import; Location after reads the plan. Each
  *   partitions the rows, so the two halves sum to the whole.
  * - Already matching / Yes shows exactly the Keep rows and No the rest, and
@@ -86,11 +86,20 @@ try {
   const openingSell = await (await columnCells('Plan'))
     .evaluateAll((cells) => cells.filter((cell) => cell.textContent.trim() === 'Sell').length);
   assert.equal(openingSell, 0, 'The view does not open on the plan’s engraved rows.');
-  for (const name of ['Yes', 'No']) {
-    assert.equal(await group('Already matching').getByRole('button', { name, exact: true }).getAttribute('aria-pressed'), 'false',
-      `Already matching / ${name} starts pressed.`);
-  }
+  /* And it narrows further to the rows that ask for work: a conversion to
+     make, or an artifact not yet on its monster. */
+  const pressed = (label, name) => group(label).getByRole('button', { name, exact: true }).getAttribute('aria-pressed');
+  const join = page.getByRole('group', { name: 'Join Conversion and Already matching', exact: true });
+  assert.equal(await pressed('Conversion', 'Yes'), 'true', 'Conversion / Yes does not start pressed.');
+  assert.equal(await pressed('Conversion', 'No'), 'false', 'Conversion / No starts pressed.');
+  assert.equal(await pressed('Already matching', 'No'), 'true', 'Already matching / No does not start pressed.');
+  assert.equal(await pressed('Already matching', 'Yes'), 'false', 'Already matching / Yes starts pressed.');
+  assert.equal(await join.getByRole('button', { name: 'Or', exact: true }).getAttribute('aria-pressed'), 'true',
+    'The advice join does not start on Or.');
 
+  await setFilter('Conversion', 'Yes', false);
+  await setFilter('Already matching', 'No', false);
+  await join.getByRole('button', { name: 'And', exact: true }).click();
   await setFilter('Location after', 'Engraved', false);
   const all = await rowCount();
   assert.ok(all > opening,
@@ -158,7 +167,6 @@ try {
   const bothYes = await rowCount();
   await setFilter('Conversion', 'Yes', false);
   const matchedYes = await rowCount();
-  const join = page.getByRole('group', { name: 'Join Conversion and Already matching', exact: true });
   await join.getByRole('button', { name: 'Or', exact: true }).click();
   assert.equal(await rowCount(), matchedYes, 'Or let an unset Conversion group show every row.');
   await setFilter('Conversion', 'Yes', true);
@@ -171,9 +179,15 @@ try {
   /* The opening view is exactly the default filter applied by hand, which is
      what makes it a view of the plan rather than a separate reading of it. */
   await setFilter('Location after', 'Engraved', true);
+  await setFilter('Conversion', 'Yes', true);
+  await setFilter('Already matching', 'No', true);
+  await join.getByRole('button', { name: 'Or', exact: true }).click();
   assert.equal(await rowCount(), opening,
-    'Applying the opening filter by hand does not reproduce the opening view.');
+    'Applying the opening filters by hand does not reproduce the opening view.');
   await setFilter('Location after', 'Engraved', false);
+  await setFilter('Conversion', 'Yes', false);
+  await setFilter('Already matching', 'No', false);
+  await join.getByRole('button', { name: 'And', exact: true }).click();
 
   /* "Location before" keeps its old meaning: the imported location. */
   await setFilter('Location before', 'Inventory', true);
