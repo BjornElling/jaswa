@@ -2,6 +2,7 @@ import { Input } from '../../ui/forms/fields';
 import { Fragment } from 'react';
 import type { AreaFacts } from '../../domain/reference/area-facts';
 import type { ArtifactSkillAccuracy } from '../../domain/artifacts/artifact-skill-accuracy';
+import type { AccuracySkill } from '../../domain/combat/combat-stat-modifiers';
 import { artifactCategoryLabels } from '../../domain/artifacts/artifact-properties';
 import type { FigureMark } from '../../domain/shared/figure-marks';
 import { leadMaximum, readLeadField } from '../../domain/profiles/monster-preferences';
@@ -33,13 +34,24 @@ const leadRows: ReadonlyArray<{ stat: LeadStat; label: string }> = [
   { stat: 'hp', label: statLabels.hp },
 ];
 
+/**
+ * The skill Accuracy lines of the copy's artifacts, the skill whose line counts
+ * into ACC, and how to choose another. One skill at most counts, so ticking a
+ * line moves the tick there and ticking the counted one clears it.
+ */
+export type ArtifactAccuracyChoice = {
+  lines: readonly ArtifactSkillAccuracy[];
+  counted: AccuracySkill | undefined;
+  onCount: (skill: AccuracySkill | undefined) => void;
+};
+
 /** Scenario's leads, typed: one field a stat, empty for none and `0` for a stated zero. */
 export function LeadFields({ values, onChange, reading, names, artifactAccuracy, general }: {
   values: Leads;
   onChange: (stat: LeadStat, value: number | undefined) => void;
   reading: TeamLeadReading;
   names: Record<string, string>;
-  artifactAccuracy: readonly ArtifactSkillAccuracy[];
+  artifactAccuracy: ArtifactAccuracyChoice;
   general: GeneralSettings;
 }) {
   return <div className="overlay-leads-fields" role="group" aria-label="Leads and bonuses">
@@ -55,28 +67,37 @@ export function LeadFields({ values, onChange, reading, names, artifactAccuracy,
     {reading.leads.some((lead) => lead.automatic !== undefined) && <AutomaticBonusRows
       leads={reading.leads.filter((lead) => lead.automatic !== undefined)} names={names}
       listLabel="Automatic passive stat bonuses" className="overlay-lead-bonus-list" />}
-    {artifactAccuracy.length > 0 && <ul className="overlay-team-leads overlay-lead-bonus-list" aria-label="Artifact skill accuracy">
-      {artifactAccuracy.map((line) => <ArtifactAccuracyRow key={`${line.artifactId}-${line.skill}`} line={line} general={general} />)}
+    {artifactAccuracy.lines.length > 0 && <ul className="overlay-team-leads overlay-lead-bonus-list" aria-label="Artifact skill accuracy">
+      <ArtifactAccuracyRows choice={artifactAccuracy} general={general} />
     </ul>}
   </div>;
 }
 
 /**
  * A skill's Accuracy from an engraved artifact, in a lead's columns with the
- * artifact's mark where a face would be. Shown and never counted: it reaches one
- * skill as it is used, not the monster's ACC (`artifact-skill-accuracy.ts`).
+ * artifact's mark where a face would be and its box where a lead's mark would
+ * be, so ticking it moves nothing. Ticked, it counts into ACC for every figure
+ * and search: it reaches one skill as it is used, so it counts only for the
+ * skill the user names (`artifact-skill-accuracy.ts`).
  */
-function ArtifactAccuracyRow({ line, general }: { line: ArtifactSkillAccuracy; general: GeneralSettings }) {
-  const value = `+${formatNumber(line.valueHundredths / 100, general)}%`;
-  const reading = `Skill ${line.skill} Accuracy ${value} from the ${artifactCategoryLabels[line.category].toLowerCase()} artifact. `
-    + 'Not included in the calculations.';
-  return <li className="overlay-team-lead" data-source="artifact" title={reading}
-    aria-label={`${statLabels.acc} on Skill ${line.skill}, ${value}. ${reading}`}>
-    <ArtifactEmblem category={line.category} grade={line.grade} element={line.element} archetype={line.archetype} />
-    <span className="overlay-team-lead-stat">{statLabels.acc} (S{line.skill})</span>
-    <span className="overlay-team-lead-value">{value}</span>
-    <span aria-hidden="true" />
-  </li>;
+function ArtifactAccuracyRows({ choice, general }: { choice: ArtifactAccuracyChoice; general: GeneralSettings }) {
+  return choice.lines.map((line, at) => {
+    const value = `+${formatNumber(line.valueHundredths / 100, general)}%`;
+    const counted = choice.counted === line.skill;
+    const reading = `Skill ${line.skill} Accuracy ${value} from the ${artifactCategoryLabels[line.category].toLowerCase()} artifact. `
+      + (counted ? `Counted in ACC, as the skill that lands the debuff.` : 'Tick to count it in ACC. One skill counts at a time.');
+    /* The boxes' column heading, once, above the first box and out of the flow:
+       the lines keep a lead's height and text, and each box names itself. */
+    return <li key={`${line.artifactId}-${line.skill}`} className="overlay-team-lead" data-source="artifact" title={reading}
+      data-caption={at === 0 ? `Incl. ${statLabels.acc}` : undefined}>
+      <ArtifactEmblem category={line.category} grade={line.grade} element={line.element} archetype={line.archetype} />
+      <span className="overlay-team-lead-stat">{statLabels.acc} (S{line.skill})</span>
+      <span className="overlay-team-lead-value">{value}</span>
+      <Input type="checkbox" checked={counted} title={reading}
+        aria-label={`Count Skill ${line.skill} Accuracy ${value} in ${statLabels.acc}`}
+        onChange={(event) => choice.onCount(event.target.checked ? line.skill : undefined)} />
+    </li>;
+  });
 }
 
 function AutomaticBonusRow({ lead, names }: { lead: TeamLead; names: Record<string, string> }) {
@@ -131,7 +152,7 @@ function unreachedReading(lead: TeamLead, counting: TeamLead | undefined, names:
 export function TeamLeads({ reading, names, artifactAccuracy, general }: {
   reading: TeamLeadReading;
   names: Record<string, string>;
-  artifactAccuracy: readonly ArtifactSkillAccuracy[];
+  artifactAccuracy: ArtifactAccuracyChoice;
   general: GeneralSettings;
 }) {
   const actualLeads = reading.leads.filter((lead) => lead.automatic === undefined);
@@ -166,7 +187,7 @@ export function TeamLeads({ reading, names, artifactAccuracy, general }: {
           <FigureMarks marks={marks} reserve={1} />
         </li>;
       })}
-      {artifactAccuracy.map((line) => <ArtifactAccuracyRow key={`${line.artifactId}-${line.skill}`} line={line} general={general} />)}
+      <ArtifactAccuracyRows choice={artifactAccuracy} general={general} />
     </ul>
   </div>;
 }

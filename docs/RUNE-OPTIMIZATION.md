@@ -219,15 +219,21 @@ the same monsters counts instead. A preset with no leader says *No leader in thi
 import no longer holds, or one with no leader skill, keeps a line saying so. The block
 keeps the box Scenario's fields take, so changing area moves nothing beside it.
 
-**Skill Accuracy from an artifact is shown, never counted.** Where the copy's artifacts in
-the chosen context (Scenario or the preset) carry `[Skill 1]`–`[Skill 3] Accuracy`, the
-monster overlay and Rune Optimization add one line per such line under the leads, in the
-leads' columns: the artifact's mark where a face stands, *ACC (S2)*, and the figure
-(`+6%`). The line raises one skill's Accuracy as that skill is used, not the monster's
-ACC, so it enters no ACC figure, range, shortfall, Accuracy goal or build search:
-counting it would credit every skill with what only one receives.
-`artifactSkillAccuracy` (`artifact-skill-accuracy.ts`) reads it apart from
-`TeamLeadReading.bonuses`, which every calculation reads, so the two cannot meet.
+**Skill Accuracy from an artifact counts for the one skill the user ticks.** Where the
+copy's artifacts in the chosen context (Scenario or the preset) carry `[Skill 1]`–`[Skill 3]
+Accuracy`, the monster overlay and Rune Optimization add one line per such line under the
+leads, in the leads' columns: the artifact's mark where a face stands, *ACC (S2)*, the
+figure (`+6%`), and a box where a lead's mark stands. The line raises one skill's Accuracy
+as that skill is used, not the monster's ACC, so nothing counts it unasked: that would
+credit every skill with what only one receives. Ticking a line names the skill that lands
+the debuff, and its figure then joins ACC in every figure, range, shortfall, Accuracy goal
+and build search, named on hover over ACC's addition (*Skill 2 Accuracy from the type
+artifact +6%.*). One skill counts at a time: ticking another line moves the tick there, and
+ticking the counted line again clears it. Only type artifacts carry these lines, so a skill
+has one line at most. The choice is `CombatStatModifiers.skillAccuracy`, saved in the
+profile beside the buffs and changeable in Rune Optimization for one calculation like them;
+`combatBase` adds the line off the record the sheet is summed from, so a preset's
+artifacts count in the preset, and a chosen skill no engraved artifact raises adds nothing.
 
 **Scenario is no team and has no leader**, so there the copy states up to four leads by
 hand — *CRI Rate*, *ATK*, *DEF* and *HP* — each a whole percentage, CRI Rate in points. A

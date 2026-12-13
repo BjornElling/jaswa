@@ -5,8 +5,9 @@ import {
 } from '../runes/rune-sets';
 import { speedBuffPotency, swiftPercent } from '../speed/speed-tick';
 import { artifactBuffPropertyIds } from '../artifacts/artifact-properties';
+import { skillAccuracyProperty } from '../artifacts/artifact-skill-accuracy';
 import { buffPotency, buffStats } from './combat-stat-modifiers';
-import type { BuffStat, CombatStatModifiers } from './combat-stat-modifiers';
+import type { AccuracySkill, BuffStat, CombatStatModifiers } from './combat-stat-modifiers';
 import { isRainbowmon } from '../monsters/monster-catalog';
 import { personalPassiveStatBonus } from './passive-stat-bonuses';
 import type { AutomaticStatLine, PassiveStatRule } from './passive-stat-bonuses';
@@ -486,6 +487,7 @@ export function combatBase(monster: RecordLike, bonuses: CombatBonuses): Float64
   base[fightModifierAt.atk] += modifiers?.extra?.atk ?? 0;
   base[fightModifierAt.criRate] += modifiers?.extra?.criRate ?? 0;
   base[combatAt.criDmg] += modifiers?.extra?.criDmg ?? 0;
+  base[combatAt.acc] += chosenSkillAccuracy(monster, modifiers?.skillAccuracy);
   const buildings = bonuses.buildings;
   if (buildings !== undefined) {
     base[combatAt.hp] += buildings.hp;
@@ -509,6 +511,23 @@ function artifactBuffEffect(monster: RecordLike, stat: BuffStat): number {
     }
   }
   return effect;
+}
+
+/**
+ * The ACC points the copy's artifacts add to `skill`, read off the record the
+ * sheet is given so a preset's artifacts count in the preset. None where no
+ * skill is chosen or no engraved artifact raises the chosen one.
+ */
+export function chosenSkillAccuracy(monster: RecordLike, skill: AccuracySkill | undefined): number {
+  if (skill === undefined) return 0;
+  let points = 0;
+  for (const artifact of records(monster.artifacts)) {
+    if (!Array.isArray(artifact.sec_effects)) continue;
+    for (const line of artifact.sec_effects) {
+      if (Array.isArray(line) && line[0] === skillAccuracyProperty[skill]) points += numberValue(line[1]);
+    }
+  }
+  return points;
 }
 
 /** The ATK percent the Sanctuary of this copy's element adds. */

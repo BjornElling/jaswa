@@ -28,6 +28,8 @@ import { accountItems, scenarioPresetId, monsterInPreset } from '../../domain/pl
 import { noTeamBonuses, rosterOf, teamBonusesFor } from '../../domain/combat/team-leads';
 import { elementAdvantageHeld } from '../../domain/combat/element-advantage';
 import { AreaLines, LeadFields, TeamLeads } from './fight-conditions';
+import type { ArtifactAccuracyChoice } from './fight-conditions';
+import { withSkillAccuracy } from '../../domain/combat/combat-stat-modifiers';
 import { CombatBuffFields, CustomBonusFields } from './combat-modifier-fields';
 import { areaFacts } from '../../domain/reference/area-facts';
 import { artifactSkillAccuracy } from '../../domain/artifacts/artifact-skill-accuracy';
@@ -321,8 +323,9 @@ export function MonsterOverlay({ target, game, snapshot, general, profiles, pres
       ? (snapshot?.relics ?? []).filter((relic) => relicIds.has(relic.id)) : [] };
   }, [game, snapshot, monster, preset]);
 
-  /* Named under the leads and never counted into ACC (`artifact-skill-accuracy.ts`). */
-  const artifactAccuracy = useMemo(() => artifactSkillAccuracy(Object.values(engraved.artifacts)), [engraved]);
+  /* Named under the leads, and counted into ACC for the one skill the profile
+     ticks (`artifact-skill-accuracy.ts`). */
+  const artifactAccuracyLines = useMemo(() => artifactSkillAccuracy(Object.values(engraved.artifacts)), [engraved]);
 
   /* Read from the copy's own record, where the export keeps what a monster
      has engraved, through the one rune reader every page uses. */
@@ -359,6 +362,11 @@ export function MonsterOverlay({ target, game, snapshot, general, profiles, pres
     setDraft((state) => next(state));
     setDirty(true);
   }
+  const artifactAccuracy: ArtifactAccuracyChoice = {
+    lines: artifactAccuracyLines,
+    counted: draft.combatModifiers?.skillAccuracy,
+    onCount: (skill) => change((state) => ({ ...state, combatModifiers: withSkillAccuracy(state.combatModifiers, skill) })),
+  };
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -534,7 +542,7 @@ export function MonsterOverlay({ target, game, snapshot, general, profiles, pres
                 const now = <>
                   {formatNumber(stat !== undefined && sheet ? sheet.display[stat] : current[row.key], general)}
                   {stat !== undefined && sheet && <FightAdditionText stat={stat} general={general}
-                    addition={fightAddition(stat, sheet.display[stat], sheet.figures[stat], fight, ownSets, elementName(monster?.attribute))} />}
+                    addition={fightAddition(stat, sheet.display[stat], sheet.figures[stat], fight, ownSets, monster)} />}
                   <FigureMarks marks={shortfallMarks(marks, general)} reserve={1} />
                 </>;
                 /* A monster that always crits is never asked for CRI Rate, so the

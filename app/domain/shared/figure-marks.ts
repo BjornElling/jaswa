@@ -4,7 +4,8 @@ import { contradictsAdvice, honouredMainStat, mainStatStatement } from '../comba
 import type { MonsterCopyPreferences } from '../profiles/monster-preferences';
 import type { Shortfall } from '../monsters/monster-shortfall';
 import type { CombatBonuses, LedStat, StatFigure, TeammateSets } from '../combat/monster-stats';
-import { alwaysCritsFloor, elementAdvantageLift, teamSetBonuses } from '../combat/monster-stats';
+import { alwaysCritsFloor, chosenSkillAccuracy, elementAdvantageLift, teamSetBonuses } from '../combat/monster-stats';
+import { elementName } from '../runes/rune-sets';
 import { statBuffLabels } from '../combat/combat-stat-modifiers';
 import { statLabels } from './stat-labels';
 import { monsterPresentation } from '../monsters/monster-catalog';
@@ -36,7 +37,9 @@ const buildingNames: Readonly<Record<'hp' | 'atk' | 'def' | 'spd' | 'criDmg', st
  * `amount` is the fight's figure less the panel's, rounded to a whole point, and `raisedTo` the CRI Rate a
  * guaranteed crit lifts the fight's to, which is said instead of an amount. The
  * reading names every source — a lead, the team sets the copy and its teammates
- * complete, a building, the totem, element advantage — one short sentence each.
+ * complete, a building, the totem, element advantage, the chosen skill's
+ * Accuracy from the type artifact — one short sentence each. `monster` is the
+ * record the sheet was summed from, the preset's artifacts on it.
  * It does not say "of base": the tooltip hangs on the stat it raises, so the
  * stat is already named, and the user reads the percentage as the game shows it.
  * A stat nothing reaches has an amount of 0 and no reading.
@@ -44,7 +47,8 @@ const buildingNames: Readonly<Record<'hp' | 'atk' | 'def' | 'spd' | 'criDmg', st
 export type FightAddition = { amount: number; raisedTo: number | null; reading: string };
 
 export function fightAddition(stat: StatFigure, display: number, figure: number, bonuses: CombatBonuses,
-  ownSets: TeammateSets, element: string | undefined): FightAddition {
+  ownSets: TeammateSets, monster: Record<string, unknown> | undefined): FightAddition {
+  const element = monster === undefined ? undefined : elementName(monster.attribute);
   const percent = (value: number) => `+${value}%`;
   const sets = teamSetBonuses.flatMap((set) => {
     const count = (ownSets[set.name] ?? 0) + (bonuses.teammateSets?.[set.name] ?? 0);
@@ -63,6 +67,8 @@ export function fightAddition(stat: StatFigure, display: number, figure: number,
   const buff = stat === 'atk' || stat === 'def' || stat === 'spd' || stat === 'criRate'
     ? modifiers?.buffs?.[stat] && statBuffLabels[stat] : undefined;
   const extra = stat === 'atk' || stat === 'criRate' || stat === 'criDmg' ? modifiers?.extra?.[stat] : undefined;
+  const skill = stat === 'acc' ? modifiers?.skillAccuracy : undefined;
+  const skillAccuracy = skill === undefined || monster === undefined ? 0 : chosenSkillAccuracy(monster, skill);
   const parts = [
     lead ? `${leadNames[stat]} ${percent(lead)}` : '',
     ...sets,
@@ -72,6 +78,7 @@ export function fightAddition(stat: StatFigure, display: number, figure: number,
     ...passive,
     buff ? `${buff} (including any artifact UP Effect)` : '',
     extra ? `Custom bonus ${percent(extra)}` : '',
+    skillAccuracy ? `Skill ${skill} Accuracy from the type artifact ${percent(skillAccuracy)}` : '',
     lifted ? `Always crits: at least ${alwaysCritsFloor}%` : '',
   ].filter((part) => part !== '');
   /* A buff multiplies the fight's figure and is left unrounded there (SWCalc),

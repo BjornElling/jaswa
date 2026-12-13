@@ -10,7 +10,7 @@ import { FigureMarks } from '../../ui/figure-marks';
 import { buildIssueMarks, fightAddition } from '../../domain/shared/figure-marks';
 import { FightAdditionText } from '../monsters/public';
 import { CheckboxRow, RadioLine } from '../../ui/form-controls';
-import { buffStats, manualBonusStats } from '../../domain/combat/combat-stat-modifiers';
+import { buffStats, manualBonusStats, withSkillAccuracy } from '../../domain/combat/combat-stat-modifiers';
 import { Dropdown, SelectRule } from '../../ui/dropdown';
 import { MonsterPortrait } from '../../ui/gear/monster-portrait';
 import { GameStatisticsButton } from '../monsters/public';
@@ -51,6 +51,7 @@ import { monsterStatTargetKeys, profilesIn, readTargetField } from '../../domain
 import { completedTeamSets, isStatFigure, ledStats, monsterStatSheet } from '../../domain/combat/monster-stats';
 import type { CombatBonuses, Leads, MonsterStatSheet, TeammateSets } from '../../domain/combat/monster-stats';
 import { AreaLines, CombatBuffFields, CustomBonusFields, LeadFields, TeamLeads } from '../monsters/public';
+import type { ArtifactAccuracyChoice } from '../monsters/public';
 import { areaFacts } from '../../domain/reference/area-facts';
 import { accountItems, scenarioPresetId, monsterInPreset, runesInPreset } from '../../domain/placements/presets';
 import { noTeamBonuses, rosterOf, teamBonusesFor } from '../../domain/combat/team-leads';
@@ -77,7 +78,7 @@ import type { CraftUse, RuneOptimizationSettings } from '../../domain/profiles/r
 import { roleTargetColumns } from '../../domain/profiles/rune-roles';
 import { referenceLines } from '../../domain/reference/rune-reference-stats';
 import { runeSlotMainByEffect, runeSlotMainsBySlot } from '../../domain/runes/rune-slot-mains';
-import { activeRuneSets, elementName } from '../../domain/runes/rune-sets';
+import { activeRuneSets } from '../../domain/runes/rune-sets';
 import { runeBuildName } from '../../domain/runes/rune-set-pairs';
 import { readRune } from '../../domain/runes/runes';
 import type { Rune } from '../../domain/runes/runes';
@@ -285,9 +286,10 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
     [preset, presets, selected, items, roster]);
   const { teammateSets } = team;
   /* The preset's artifacts on the chosen monster, for *Leads and bonuses* to name
-     their skill Accuracy. Shown only: no figure or search below reads it
+     their skill Accuracy. The one skill ticked counts into ACC through the
+     requirements' modifiers, as every other fight bonus does
      (`artifact-skill-accuracy.ts`). */
-  const artifactAccuracy = useMemo(() => {
+  const artifactAccuracyLines = useMemo(() => {
     const monster = selected ? roster.get(selected.unitId) : undefined;
     if (!preset || !selected || !monster || !canEngraveArtifacts(monster)) return [];
     return artifactSkillAccuracy((preset.artifactsOf.get(selected.unitId) ?? [])
@@ -444,7 +446,6 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
     const sheet = shown ? sheetNow({ ...shown.requirements, teammateSets, buildings }) : undefined;
     return sheet ? monsterStatTargetKeys.map((key) => sheet.figures[key]) : undefined;
   }, [sheetNow, shown, teammateSets, buildings]);
-  const element = selected ? elementName(selected.record.attribute) : undefined;
   const ownSets = useMemo(() => completedTeamSets(selected?.record.runes as Record<string, unknown>[] ?? []), [selected]);
   const currentBuild = selected ? runeBuildName(activeRuneSets(selected.record).map((set) => set.name)) : '';
   const currentMains = useMemo(() => {
@@ -461,6 +462,11 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
     if (!requirements) return;
     setEdits({ presetId: activePresetId, unitId, requirements: update(requirements) });
   }
+  const artifactAccuracy: ArtifactAccuracyChoice = {
+    lines: artifactAccuracyLines,
+    counted: requirements?.combatModifiers?.skillAccuracy,
+    onCount: (skill) => change((state) => ({ ...state, combatModifiers: withSkillAccuracy(state.combatModifiers, skill) })),
+  };
 
   function chooseMonster(next: string) {
     setUnitId(next);
@@ -718,7 +724,7 @@ export function RuneOptimizationSection({ game, monsters, preferences, presets, 
                   onAtLeast={limit('targets')} onAtMost={limit('ceilings')}
                   disabled={crits} title={crits ? 'Always crits, so no CRI Rate is needed' : undefined}
                   current={<FigureNow figure={key} sheet={currentSheet} bonuses={requirements} ownSets={ownSets}
-                    element={element} general={general} />} />;
+                    monster={selected?.record} general={general} />} />;
               })}
             </div>
           </div>
@@ -918,19 +924,19 @@ function formatFigure(value: number, general: Preferences['general']): string {
   return formatNumber(Math.round(value), general);
 }
 
-function FigureNow({ figure, sheet, bonuses, ownSets, element, general }: {
+function FigureNow({ figure, sheet, bonuses, ownSets, monster, general }: {
   figure: RankFigure;
   sheet: MonsterStatSheet | undefined;
   bonuses: CombatBonuses;
   ownSets: TeammateSets;
-  element: string | undefined;
+  monster: GameRecord | undefined;
   general: Preferences['general'];
 }) {
   if (!isStatFigure(figure)) return <>{sheet ? formatNumber(sheet.figures[figure], general) : '—'}</>;
   return <>
     {sheet ? formatNumber(sheet.display[figure], general) : '—'}
     <FightAdditionText stat={figure} general={general}
-      addition={sheet ? fightAddition(figure, sheet.display[figure], sheet.figures[figure], bonuses, ownSets, element) : null} />
+      addition={sheet ? fightAddition(figure, sheet.display[figure], sheet.figures[figure], bonuses, ownSets, monster) : null} />
   </>;
 }
 

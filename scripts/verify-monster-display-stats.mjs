@@ -113,6 +113,24 @@ assert.equal(buffed.figures.dmg, Math.floor(buffed.figures.atk * (1 + buffed.fig
 assert.equal(monsterTargetFigures(withUpEffects, { ...plain, combatModifiers: { buffs: { criRate: true } } }).criRate, 48);
 assert.equal(monsterTargetFigures({ ...withUpEffects, critical_rate: 110 }, { ...plain, combatModifiers }).criRate, 110);
 assert.equal(monsterTargetFigures(withUpEffects, { ...plain, alwaysCrits: true, combatModifiers }).criRate, 100);
+/* A type artifact's skill Accuracy counts into ACC for the one skill chosen and
+   no other, on the fight's figure alone, and a stored choice outside 1-3 is
+   dropped by itself. */
+const skilled = { ...monster, artifacts: [{ pri_effect: [100, 100], sec_effects: [[409, 5], [408, 6]] }] };
+const unskilled = monsterStatSheet(skilled, plain);
+const s2 = monsterStatSheet(skilled, { ...plain, combatModifiers: { skillAccuracy: 2 } });
+assert.equal(s2.figures.acc, unskilled.figures.acc + 6);
+assert.deepEqual(s2.display, unskilled.display);
+assert.equal(monsterStatSheet(skilled, { ...plain, combatModifiers: { skillAccuracy: 3 } }).figures.acc, unskilled.figures.acc + 5);
+assert.equal(monsterStatSheet(skilled, { ...plain, combatModifiers: { skillAccuracy: 1 } }).figures.acc, unskilled.figures.acc);
+assert.equal(fightAddition('acc', s2.display.acc, s2.figures.acc, { ...plain, combatModifiers: { skillAccuracy: 2 } }, {}, skilled).reading,
+  'Skill 2 Accuracy from the type artifact +6%.');
+assert.deepEqual(readMonsterPreferences({ scenario: { '1': {
+  unitId: '1', combatModifiers: { buffs: { atk: true }, skillAccuracy: 4 },
+} } }).scenario['1'].combatModifiers, { buffs: { atk: true }, extra: undefined });
+assert.equal(readMonsterPreferences({ scenario: { '1': {
+  unitId: '1', combatModifiers: { skillAccuracy: 2 },
+} } }).scenario['1'].combatModifiers.skillAccuracy, 2);
 assert.equal(readManualBonusField(''), undefined);
 assert.equal(readManualBonusField('0'), 0);
 assert.equal(readManualBonusField('101'), undefined);
@@ -161,10 +179,10 @@ assert.equal(resAddition.reading, 'RES lead +41%. 2 × Tolerance +20%.');
 /* What a page says the fight adds: the figure less the panel's, every source named. */
 const totemBuildings = { ...noBuildingBonuses, spd: 15, atk: 20, elementAtk: { Water: 21 } };
 const quick = monsterStatSheet({ ...monster, attribute: 1 }, { ...plain, leads: { spd: 24 }, buildings: totemBuildings });
-const quickSpd = fightAddition('spd', quick.display.spd, quick.figures.spd, { ...plain, leads: { spd: 24 }, buildings: totemBuildings }, {}, 'Water');
+const quickSpd = fightAddition('spd', quick.display.spd, quick.figures.spd, { ...plain, leads: { spd: 24 }, buildings: totemBuildings }, {}, { attribute: 1 });
 assert.equal(quickSpd.amount, quick.figures.spd - quick.display.spd);
 assert.equal(quickSpd.reading, 'SPD lead +24%. Sky Tribe Totem +15%.');
-assert.equal(fightAddition('atk', quick.display.atk, quick.figures.atk, { ...plain, buildings: totemBuildings }, { Fight: 1 }, 'Water').reading,
+assert.equal(fightAddition('atk', quick.display.atk, quick.figures.atk, { ...plain, buildings: totemBuildings }, { Fight: 1 }, { attribute: 1 }).reading,
   '1 × Fight +8%. Ancient Sword +20%. Water Sanctuary +21%.');
 const lifted = fightAddition('criRate', 15, 100, { ...plain, alwaysCrits: true, alwaysElementAdvantage: true }, {}, undefined);
 assert.deepEqual(lifted, { amount: 85, raisedTo: 100, reading: 'Element advantage +15%. Always crits: at least 100%.' });

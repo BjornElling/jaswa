@@ -1,18 +1,21 @@
 import type { Artifact } from './artifacts';
 import type { ArtifactCategory, ArtifactGrade } from './artifact-properties';
 import type { MonsterArchetype } from '../monsters/monster-catalog';
+import type { AccuracySkill } from '../combat/combat-stat-modifiers';
 
 /**
  * The Accuracy an engraved artifact adds to one skill — `[Skill 1] Accuracy`
  * through `[Skill 3] Accuracy` — for *Leads and bonuses* to name beside the
- * leads.
+ * leads, each line with a box that counts it.
  *
- * **Shown, never counted.** The line raises the Accuracy of one skill as it is
- * used, not the monster's ACC, so no ACC figure, range, shortfall or build
- * search reads it: counting it into ACC would credit every skill with what only
- * one gets, and the Accuracy goal would look met by a skill that never applies
- * a debuff. That is why this lives apart from `TeamLeadReading.bonuses`, which
- * every calculation reads (`RUNE-OPTIMIZATION.md` §2.2.3).
+ * **Counted only when chosen, and one skill at most.** The line raises the
+ * Accuracy of one skill as it is used, not the monster's ACC, so counting it
+ * unasked would credit every skill with what only one gets, and the Accuracy
+ * goal would look met by a skill that never applies a debuff. The user names the
+ * skill that lands the debuff (`CombatStatModifiers.skillAccuracy`), and
+ * `combatBase` adds that skill's line to ACC for every figure, range, shortfall
+ * and search (`RUNE-OPTIMIZATION.md` §2.2.3). Only type artifacts carry these
+ * lines, so a skill has one line at most.
  */
 export type ArtifactSkillAccuracy = {
   artifactId: string;
@@ -21,12 +24,15 @@ export type ArtifactSkillAccuracy = {
   grade: ArtifactGrade;
   element: string | null;
   archetype: MonsterArchetype | null;
-  skill: 1 | 2 | 3;
+  skill: AccuracySkill;
   /** Hundredths of a percentage point, as the artifact line carries it. */
   valueHundredths: number;
 };
 
-const skillOfProperty: Readonly<Record<number, 1 | 2 | 3>> = { 407: 1, 408: 2, 409: 3 };
+const skillOfProperty: Readonly<Record<number, AccuracySkill>> = { 407: 1, 408: 2, 409: 3 };
+
+/** The artifact property that raises `skill`'s Accuracy. */
+export const skillAccuracyProperty: Readonly<Record<AccuracySkill, number>> = { 1: 407, 2: 408, 3: 409 };
 
 /** Every skill-Accuracy line on the given artifacts, by skill. */
 export function artifactSkillAccuracy(artifacts: readonly Artifact[]): ArtifactSkillAccuracy[] {
