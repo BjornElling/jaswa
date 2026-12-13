@@ -1,5 +1,5 @@
 import { filterIncludes, filterPair } from '../../domain/shared/filter-selection';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { askCraftRecommendations, CraftWorkerCrashed } from '../../workspace/jobs/craft-recommendation-client';
 import type { CraftRecommendationJob } from '../../workspace/jobs/craft-recommendation-client';
 import { isCalculationCancelled } from '../../workspace/jobs/cancellable-worker';
@@ -58,6 +58,21 @@ function CraftItemName({ item }: { item: CraftItem }) {
   </>;
 }
 
+type CraftControl = 'kind' | 'family' | 'location' | 'roll' | 'set' | 'stat' | 'level' | 'item'
+  | 'already' | 'grade' | 'change' | 'count' | 'keep';
+/**
+ * The panel's groups in reading order, row by row, so Tab follows the rows the
+ * stylesheet draws. The box's views read what is asked and of which runes, then
+ * the fields that pick from them, then what trims the answer. What's missing
+ * puts its grade beside Stat with the roll of that grade after it, because the
+ * two together say what every missing item is judged at, and Rune level beside
+ * Location, both saying which runes are asked about.
+ */
+const craftControlOrder: Record<CraftViewMode, readonly CraftControl[]> = {
+  recommendations: ['kind', 'family', 'location', 'roll', 'set', 'stat', 'level', 'already', 'grade', 'change', 'count'],
+  selected: ['kind', 'family', 'location', 'roll', 'set', 'stat', 'level', 'item', 'already', 'grade', 'change', 'count', 'keep'],
+  missing: ['kind', 'family', 'location', 'level', 'set', 'stat', 'grade', 'roll', 'already', 'change', 'count'],
+};
 /** The Item choice's words, which the statistics overlay repeats. */
 const itemKindName = (kind: CraftItem['kind']) => kind === 'gem' ? 'Enchanted gem' : 'Grindstone';
 /* One empty list for every render, so the request a view asks with stays the same object. */
@@ -91,6 +106,7 @@ export function CraftItemBestUse({ mode, items, runes, monsters, profiles, roles
   const kind = state.kind;
   const prefix = `craft-${mode}`;
   const alreadyLabel = kind === 'grindstone' ? 'Already grinded' : "Already gem'ed";
+  const gradeLabel = kind === 'grindstone' ? 'Grade of grindstone' : 'Grade of gem';
   const [statisticsOpen, setStatisticsOpen] = useState(false);
   const statisticsOpener = useRef<HTMLButtonElement | null>(null);
   const format = (value: number) => formatNumber(value, general);
@@ -247,7 +263,7 @@ export function CraftItemBestUse({ mode, items, runes, monsters, profiles, roles
     && onDesirableGemStat(row, desirable)
     && (!selected || row.item.id === selected.id)
     && filterIncludes(state.lineages, row.item.lineage, choices.lineages)
-    && filterIncludes(state.grades, row.item.grade, choices.grades)
+    && (mode === 'missing' ? row.item.grade === state.grade : filterIncludes(state.grades, row.item.grade, choices.grades))
     && (!state.statId || String(row.item.statId) === state.statId)
     && (!state.set || row.rune.setName === state.set)
     && craftMatchesChangeFilter(row.rune, row.item, { grinded: state.already, gemmed: state.gemmed, gemChange: state.gemChange })
@@ -255,7 +271,7 @@ export function CraftItemBestUse({ mode, items, runes, monsters, profiles, roles
     && row.rune.level >= state.level.minimum && row.rune.level <= state.level.maximum
     && (keepSet === null || keepSet.has(row.rune.id))
     && !ignored.has(craftIgnoreKey(ignoreOf(row)))) ?? [],
-  [result, kind, mode, selected, desirable, state.lineages, state.grades, state.statId, state.set, state.already, state.gemmed, state.gemChange, state.showEngraved, state.showInventory, state.level, placements, choices, keepSet, ignored]);
+  [result, kind, mode, selected, desirable, state.lineages, state.grades, state.grade, state.statId, state.set, state.already, state.gemmed, state.gemChange, state.showEngraved, state.showInventory, state.level, placements, choices, keepSet, ignored]);
   /* Read from the filtered rows, so a narrowed Family, Grade or Stat narrows a
      rune's plan exactly as it narrows the cards. What's missing asks which one
      item the box lacks, against the one best item it holds, so its cards stay
@@ -377,17 +393,18 @@ export function CraftItemBestUse({ mode, items, runes, monsters, profiles, roles
     values.length === 0 || all.every((value) => values.includes(value)) ? 'Any'
       : all.filter((value) => values.includes(value)).map(name).join(', ');
   const yesNo = (value: string) => value === 'yes' ? 'Yes' : 'No';
+  /* Only What's missing counts its answer, so the list follows its rows. */
   const criteria = (): CraftStatisticsCriterion[] => [
     { label: 'Item', value: itemKindName(kind) },
-    { label: 'Assumed roll', value: craftRollLabels[state.roll] },
-    ...kind === 'gem' ? [{ label: "Can change gem'ed stat?", value: yesNo(state.gemChange) }] : [],
     { label: 'Family', value: chosen(state.lineages, choices.lineages, (value) => craftLineageLabels[value]) },
-    { label: 'Grade', value: chosen(state.grades, choices.grades, (value) => value) },
     { label: 'Location', value: state.showEngraved === state.showInventory ? 'Any' : state.showEngraved ? 'Engraved' : 'Inventory' },
-    { label: 'Level', value: `+${state.level.minimum} to +${state.level.maximum}` },
+    { label: 'Rune level', value: `+${state.level.minimum} to +${state.level.maximum}` },
     { label: 'Rune set', value: state.set || 'Any' },
     { label: 'Stat', value: state.statId ? runeStatName(Number(state.statId)) ?? 'Any' : 'Any' },
+    { label: gradeLabel, value: state.grade },
+    { label: 'Assumed roll', value: craftRollLabels[state.roll] },
     { label: alreadyLabel, value: chosen(kind === 'gem' ? state.gemmed : state.already, craftChangeOptions, yesNo) },
+    ...kind === 'gem' ? [{ label: "Can change gem'ed stat?", value: yesNo(state.gemChange) }] : [],
     { label: 'Ignored', value: ignores.length ? `${format(ignores.length)} ${ignores.length === 1 ? 'suggestion' : 'suggestions'}` : 'None' },
   ];
   /* Under the report, where the answer is described, and there before the answer
@@ -406,81 +423,90 @@ export function CraftItemBestUse({ mode, items, runes, monsters, profiles, roles
       title={ignores.length ? `Bring back ${format(ignores.length)} ignored ${ignores.length === 1 ? 'suggestion' : 'suggestions'}` : 'Nothing is ignored'}>Reset ignored</Button>
   </>;
 
+  const controls: Record<CraftControl, ReactNode> = {
+    kind: choiceGroup('Item', 'kind', craftKinds, (value) => kind === value, (value) => update('kind', value), itemKindName),
+    family: choiceGroup('Family', 'lineage', choices.lineages, (value) => state.lineages.includes(value), (value) => toggle('lineages', value),
+      (value) => craftLineageLabels[value]),
+    location: choiceGroup('Location', 'location', ['showEngraved', 'showInventory'] as const, (key) => state[key], (key) => update(key, !state[key]),
+      (key) => key === 'showEngraved' ? 'Engraved' : 'Inventory', undefined, 'Choose rune locations'),
+    roll: <div className="filter-group craft-view-roll"><label className="filter-label" htmlFor={`${prefix}-roll`}>Assumed roll</label><div className="filter-group-controls">
+      <Dropdown id={`${prefix}-roll`} value={state.roll} aria-label="How well the roll is assumed to land" onChange={(event) => update('roll', event.target.value as CraftRollAssumption)}>
+        {craftRollAssumptions.map((roll) => <option key={roll} value={roll}>{craftRollLabels[roll]}</option>)}</Dropdown></div></div>,
+    set: <div className="filter-group craft-view-set"><label className="filter-label" htmlFor={`${prefix}-set`}>Rune set</label><div className="filter-group-controls">
+      <Dropdown id={`${prefix}-set`} value={state.set ?? ''} placeholder="Any rune set" aria-label="Filter candidate runes by set"
+        onChange={(event) => update('set', event.target.value)}>{sets.map((set) => <option key={set}>{set}</option>)}</Dropdown></div></div>,
+    stat: <div className="filter-group craft-view-stat"><label className="filter-label" htmlFor={`${prefix}-stat`}>Stat</label><div className="filter-group-controls">
+      <Dropdown id={`${prefix}-stat`} value={state.statId} placeholder="Any stat" aria-label="Narrow the list to one stat" onChange={(event) => update('statId', event.target.value)}>
+        {runeStatIds.map((id) => <option key={id} value={id}>{runeStatName(id)}</option>)}</Dropdown></div></div>,
+    level: <div className="filter-group craft-view-level" role="group" aria-label="Filter by rune level">
+      <span className="filter-label">Rune level</span>
+      <div className="filter-group-controls">
+        <RangeSlider minimum={craftLowestRuneLevel} maximum={craftHighestRuneLevel}
+          lowerValue={state.level.minimum} upperValue={state.level.maximum}
+          label="Rune level range" lowerLabel="Lowest rune level" upperLabel="Highest rune level"
+          valueText={(value, end) => `${end === 'lower' ? 'Lowest' : 'Highest'} level +${value}`}
+          onChange={(minimum, maximum) => update('level', { minimum, maximum })} />
+      </div>
+    </div>,
+    item: mode === 'selected' && <div className="filter-group craft-view-select">
+      <label className="filter-label" htmlFor={`${prefix}-item`}>Craft item</label><div className="filter-group-controls">
+        <Dropdown id={`${prefix}-item`} value={selected?.id ?? ''} placeholder="Any item" aria-label="Choose a gem or grindstone to place"
+          onChange={(event) => update('selectedItemId', event.target.value)}>
+          {groups.map(([label, entries]) => <optgroup key={label} label={label}>{entries.map((item) => <option key={item.id} value={item.id}>
+            {craftKindLabels[item.kind]} · {craftSetLabel(item)} · {item.statName} · {item.grade} · {format(item.amount)} held
+          </option>)}</optgroup>)}</Dropdown></div></div>,
+    /* One group, one question in each kind's terms: the Grindstone asks about
+       the stat it would grind, the Gem about the rune, which takes one Gem
+       whatever its line. Both are inclusive filters, saved apart. */
+    already: choiceGroup(alreadyLabel, 'already', craftChangeOptions,
+      (value) => (kind === 'gem' ? state.gemmed : state.already).includes(value),
+      (value) => toggle(kind === 'gem' ? 'gemmed' : 'already', value),
+      (value) => value === 'yes' ? 'Yes' : 'No', kind === 'gem'
+        ? (value) => value === 'yes' ? 'Runes that already carry a gem' : 'Runes without a gem'
+        : (value) => value === 'yes' ? 'The suggested stat is already grinded' : 'The suggested stat is not grinded yet', alreadyLabel,
+      /* Both wordings keep their room, so switching the item kind cannot move the groups beside this one. */
+      <LabelSwap faces={{ grindstone: 'Already grinded', gem: "Already gem'ed" }} showing={kind} />),
+    /* In the box's views an inclusive filter on what is held. What's missing has
+       nothing held to filter: it asks for one grade, and every absent item is
+       judged at it, with the assumed roll of that grade — so one answer always
+       stands, and the label names the kind it is the grade of. */
+    grade: mode === 'missing'
+      ? choiceGroup(gradeLabel, 'grade', choices.grades, (value) => state.grade === value, (value) => update('grade', value),
+        (value) => value.slice(0, 3).toUpperCase(), (value) => `Judge every missing ${itemKindName(kind).toLowerCase()} as ${value}`, gradeLabel,
+        <LabelSwap faces={{ grindstone: 'Grade of grindstone', gem: 'Grade of gem' }} showing={kind} />)
+      : choiceGroup('Grade', 'grade', choices.grades, (value) => state.grades.includes(value), (value) => toggle('grades', value),
+        (value) => value.slice(0, 3).toUpperCase(), (value) => value),
+    /* Which Gem stat a rune may want, so it shapes the answer. A permission
+       rather than a filter: exactly one answer stands. A Grindstone changes no
+       Gem, so the group stays in place, unavailable, and Reset filters still
+       returns it to Yes. */
+    change: <div className="filter-group craft-view-change" role="group" aria-label="Can change gem'ed stat?"
+      data-disabled={kind === 'gem' ? undefined : true}>
+      <span className="filter-label">Can change gem'ed stat?</span>
+      <div className="filter-group-controls">{craftChangeOptions.map((value) => <FilterButton key={value}
+        active={kind === 'gem' && state.gemChange === value} disabled={kind !== 'gem'}
+        title={kind !== 'gem' ? 'Gems only'
+          : value === 'yes' ? "A gem'ed stat may be swapped for another stat" : "Keep the gem'ed stat; only a higher roll of it"}
+        onClick={() => update('gemChange', value)}>{value === 'yes' ? 'Yes' : 'No'}</FilterButton>)}</div>
+    </div>,
+    /* The slider runs over the stops, not the counts, so each stop is one step of the hand. */
+    count: <div className="filter-group craft-view-count"><span className="filter-label">No. of suggestions</span><div className="filter-group-controls">
+      <ValueSlider minimum={0} maximum={craftSuggestionCounts.length - 1} value={Math.max(0, craftSuggestionCounts.indexOf(state.count))}
+        label="Number of runes listed in each ranking" valueText={(at) => `${craftSuggestionCounts[at]} runes in each ranking`}
+        valueLabel={(at) => String(craftSuggestionCounts[at])}
+        onChange={(at) => update('count', craftSuggestionCounts[at] ?? defaultCraftViewChoice.count)} /></div></div>,
+    /* Rune Clean-up's calculated Keep, read past the sell safeguards: Power up,
+       Re-app, Refine and a rune kept only by a safeguard all stay out. */
+    keep: mode === 'selected' && choiceGroup('Only keep-runes', 'keep', ['yes'] as const, () => state.keepOnly,
+      () => update('keepOnly', !state.keepOnly), () => 'Yes', () => 'Only runes Rune Clean-up says to keep'),
+  };
+
   return <div className="craft-best-use" data-mode={mode}>
     <div className="craft-controls">
     {/* One surface, read in rows and written in the order it is read, so Tab
-        follows the eye: what is asked and of which runes — the item kind, its
-        family, where the runes sit, the assumed roll — then the fields that
-        pick from them, then what shapes or trims the answer. */}
+        follows the eye (`craftControlOrder`). */}
     <div className="filter-panel craft-best-use-filters">
-      {choiceGroup('Item', 'kind', craftKinds, (value) => kind === value, (value) => update('kind', value), itemKindName)}
-      {choiceGroup('Family', 'lineage', choices.lineages, (value) => state.lineages.includes(value), (value) => toggle('lineages', value),
-        (value) => craftLineageLabels[value])}
-      {choiceGroup('Location', 'location', ['showEngraved', 'showInventory'] as const, (key) => state[key], (key) => update(key, !state[key]),
-        (key) => key === 'showEngraved' ? 'Engraved' : 'Inventory', undefined, 'Choose rune locations')}
-      <div className="filter-group craft-view-roll"><label className="filter-label" htmlFor={`${prefix}-roll`}>Assumed roll</label><div className="filter-group-controls">
-        <Dropdown id={`${prefix}-roll`} value={state.roll} aria-label="How well the roll is assumed to land" onChange={(event) => update('roll', event.target.value as CraftRollAssumption)}>
-          {craftRollAssumptions.map((roll) => <option key={roll} value={roll}>{craftRollLabels[roll]}</option>)}</Dropdown></div></div>
-      <div className="filter-group craft-view-set"><label className="filter-label" htmlFor={`${prefix}-set`}>Rune set</label><div className="filter-group-controls">
-        <Dropdown id={`${prefix}-set`} value={state.set ?? ''} placeholder="Any rune set" aria-label="Filter candidate runes by set"
-          onChange={(event) => update('set', event.target.value)}>{sets.map((set) => <option key={set}>{set}</option>)}</Dropdown></div></div>
-      <div className="filter-group craft-view-stat"><label className="filter-label" htmlFor={`${prefix}-stat`}>Stat</label><div className="filter-group-controls">
-        <Dropdown id={`${prefix}-stat`} value={state.statId} placeholder="Any stat" aria-label="Narrow the list to one stat" onChange={(event) => update('statId', event.target.value)}>
-          {runeStatIds.map((id) => <option key={id} value={id}>{runeStatName(id)}</option>)}</Dropdown></div></div>
-      <div className="filter-group craft-view-level" role="group" aria-label="Filter by rune level">
-        <span className="filter-label">Level</span>
-        <div className="filter-group-controls">
-          <RangeSlider minimum={craftLowestRuneLevel} maximum={craftHighestRuneLevel}
-            lowerValue={state.level.minimum} upperValue={state.level.maximum}
-            label="Rune level range" lowerLabel="Lowest rune level" upperLabel="Highest rune level"
-            valueText={(value, end) => `${end === 'lower' ? 'Lowest' : 'Highest'} level +${value}`}
-            onChange={(minimum, maximum) => update('level', { minimum, maximum })} />
-        </div>
-      </div>
-      {mode === 'selected' && <div className="filter-group craft-view-select">
-        <label className="filter-label" htmlFor={`${prefix}-item`}>Craft item</label><div className="filter-group-controls">
-          <Dropdown id={`${prefix}-item`} value={selected?.id ?? ''} placeholder="Any item" aria-label="Choose a gem or grindstone to place"
-            onChange={(event) => update('selectedItemId', event.target.value)}>
-            {groups.map(([label, entries]) => <optgroup key={label} label={label}>{entries.map((item) => <option key={item.id} value={item.id}>
-              {craftKindLabels[item.kind]} · {craftSetLabel(item)} · {item.statName} · {item.grade} · {format(item.amount)} held
-            </option>)}</optgroup>)}</Dropdown></div></div>}
-      {/* One group, one question in each kind's terms: the Grindstone asks about
-          the stat it would grind, the Gem about the rune, which takes one Gem
-          whatever its line. Both are inclusive filters, saved apart. */}
-      {choiceGroup(alreadyLabel, 'already', craftChangeOptions,
-        (value) => (kind === 'gem' ? state.gemmed : state.already).includes(value),
-        (value) => toggle(kind === 'gem' ? 'gemmed' : 'already', value),
-        (value) => value === 'yes' ? 'Yes' : 'No', kind === 'gem'
-          ? (value) => value === 'yes' ? 'Runes that already carry a gem' : 'Runes without a gem'
-          : (value) => value === 'yes' ? 'The suggested stat is already grinded' : 'The suggested stat is not grinded yet', alreadyLabel,
-        /* Both wordings keep their room, so switching the item kind cannot move the groups beside this one. */
-        <LabelSwap faces={{ grindstone: 'Already grinded', gem: "Already gem'ed" }} showing={kind} />)}
-      {/* Five grades need more room than the first track, which is Rune set's measure. */}
-      {choiceGroup('Grade', 'grade', choices.grades, (value) => state.grades.includes(value), (value) => toggle('grades', value),
-        (value) => value.slice(0, 3).toUpperCase(), (value) => value)}
-      {/* Which Gem stat a rune may want, so it shapes the answer. A permission
-          rather than a filter: exactly one answer stands. A Grindstone changes
-          no Gem, so the group stays in place, unavailable, and Reset filters
-          still returns it to Yes. */}
-      <div className="filter-group craft-view-change" role="group" aria-label="Can change gem'ed stat?"
-        data-disabled={kind === 'gem' ? undefined : true}>
-        <span className="filter-label">Can change gem'ed stat?</span>
-        <div className="filter-group-controls">{craftChangeOptions.map((value) => <FilterButton key={value}
-          active={kind === 'gem' && state.gemChange === value} disabled={kind !== 'gem'}
-          title={kind !== 'gem' ? 'Gems only'
-            : value === 'yes' ? "A gem'ed stat may be swapped for another stat" : "Keep the gem'ed stat; only a higher roll of it"}
-          onClick={() => update('gemChange', value)}>{value === 'yes' ? 'Yes' : 'No'}</FilterButton>)}</div>
-      </div>
-      {/* The slider runs over the stops, not the counts, so each stop is one step of the hand. */}
-      <div className="filter-group craft-view-count"><span className="filter-label">No. of suggestions</span><div className="filter-group-controls">
-        <ValueSlider minimum={0} maximum={craftSuggestionCounts.length - 1} value={Math.max(0, craftSuggestionCounts.indexOf(state.count))}
-          label="Number of runes listed in each ranking" valueText={(at) => `${craftSuggestionCounts[at]} runes in each ranking`}
-          valueLabel={(at) => String(craftSuggestionCounts[at])}
-          onChange={(at) => update('count', craftSuggestionCounts[at] ?? defaultCraftViewChoice.count)} /></div></div>
-      {/* Rune Clean-up's calculated Keep, read past the sell safeguards: Power up,
-          Re-app, Refine and a rune kept only by a safeguard all stay out. */}
-      {mode === 'selected' && choiceGroup('Only keep-runes', 'keep', ['yes'] as const, () => state.keepOnly,
-        () => update('keepOnly', !state.keepOnly), () => 'Yes', () => 'Only runes Rune Clean-up says to keep')}
+      {craftControlOrder[mode].map((key) => <Fragment key={key}>{controls[key]}</Fragment>)}
     </div>
     </div>
     <aside className="craft-side">

@@ -35,7 +35,14 @@ export const craftViewOffers: Record<CraftViewMode, { lineages: readonly CraftLi
 export type CraftViewChoice = {
   kind: CraftKind;
   lineages: CraftLineage[];
+  /** Recommendations and Best use: an inclusive filter on the grades held. */
   grades: ItemGrade[];
+  /**
+   * What's missing only: the one grade every absent item is judged at, with the
+   * view's assumed roll of that grade. A choice with one answer always standing,
+   * like the roll, so it is part of the question and Reset filters leaves it.
+   */
+  grade: ItemGrade;
   statId: string;
   /** Best use only: the chosen stack. */
   selectedItemId: string;
@@ -75,13 +82,13 @@ const isLevelRange = (value: unknown) => isRecord(value)
    filters' one rule. Level starts at +12, where a rune has rolled all its subs
    and is worth spending a craft item on. */
 export const defaultCraftViewChoice: CraftViewChoice = {
-  kind: 'grindstone', lineages: [], grades: [], statId: '', selectedItemId: '', set: '',
+  kind: 'grindstone', lineages: [], grades: [], grade: 'Legend', statId: '', selectedItemId: '', set: '',
   roll: 'average', showEngraved: false, showInventory: false,
   count: 5, already: [], gemmed: [], gemChange: 'yes', keepOnly: false,
   level: { minimum: 12, maximum: craftHighestRuneLevel },
 };
 
-/** Reset filters returns these and only these: the item kind, the chosen stack and the assumptions are the question, not a filter. */
+/** Reset filters returns these and only these: the item kind, the chosen stack and the assumptions — roll and What's missing's grade — are the question, not a filter. */
 export const craftFilterFields = ['lineages', 'grades', 'statId', 'set', 'showEngraved', 'showInventory', 'level', 'count', 'already', 'gemmed', 'gemChange', 'keepOnly'] as const;
 
 export type CraftViewChoices = Record<CraftViewMode, CraftViewChoice>;
@@ -100,6 +107,7 @@ export function readCraftViewChoices(value: unknown): CraftViewChoices {
     const choice = readSettings(stored[mode], defaultCraftViewChoice, {
       kind: isOneOf(craftKinds),
       lineages: isListOf(craftViewOffers[mode].lineages), grades: isListOf(craftViewOffers[mode].grades),
+      grade: isOneOf(craftViewOffers[mode].grades),
       statId: (value) => value === '' || runeStatIds.some((id) => String(id) === value),
       selectedItemId: isString, set: isString, roll: isOneOf(craftRollAssumptions),
       showEngraved: isBoolean, showInventory: isBoolean, count: isOneOf(craftSuggestionCounts),

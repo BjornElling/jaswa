@@ -111,22 +111,26 @@ component, `craft-item-best-use.tsx`, with one mode each, and read
 `rune-craft-recommendations.ts`.
 
 Every view is laid out in columns of one height. First the controls, one panel
-in three rows, written in the order they are read so Tab follows the rows:
-Item, Family, Location and Assumed roll — what is asked, and of which runes;
-then Rune set, Stat and Level, and in Best use the chosen stack; then Already
-grinded / Already gem'ed, Grade, Can change gem'ed stat? and *No. of
-suggestions*, the ranking length, and in Best use Only keep-runes, which takes
-a row of its own where the window is under 1800px wide. Item, Rune set and
-the Already group share a first track as wide as Rune set's field, which ends where the
-word Ancient ends in the row below it, and every other track is as wide as its
-widest group, so no gap opens between columns; Grade sits second because
-five grades overrun the first track. The three views share these
-areas, so no group moves between them; the Already group keeps room for both
-its wordings, and Can change gem'ed stat? stays in place, unavailable, for a
-Grindstone, so switching the item kind moves nothing. Under 1000px the panel
-folds into two tracks.
+in three rows, written in the order they are read so Tab follows the rows.
+Recommendations and Best use read Item, Family, Location and Assumed roll —
+what is asked, and of which runes; then Rune set, Stat and Rune level, and in
+Best use the chosen stack; then Already grinded / Already gem'ed, Grade, Can
+change gem'ed stat? and *No. of suggestions*, the ranking length, and in Best
+use Only keep-runes, which takes a row of its own where the window is under
+1800px wide. What's missing asks for one grade rather than filtering held
+ones, so its rows differ: Item, Family, Location and Rune level — which runes;
+then Rune set, Stat, *Grade of grindstone* / *Grade of gem* and Assumed roll —
+what every missing item is judged at; then Already, Can change gem'ed stat?
+and *No. of suggestions*. Item, Rune set and the Already group share a first
+track as wide as Rune set's field, which ends where the word Ancient ends in
+the row below it, and every other track is as wide as its widest group, so no
+gap opens between columns; Grade sits second because five grades overrun the
+first track. The Already and Grade groups keep room for both their wordings,
+and Can change gem'ed stat? stays in place, unavailable, for a Grindstone, so
+switching the item kind moves nothing. Under 1000px the panel folds into two
+tracks.
 
-*Level* is a two-handle range over the rune's power-up level, `+0` to `+15`,
+*Rune level* is a two-handle range over the rune's power-up level, `+0` to `+15`,
 both ends included. It opens at `+12` to `+15`: from `+12` a rune has rolled
 every sub it will get and can take a Gem, so that is where a craft item is
 usually spent. It narrows the rankings and nothing else.
@@ -274,7 +278,7 @@ of the winning stat are listed, and the box's bar (`heldCraftBenchmark`) counts
 a held Gem only when it has that stat, because a held Gem of a lesser stat is
 never suggested and so has done nothing for the rune; *Most wanted* tallies the
 same rows. Filters do not enter the choice: *Can change gem'ed stat?*, *Already
-gem'ed*, Grade, Family, Stat, Location and Level narrow what is shown afterwards, so a filter can hide
+gem'ed*, Grade, Family, Stat, Location and Rune level narrow what is shown afterwards, so a filter can hide
 the chosen Gem but never promote another stat in its place. A stat the user has
 ignored on a rune is the one exception: Ignore says the user does not want that
 stat there, so it leaves that rune's choice and the next stat in the rule's
@@ -329,6 +333,18 @@ rolls, so it is never a third choice: one held covers the set's item for every
 ordinary set, and a listed set item says on its title that an Immemorial one
 fits too. Whether an item is held is not a placement rule, so
 `craftComparison` judges an absent item exactly as a held one.
+
+*Grade of grindstone* / *Grade of gem* chooses which of the two every missing
+item is judged at: Legend to start, Hero the other, and one always standing.
+Each absent item is scored with its own grade's range under the view's
+Assumed roll, so the choice reads only the rows of that grade — rankings, the
+*Your box* comparison and *Most wanted* alike — and never calculates again.
+Both grades are judged in the one calculation; the choice is the question, so
+Reset filters leaves it, as it leaves the roll. Under the inclusive Grade
+filter it replaced, every grade at once showed only Legend items, because a
+Legend item of a stat always rolls at least what the Hero one does and the
+rankings keep one item per rune; Hero items surfaced only when Hero was the
+sole grade chosen.
 
 Only absent items are shown, and each must clear a bar: the best the box's own
 items of the same kind reach on that rune, or the imported rune where none

@@ -1387,8 +1387,9 @@ label[for] {
    column of its own for the buttons that ask, their report, What's missing's
    Statistics and the ways back, so none of them waits on where the controls
    end. The tracks are as wide as their widest group and no wider: tracks
-   sharing the panel's width opened gaps that belonged to no control. Every view
-   shares these areas, so a group never changes place between them, and a Gem
+   sharing the panel's width opened gaps that belonged to no control.
+   Recommendations and Best use share these areas; What's missing asks for one
+   grade rather than filtering held ones, and has rows of its own below. A Gem
    and a Grindstone are asked the same things, so changing the item kind moves
    nothing. */
 .craft-best-use { display: grid; gap: var(--s4); grid-template-columns: minmax(0, 1fr) max-content; align-items: stretch; }
@@ -1414,6 +1415,16 @@ label[for] {
     "kind  family  location roll  ."
     "set   stat    level    item  item"
     "already grade change   count keep";
+}
+/* What's missing asks for one grade, so its rows say it differently: which
+   runes — Item, Family, Location, Rune level — then what is asked of them —
+   Rune set, Stat, and the grade every missing item is judged at with its
+   assumed roll — then what trims the answer. */
+.craft-best-use[data-mode="missing"] .craft-best-use-filters {
+  grid-template-areas:
+    "kind    family location level"
+    "set     stat   grade    roll"
+    "already change count    .";
 }
 .craft-view-kind { grid-area: kind; }
 .craft-view-select { grid-area: item; }
@@ -1464,6 +1475,9 @@ label[for] {
   }
   .craft-best-use[data-mode="selected"] .craft-best-use-filters {
     grid-template-areas: "kind family" "location roll" "set stat" "level item" "already grade" "change count" "keep .";
+  }
+  .craft-best-use[data-mode="missing"] .craft-best-use-filters {
+    grid-template-areas: "kind family" "location level" "set stat" "grade roll" "already change" "count .";
   }
 }
 /* A live sync can re-rank a card without changing the list's height. Keep the

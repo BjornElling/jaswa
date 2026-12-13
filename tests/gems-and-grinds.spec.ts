@@ -280,7 +280,7 @@ test('Level opens at +12 to +15, narrows the runes listed without moving a contr
   const group = panel.getByRole('group', { name: 'Filter by rune level' });
   const lowest = group.getByRole('slider', { name: 'Lowest rune level' });
   const highest = group.getByRole('slider', { name: 'Highest rune level' });
-  await expect(group.locator('.filter-label')).toHaveText('Level');
+  await expect(group.locator('.filter-label')).toHaveText('Rune level');
   await expect(lowest).toHaveValue('12');
   await expect(highest).toHaveValue('15');
   await expect(lowest).toHaveAttribute('min', '0');
@@ -928,7 +928,11 @@ test("What's missing lists only absent items that beat the box, without moving a
   await openSection(page, "What's missing");
   const panel = page.locator('[data-mode="missing"]');
   await expect(panel.getByRole('group', { name: 'Family', exact: true }).getByRole('button')).toHaveText(['Standard', 'Ancient']);
-  await expect(panel.getByRole('group', { name: 'Grade', exact: true }).getByRole('button')).toHaveText(['HER', 'LEG']);
+  /* One grade every missing item is judged at, named for the kind: Legend to start, never neither. */
+  const grade = panel.getByRole('group', { name: 'Grade of grindstone', exact: true });
+  await expect(grade.getByRole('button')).toHaveText(['HER', 'LEG']);
+  await expect(grade.getByRole('button', { name: 'LEG' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(grade.getByRole('button', { name: 'HER' })).toHaveAttribute('aria-pressed', 'false');
   await page.screenshot({ path: testInfo.outputPath('craft-missing-empty.png'), fullPage: true });
   /* Measured from the panel, so a scroll the click causes is not mistaken for movement. */
   const boxes = () => panel.locator('.filter-group').evaluateAll((elements) => elements.map((element) => {
@@ -958,9 +962,12 @@ test("What's missing lists only absent items that beat the box, without moving a
   const dialog = page.getByRole('dialog', { name: 'Most wanted' });
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('.craft-statistics-criteria dt')).toHaveText(
-    ['Item', 'Assumed roll', 'Family', 'Grade', 'Location', 'Level', 'Rune set', 'Stat', 'Already grinded', 'Ignored']);
+    ['Item', 'Family', 'Location', 'Rune level', 'Rune set', 'Stat', 'Grade of grindstone', 'Assumed roll', 'Already grinded', 'Ignored']);
   await expect(dialog.locator('.craft-statistics-criteria dd')).toHaveText(
-    ['Grindstone', 'Average', 'Any', 'Any', 'Any', '+12 to +15', 'Any', 'Any', 'Any', 'None']);
+    ['Grindstone', 'Any', 'Any', '+12 to +15', 'Any', 'Any', 'Legend', 'Average', 'Any', 'None']);
+  for (const name of await dialog.locator('.craft-statistics-table tbody td:first-child').allTextContents()) {
+    expect(name).toMatch(/^Legend /);
+  }
   const wanted = dialog.locator('.craft-statistics-table tbody tr');
   await expect(wanted.first()).toBeVisible();
   const counted = await wanted.count();
@@ -972,12 +979,12 @@ test("What's missing lists only absent items that beat the box, without moving a
   /* A narrower filter counts fewer rows, and the overlay names it. */
   await showEveryLevel(panel);
   await statistics.click();
-  await expect(dialog.locator('.craft-statistics-criteria dd').nth(5)).toHaveText('+0 to +15');
+  await expect(dialog.locator('.craft-statistics-criteria dd').nth(3)).toHaveText('+0 to +15');
   expect(await wanted.count()).toBeGreaterThanOrEqual(counted);
   await dialog.getByRole('button', { name: 'Close' }).click();
   await panel.getByRole('combobox', { name: 'Filter candidate runes by set' }).selectOption('Fatal');
   await statistics.click();
-  await expect(dialog.locator('.craft-statistics-criteria dd').nth(6)).toHaveText('Fatal');
+  await expect(dialog.locator('.craft-statistics-criteria dd').nth(4)).toHaveText('Fatal');
   for (const name of await dialog.locator('.craft-statistics-table tbody td:first-child').allTextContents()) {
     expect(name).toContain('Fatal');
   }
@@ -991,13 +998,30 @@ test("What's missing lists only absent items that beat the box, without moving a
     await expect(card.locator('.craft-evaluation dt')).toHaveText(['Best role', 'Score', 'Your box']);
   }
   await page.screenshot({ path: testInfo.outputPath('craft-missing-results.png'), fullPage: true });
-  await panel.getByRole('group', { name: 'Grade', exact: true }).getByRole('button', { name: 'HER' }).click();
+  const titles = () => panel.locator('.craft-recommendation-title').allTextContents();
+  expect((await titles()).every((title) => title.startsWith('Legend '))).toBe(true);
+  /* Hero instead: every missing item is judged a Hero one, at once, without calculating again. */
+  await grade.getByRole('button', { name: 'HER' }).click();
+  await expect(grade.getByRole('button', { name: 'HER' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(grade.getByRole('button', { name: 'LEG' })).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(async () => (await titles()).every((title) => title.startsWith('Hero '))).toBe(true);
+  expect(await boxes()).toEqual(before);
+  await statistics.click();
+  await expect(dialog.locator('.craft-statistics-criteria dd').nth(6)).toHaveText('Hero');
+  for (const name of await dialog.locator('.craft-statistics-table tbody td:first-child').allTextContents()) {
+    expect(name).toMatch(/^Hero /);
+  }
+  await page.keyboard.press('Escape');
+  /* Pressing the chosen grade again keeps it: one grade always stands. */
+  await grade.getByRole('button', { name: 'HER' }).click();
+  await expect(grade.getByRole('button', { name: 'HER' })).toHaveAttribute('aria-pressed', 'true');
   await panel.getByRole('button', { name: 'Enchanted gem', exact: true }).click();
+  await expect(panel.getByRole('group', { name: 'Grade of gem', exact: true })).toBeVisible();
   await expect(panel.locator('.craft-ranking')).toHaveCount(2);
   expect(await boxes()).toEqual(before);
-  /* Reset returns the filters and leaves the question — the item kind — alone. */
+  /* Reset returns the filters and leaves the question — the item kind and the grade — alone. */
   await panel.getByRole('button', { name: "Reset what's missing filters" }).click();
-  await expect(panel.getByRole('group', { name: 'Grade', exact: true }).getByRole('button', { name: 'HER' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(panel.getByRole('group', { name: 'Grade of gem', exact: true }).getByRole('button', { name: 'HER' })).toHaveAttribute('aria-pressed', 'true');
   await expect(panel.getByRole('button', { name: 'Enchanted gem', exact: true })).toHaveAttribute('aria-pressed', 'true');
   expect(craftWorkers).toBe(1);
   /* The box's own answer is a separate question and is not overwritten. */
