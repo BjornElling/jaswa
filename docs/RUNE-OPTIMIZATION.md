@@ -140,7 +140,9 @@ judged on the figure as the table shows it.
 Under each range the page shows the display stat, as the game's monster panel has it, and
 after it in muted ink what the fight adds — `(+1,234)`, or `→ 100` where *Always crits*
 lifts CRI Rate — with every source named on hover (`fightAddition` in `figure-marks.ts`):
-`Crit lead +24%. Element advantage +15%.`. The addition keeps a box as wide as the widest
+`Crit lead +24%. Element advantage +15%.`. The addition is every source in full, even
+where CRI Rate stops at 100 %: a 98 with 30 custom points reads `98 (+30)`, and the user
+sees the cap for themselves (`MonsterStatSheet.added`). The addition keeps a box as wide as the widest
 its stat can carry, so a lead or a setting that changes it moves nothing. The builds table
 shows the totals and nothing else, the `Now` row included. The composites carry no
 addition: they are the fight's by definition.

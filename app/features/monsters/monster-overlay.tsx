@@ -542,7 +542,7 @@ export function MonsterOverlay({ target, game, snapshot, general, profiles, pres
                 const now = <>
                   {formatNumber(stat !== undefined && sheet ? sheet.display[stat] : current[row.key], general)}
                   {stat !== undefined && sheet && <FightAdditionText stat={stat} general={general}
-                    addition={fightAddition(stat, sheet.display[stat], sheet.figures[stat], fight, ownSets, monster)} />}
+                    addition={fightAddition(stat, sheet, fight, ownSets, monster)} />}
                   <FigureMarks marks={shortfallMarks(marks, general)} reserve={1} />
                 </>;
                 /* A monster that always crits is never asked for CRI Rate, so the

@@ -951,7 +951,7 @@ function FigureNow({ figure, sheet, bonuses, ownSets, monster, general }: {
   return <>
     {sheet ? formatNumber(sheet.display[figure], general) : '—'}
     <FightAdditionText stat={figure} general={general}
-      addition={sheet ? fightAddition(figure, sheet.display[figure], sheet.figures[figure], bonuses, ownSets, monster) : null} />
+      addition={sheet ? fightAddition(figure, sheet, bonuses, ownSets, monster) : null} />
   </>;
 }
 

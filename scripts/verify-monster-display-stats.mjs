@@ -123,7 +123,7 @@ assert.equal(s2.figures.acc, unskilled.figures.acc + 6);
 assert.deepEqual(s2.display, unskilled.display);
 assert.equal(monsterStatSheet(skilled, { ...plain, combatModifiers: { skillAccuracy: 3 } }).figures.acc, unskilled.figures.acc + 5);
 assert.equal(monsterStatSheet(skilled, { ...plain, combatModifiers: { skillAccuracy: 1 } }).figures.acc, unskilled.figures.acc);
-assert.equal(fightAddition('acc', s2.display.acc, s2.figures.acc, { ...plain, combatModifiers: { skillAccuracy: 2 } }, {}, skilled).reading,
+assert.equal(fightAddition('acc', s2, { ...plain, combatModifiers: { skillAccuracy: 2 } }, {}, skilled).reading,
   'Skill 2 Accuracy from the type artifact +6%.');
 assert.deepEqual(readMonsterPreferences({ scenario: { '1': {
   unitId: '1', combatModifiers: { buffs: { atk: true }, skillAccuracy: 4 },
@@ -172,21 +172,28 @@ const tolerant = { ...monster, resist: 15, runes: [{ set_id: 23 }, { set_id: 23 
 const tolerantBonuses = { ...plain, leads: { res: 41 }, teammateSets: { Tolerance: 1 } };
 const tolerantSheet = monsterStatSheet(tolerant, tolerantBonuses);
 assert.deepEqual([tolerantSheet.display.res, tolerantSheet.figures.res], [15, 76]);
-const resAddition = fightAddition('res', tolerantSheet.display.res, tolerantSheet.figures.res, tolerantBonuses, completedTeamSets(tolerant.runes), undefined);
+const resAddition = fightAddition('res', tolerantSheet, tolerantBonuses, completedTeamSets(tolerant.runes), undefined);
 assert.equal(resAddition.amount, 61);
 assert.equal(resAddition.reading, 'RES lead +41%. 2 × Tolerance +20%.');
 
 /* What a page says the fight adds: the figure less the panel's, every source named. */
 const totemBuildings = { ...noBuildingBonuses, spd: 15, atk: 20, elementAtk: { Water: 21 } };
 const quick = monsterStatSheet({ ...monster, attribute: 1 }, { ...plain, leads: { spd: 24 }, buildings: totemBuildings });
-const quickSpd = fightAddition('spd', quick.display.spd, quick.figures.spd, { ...plain, leads: { spd: 24 }, buildings: totemBuildings }, {}, { attribute: 1 });
+const quickSpd = fightAddition('spd', quick, { ...plain, leads: { spd: 24 }, buildings: totemBuildings }, {}, { attribute: 1 });
 assert.equal(quickSpd.amount, quick.figures.spd - quick.display.spd);
 assert.equal(quickSpd.reading, 'SPD lead +24%. Sky Tribe Totem +15%.');
-assert.equal(fightAddition('atk', quick.display.atk, quick.figures.atk, { ...plain, buildings: totemBuildings }, { Fight: 1 }, { attribute: 1 }).reading,
+assert.equal(fightAddition('atk', quick, { ...plain, buildings: totemBuildings }, { Fight: 1 }, { attribute: 1 }).reading,
   '1 × Fight +8%. Ancient Sword +20%. Water Sanctuary +21%.');
-const lifted = fightAddition('criRate', 15, 100, { ...plain, alwaysCrits: true, alwaysElementAdvantage: true }, {}, undefined);
-assert.deepEqual(lifted, { amount: 85, raisedTo: 100, reading: 'Element advantage +15%. Always crits: at least 100%.' });
-assert.deepEqual(fightAddition('acc', 0, 0, plain, {}, undefined), { amount: 0, raisedTo: null, reading: '' });
+const liftedBonuses = { ...plain, alwaysCrits: true, alwaysElementAdvantage: true };
+const lifted = fightAddition('criRate', monsterStatSheet(monster, liftedBonuses), liftedBonuses, {}, undefined);
+assert.deepEqual(lifted, { amount: 15, raisedTo: 100, reading: 'Element advantage +15%. Always crits: at least 100%.' });
+assert.deepEqual(fightAddition('acc', monsterStatSheet(monster, plain), plain, {}, undefined), { amount: 0, raisedTo: null, reading: '' });
+/* CRI Rate stops at 100 %, but what the fight adds is said in full: 98 with 30
+   custom points reads (+30), not the (+2) left under the cap. */
+const nearCapBonuses = { ...plain, combatModifiers: { extra: { criRate: 30 } } };
+const nearCap = monsterStatSheet({ ...monster, critical_rate: 98, runes: [], artifacts: [], relics: [] }, nearCapBonuses);
+assert.deepEqual([nearCap.display.criRate, nearCap.figures.criRate], [98, 100]);
+assert.equal(fightAddition('criRate', nearCap, nearCapBonuses, {}, undefined).amount, 30);
 
 /* The fight's SPD is `speed-tick.ts`'s combat speed, written over the accumulators. */
 for (const [baseSpeed, runeSpeed, swift, percent] of [[101, 64, true, 14.5], [99, 87, false, 39], [122, 40, true, 0], [100, 0, true, 2.5]]) {

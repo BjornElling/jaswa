@@ -564,7 +564,18 @@ export const isStatFigure = (figure: string): figure is StatFigure => (statFigur
  * them, from one sum: what a page shows as a stat and what the fight adds to it
  * are the difference of the two, so neither can be counted apart from the other.
  */
-export type MonsterStatSheet = { figures: TargetFigures; display: StatFigures };
+export type MonsterStatSheet = {
+  figures: TargetFigures;
+  display: StatFigures;
+  /**
+   * What the fight adds to each stat, in full. It is the figure less the panel's
+   * everywhere but CRI Rate, where the buff and the custom points stop adding at
+   * the cap: there the whole of every source is said, and the user sees for
+   * themselves that the fight's figure stops at 100 %. A guaranteed crit's floor
+   * is no addition and is not in it.
+   */
+  added: StatFigures;
+};
 
 export function monsterStatSheet(monster: RecordLike, bonuses: CombatBonuses): MonsterStatSheet {
   return statSheetOf(combatBase(monster, bonuses), monsterEffects(monster));
@@ -578,7 +589,10 @@ export function statSheetOf(base: ArrayLike<number>, effects: ArrayLike<number>)
   figuresInto(totals, figures);
   const keyed = Object.fromEntries(targetFigureKeys.map((key, at) => [key, figures[at]])) as TargetFigures;
   const display = Object.fromEntries(statFigureKeys.map((key, at) => [key, totals[at]])) as StatFigures;
-  return { figures: keyed, display };
+  const added = Object.fromEntries(statFigureKeys.map((key, at) => [key, key === 'criRate'
+    ? base[combatAt.criRate] + (base[fightModifierAt.criRate] ?? 0)
+    : totals[baseStatCount + at] - totals[at]])) as StatFigures;
+  return { figures: keyed, display, added };
 }
 
 export function monsterTargetFigures(monster: RecordLike, bonuses: CombatBonuses): TargetFigures {

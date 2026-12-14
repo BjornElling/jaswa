@@ -3,7 +3,7 @@ import type { GearKind, GearMainAdvice, MainStatAdvice, MainStatBasis } from '..
 import { contradictsAdvice, honouredMainStat, mainStatStatement } from '../combat/main-stat-model';
 import type { MonsterCopyPreferences } from '../profiles/monster-preferences';
 import type { Shortfall } from '../monsters/monster-shortfall';
-import type { CombatBonuses, LedStat, StatFigure, TeammateSets } from '../combat/monster-stats';
+import type { CombatBonuses, LedStat, MonsterStatSheet, StatFigure, TeammateSets } from '../combat/monster-stats';
 import { alwaysCritsFloor, chosenSkillAccuracy, elementAdvantageLift, teamSetBonuses } from '../combat/monster-stats';
 import { elementName } from '../runes/rune-sets';
 import { statBuffLabels } from '../combat/combat-stat-modifiers';
@@ -34,7 +34,8 @@ const buildingNames: Readonly<Record<'hp' | 'atk' | 'def' | 'spd' | 'criDmg', st
 
 /**
  * What the fight adds to one stat, as a page shows it after the panel's figure:
- * `amount` is the fight's figure less the panel's, rounded to a whole point, and `raisedTo` the CRI Rate a
+ * `amount` is every source added in full (`MonsterStatSheet.added`), uncut by
+ * CRI Rate's 100 %, rounded to a whole point, and `raisedTo` the CRI Rate a
  * guaranteed crit lifts the fight's to, which is said instead of an amount. The
  * reading names every source — a lead, the team sets the copy and its teammates
  * complete, a building, the totem, element advantage, the chosen skill's
@@ -46,7 +47,7 @@ const buildingNames: Readonly<Record<'hp' | 'atk' | 'def' | 'spd' | 'criDmg', st
  */
 export type FightAddition = { amount: number; raisedTo: number | null; reading: string };
 
-export function fightAddition(stat: StatFigure, display: number, figure: number, bonuses: CombatBonuses,
+export function fightAddition(stat: StatFigure, sheet: Pick<MonsterStatSheet, 'figures' | 'added'>, bonuses: CombatBonuses,
   ownSets: TeammateSets, monster: Record<string, unknown> | undefined): FightAddition {
   const element = monster === undefined ? undefined : elementName(monster.attribute);
   const percent = (value: number) => `+${value}%`;
@@ -84,7 +85,8 @@ export function fightAddition(stat: StatFigure, display: number, figure: number,
   /* A buff multiplies the fight's figure and is left unrounded there (SWCalc),
      so a range is judged against the exact figure; the addition is only read, and
      a stat read in tenths of a point says nothing the whole point does not. */
-  return { amount: Math.round(figure - display), raisedTo: lifted ? figure : null, reading: parts.map((part) => `${part}.`).join(' ') };
+  return { amount: Math.round(sheet.added[stat]), raisedTo: lifted ? sheet.figures[stat] : null,
+    reading: parts.map((part) => `${part}.`).join(' ') };
 }
 
 /** Whose wish it was stays in the sentence, so a user choice and a population default make different claims. */
