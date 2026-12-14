@@ -530,7 +530,9 @@ impl ProfileStore {
                 set_collection(&mut profile, "unit_storage_list", next);
                 changed = true;
             }
-        } else if matches!(command.as_str(), "sacrificeunit_v4" | STORAGE_CONVERSION | "buyshopitem") {
+        } else if FEEDING_COMMANDS.contains(&command.as_str())
+            || matches!(command.as_str(), STORAGE_CONVERSION | "buyshopitem")
+        {
             changed |= merge_touched_stacks(&mut profile, collection(response, "unit_storage_list"));
         }
         let normal_storage_list = response
@@ -673,7 +675,7 @@ impl ProfileStore {
             }
         }
         let mut removed_unit_ids = Vec::new();
-        if mutation && command.contains("sacrifice") {
+        if mutation && (command.contains("sacrifice") || FEEDING_COMMANDS.contains(&command.as_str())) {
             removed_unit_ids.extend(identifiers_in_fields(
                 request,
                 "unit_id",
@@ -1175,7 +1177,16 @@ fn merge_touched_stacks(profile: &mut Value, stacks: &[Value]) -> bool {
     true
 }
 
-/* A power-up may feed on Summoned stacks as well as on monsters: the request
+/* The two ways the game feeds a monster to another: a power-up
+(`SacrificeUnit_V4`) and an evolution (`UpgradeUnit_V4`). Both name their
+fodder in the same request fields — monsters in `source_unit_list`, Summoned
+stacks in `source_storage_list` — and answer with the target and the stacks
+they fed from. Captured December 14, 2026: a 5★ evolution fed on four roster
+monsters answered with no removal list, and a 6★ one fed on two Summoned
+stacks restated both at their new totals, one at zero. */
+const FEEDING_COMMANDS: &[&str] = &["sacrificeunit_v4", "upgradeunit_v4"];
+
+/* A feed may spend Summoned stacks as well as monsters: the request
 names them in `source_storage_list`, and the answer restates each in its own
 `unit_storage_list`. A fed stack the answer does not restate would keep
 counting the copy it spent, so that answer stops live import. So does a top-level
@@ -1200,23 +1211,21 @@ fn unmodeled_summoned_stacks(request: &Value, response: &Value) -> Option<String
         .iter()
         .filter_map(|stack| identifier(stack, "unit_master_id"))
         .collect::<Vec<_>>();
-    if lower == "sacrificeunit_v4" {
+    if FEEDING_COMMANDS.contains(&lower.as_str()) {
         let fed = collection(request, "source_storage_list");
         let fed_ids = fed
             .iter()
             .filter_map(|stack| identifier(stack, "unit_master_id"))
             .collect::<Vec<_>>();
         if fed_ids.len() != fed.len() {
-            return Some(
-                "SacrificeUnit_V4 fed on a Summoned stack JASWA cannot read, which JASWA does not model yet."
-                    .into(),
-            );
+            return Some(format!(
+                "{command} fed on a Summoned stack JASWA cannot read, which JASWA does not model yet."
+            ));
         }
         if !fed_ids.iter().all(|id| restated.contains(id)) {
-            return Some(
-                "SacrificeUnit_V4 fed on a Summoned stack its answer did not restate, which JASWA does not model yet."
-                    .into(),
-            );
+            return Some(format!(
+                "{command} fed on a Summoned stack its answer did not restate, which JASWA does not model yet."
+            ));
         }
         return None;
     }
@@ -3259,6 +3268,75 @@ mod tests {
             data["unit_storage_list"],
             json!([{"unit_master_id": 10101, "quantity": 7, "class": 3}])
         );
+    }
+
+    /* An evolution feeds like a power-up: the roster fodder leaves with no
+    removal list in the answer, and the Summoned stacks it spent come back at
+    their new totals. Shapes as captured on December 14, 2026. */
+    #[test]
+    fn an_evolution_spends_its_roster_and_summoned_fodder() {
+        let mut store = ProfileStore::default();
+        assert!(store.accept_snapshot(json!({
+            "wizard_id": 7,
+            "unit_list": [
+                {"unit_id": 1, "wizard_id": 7, "unit_master_id": 31415, "class": 4},
+                {"unit_id": 2, "wizard_id": 7, "unit_master_id": 10101, "class": 4},
+                {"unit_id": 3, "wizard_id": 7, "unit_master_id": 10101, "class": 4}
+            ],
+            "unit_storage_list": [
+                {"unit_master_id": 31402, "quantity": 1, "class": 4},
+                {"unit_master_id": 31401, "quantity": 2, "class": 4},
+                {"unit_master_id": 10102, "quantity": 5, "class": 3}
+            ],
+            "runes": []
+        })));
+        let to_five = json!({
+            "command": "UpgradeUnit_V4", "target_id": 1, "upgrade_class": 5,
+            "source_unit_list": [{"unit_id": 2}, {"unit_id": 3}],
+            "source_storage_list": [], "source_item_list": []
+        });
+        let five = json!({
+            "ret_code": 0, "inventory_item_list": [], "unit_storage_list": [],
+            "unit_info": {"unit_id": 1, "wizard_id": 7, "unit_master_id": 31415, "class": 5}
+        });
+        assert_eq!(store.missed_by(&five, &to_five), None);
+        assert!(store.apply_update(&five, &to_five));
+        let data = store.read().unwrap().data;
+        assert_eq!(data["unit_list"].as_array().unwrap().len(), 1);
+        assert_eq!(data["unit_list"][0]["class"], 5);
+
+        let to_six = json!({
+            "command": "UpgradeUnit_V4", "target_id": 1, "upgrade_class": 6,
+            "source_unit_list": [], "source_item_list": [],
+            "source_storage_list": [
+                {"class": 4, "quantity": 1, "unit_master_id": 31402},
+                {"class": 4, "quantity": 1, "unit_master_id": 31401}
+            ]
+        });
+        let six = json!({
+            "ret_code": 0, "inventory_item_list": [],
+            "unit_storage_list": [
+                {"class": 4, "quantity": 0, "unit_master_id": 31402},
+                {"class": 4, "quantity": 1, "unit_master_id": 31401}
+            ],
+            "unit_info": {"unit_id": 1, "wizard_id": 7, "unit_master_id": 31415, "class": 6}
+        });
+        assert_eq!(store.missed_by(&six, &to_six), None);
+        assert!(store.apply_update(&six, &to_six));
+        let data = store.read().unwrap().data;
+        assert_eq!(data["unit_list"][0]["class"], 6);
+        assert_eq!(
+            data["unit_storage_list"],
+            json!([
+                {"class": 4, "quantity": 1, "unit_master_id": 31401},
+                {"unit_master_id": 10102, "quantity": 5, "class": 3}
+            ])
+        );
+        assert!(store.status().missed_changes.is_empty());
+
+        let unstated = json!({"ret_code": 0, "unit_storage_list": [],
+            "unit_info": {"unit_id": 1, "wizard_id": 7, "unit_master_id": 31415, "class": 6}});
+        assert!(store.missed_by(&unstated, &to_six).is_some_and(|reason| reason.contains("UpgradeUnit_V4")));
     }
 
     /* What a list at the top of an answer means is shown by the game, one
