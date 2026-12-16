@@ -16,6 +16,9 @@ import type { FigureMark, FigureMarkTone } from '../domain/shared/figure-marks';
  *   found build the account has moved out from under.
  * - **green** — a fact in the figure's favour, including combat CRI Rate bonuses.
  *
+ * The preset menu joins what a preset lacks into one mark before it gets here
+ * (`presetIssueMarks`).
+ *
  * Each says what it means in words, for a screen reader and on hover.
  */
 const toneOrder: Record<FigureMarkTone, number> = { red: 0, yellow: 1, green: 2 };

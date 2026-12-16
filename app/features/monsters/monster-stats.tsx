@@ -392,8 +392,8 @@ export function MonsterStats({ monsters, gameData, snapshot, presets, preference
         tableLabel="Monster stats"
         columnGroup={<TableColumnGroup columns={monsterTableColumns} />}
         header={<SortableHeader columns={monsterColumns} sort={sort} onToggle={toggle} />}
-        lead={<PresetChooser idPrefix="monster-stats" menu={menu} choice={choice} monsters={monsters}
-          monsterPreferences={preferences.monsterPreferences} onChoose={setChoice} />}
+        lead={<PresetChooser idPrefix="monster-stats" menu={menu} choice={choice} presets={presets} monsters={monsters}
+          gameData={gameData} snapshot={snapshot} preferences={preferences} onChoose={setChoice} />}
         filters={<>
       <div className="filter-group">
         <span className="filter-label">Search</span>

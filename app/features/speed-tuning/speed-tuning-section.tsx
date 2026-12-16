@@ -4,7 +4,6 @@ import { useInlineReorder } from '../../ui/use-drag-reorder';
 import { WorkspacePage } from '../../ui/workspace-page';
 import type { OpenSpeedTeamOverlay } from '../presets/public';
 import { SpeedVerdictMark } from './speed-verdict-mark';
-import type { SpeedVerdict } from './speed-verdict-mark';
 import { formatNumber } from '../../domain/shared/formatting';
 import type { GameRecord } from '../../domain/account/game-record';
 import { moveItem } from '../../domain/shared/list-order';
@@ -17,13 +16,11 @@ import type { Preset } from '../../domain/placements/presets';
 import type { SkyTribeTotem } from '../../domain/account/account-buildings';
 import { monstersByUnitId, presetTeam } from '../../domain/speed/speed-team';
 import { totemMaximumLevel } from '../../domain/speed/speed-tick';
-import { outOfPlaceCount, readSpeedTeam } from '../../domain/speed/speed-tuning-analysis';
+import { readSpeedTeam, speedTeamStatus } from '../../domain/speed/speed-tuning-analysis';
 import type { TeamReading } from '../../domain/speed/speed-tuning-analysis';
 import { canKeepSpeedTuning, isSpeedTeam, withTeamSpeedTuning } from '../../domain/profiles/speed-tuning-preferences';
 import type { SpeedTeam, SpeedTuningPreferences } from '../../domain/profiles/speed-tuning-preferences';
 import type { ImportedGame, Preferences } from '../../domain/model';
-
-type Verdict = SpeedVerdict;
 
 /**
  * One preset on the page, always a team to tune. A content without enemy data
@@ -57,7 +54,7 @@ function PresetLine({ line, names, known, onOpen, onReorder }: {
   onReorder: (from: number, to: number) => void;
 }) {
   const order = line.team.members.map((member) => member.unitId);
-  const status = teamStatus(line.reading, line.team.noSpeedTuning);
+  const status = speedTeamStatus(line.reading);
   /* A team with a member the import does not hold has no species to keep an
      order under, so its names stay where they are rather than snap back. */
   const reorder = useInlineReorder<HTMLSpanElement>({ count: canKeepSpeedTuning(line.team) ? order.length : 0, onMove: onReorder });
@@ -87,39 +84,6 @@ function PresetLine({ line, names, known, onOpen, onReorder }: {
     <span className="speed-summary-state" data-state={status.state}>{status.text}</span>
     <SpeedVerdictMark state={status.state} />
   </div>;
-}
-
-/**
- * A team's verdict in one sentence. The page only ever reads the runes the
- * preset engraves — a what-if lives and dies inside the open editor — so the
- * sentence need not say which reading it is.
- */
-function teamStatus(reading: TeamReading, noSpeedTuning: boolean): { text: string; state: Verdict } {
-  if (reading.missingUnitIds.length) {
-    const missing = reading.missingUnitIds.length;
-    return { text: `${missing} monster${missing === 1 ? ' is' : 's are'} not in this import`, state: 'bad' };
-  }
-  /* Turning off tuning removes the enemy question, not the team's own order. */
-  const cut = noSpeedTuning ? null : cutInText(reading);
-  /* An enemy that gets in before a member puts it out of the place the user
-     gave it, in arena and on every dungeon stage alike, so it fails the team. */
-  const outOfPlace = outOfPlaceCount(reading);
-  const tied = reading.members.some((member) => member.verdict.kind === 'tie');
-  const order = outOfPlace > 0 ? `${outOfPlace} of ${reading.members.length} out of place`
-    : tied ? 'Tied · position decides' : cut === null ? 'Turn order holds' : null;
-  return {
-    text: [order, noSpeedTuning ? 'No speed tuning' : cut].filter((part) => part !== null).join(' · '),
-    state: outOfPlace > 0 || cut !== null ? 'bad' : 'good',
-  };
-}
-
-/* Whether an enemy moves before the team's last monster has had its first
-   turn, read off the same traces the Ticks view draws — boosts, buffs and
-   Leo's cap included. A dungeon names its stages; arena and siege have the one worst case. */
-function cutInText(reading: TeamReading): string | null {
-  const stages = reading.enemies.flatMap((enemy, at) => enemy.cutsBefore.length > 0 ? [at + 1] : []);
-  if (stages.length === 0) return null;
-  return reading.content.opponent === 'worst-case' ? 'Enemy can cut in' : `Enemy can cut in (stage ${stages.join(', ')})`;
 }
 
 /* The page's three columns: dungeons, arena, and everything else. A preset

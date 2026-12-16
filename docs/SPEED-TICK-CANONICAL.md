@@ -543,7 +543,8 @@ in, has a red cross. A saved team always has a green check or a red cross.
 With *No speed tuning* selected (§9), the team's own first-turn order still
 decides the summary and its mark. The summary keeps the order verdict,
 followed by ` · No speed tuning` instead of an enemy cut-in verdict; enemy
-turns are not counted in this reading.
+turns are not counted in this reading. The preset menu's mark reads the same
+verdict and leaves such a team's speed out of it (`DECK-PRESETS.md` §5).
 
 **Where it moves.** The verdict names a member's absolute place on the field,
 `moves 5th`, with every turn before it counted — enemy turns and a teammate's

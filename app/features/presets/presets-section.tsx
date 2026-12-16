@@ -250,8 +250,8 @@ export function PresetsSection({ game, monsters, preferences, presets, selectedI
   return <WorkspacePage header={<PresetsHeader />}>
     <div className="monster-priority">
       <div className="panel monster-priority-add-panel">
-        <PresetChooser idPrefix="preset" menu={menu} choice={choice} monsters={monsters}
-          monsterPreferences={preferences.monsterPreferences} onChoose={choose} />
+        <PresetChooser idPrefix="preset" menu={menu} choice={choice} presets={presets} monsters={monsters}
+          gameData={game.data} snapshot={game.snapshot} preferences={preferences} onChoose={choose} />
         <div className="filter-group monster-priority-add monster-priority-add-monster">
           <label className="filter-label" htmlFor="monster-priority-add">Add mon</label>
           {/* Back to its placeholder after every pick: the field adds to the list

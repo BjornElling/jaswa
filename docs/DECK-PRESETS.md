@@ -451,6 +451,17 @@ across the program alone; only *Save and optimize* changes it.
 **Choosing a gear context.** Presets and Monster Overview share *Content*, *Area*
 and *Preset*: `PresetChooser` draws the fields and `preset-choice.ts` resolves
 the choice. Rune Optimization offers Scenario and every preset in one list.
+Each preset in *Preset*, in the field and down its list, carries one mark before
+its faces for what it lacks, and none where nothing is missing (the developer's
+rule, December 16, 2026; `preset-issues.ts`):
+- **red, an error** — a member with fewer than six runes, or a team Speed Tuning
+  gives a red cross, unless *No speed tuning* is ticked for it;
+- **yellow, a warning** — no error, but a member with fewer than two artifacts, or
+  one at Lv. 40 without a relic.
+
+The mark's reading names every fault and the monsters it is on, errors first,
+warnings too where the mark is red. Its column is always there, so a mark that
+comes or goes moves nothing.
 A page that makes presets — Presets — offers every content, empty ones
 included, because a preset is added to the content chosen; a page that only
 reads them offers only the tabs and contents holding one. The profile editor

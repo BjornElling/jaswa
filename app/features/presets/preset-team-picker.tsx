@@ -1,9 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent } from 'react';
+import { FigureMarks } from '../../ui/figure-marks';
 import { MonsterPortrait } from '../../ui/gear/monster-portrait';
+import type { FigureMark } from '../../domain/shared/figure-marks';
 
 export type TeamFace = { key: string; name: string; imageFilename?: string; initial: string };
-export type TeamChoice = { id: string; name: string; faces: readonly TeamFace[] };
+export type TeamChoice = { id: string; name: string; faces: readonly TeamFace[];
+  /** What the preset lacks (`presetIssueMarks`): one mark, or none. */
+  marks: readonly FigureMark[] };
 
 /**
  * One preset out of a content's, each shown with the faces of its team.
@@ -119,6 +123,8 @@ function TeamLine({ team }: { team: TeamChoice }) {
     <span className="preset-team-faces" aria-hidden="true">
       {team.faces.map((face) => <MonsterPortrait key={face.key} imageFilename={face.imageFilename} initial={face.initial} name={face.name} decorative />)}
     </span>
-    {team.faces.length > 0 && <span className="visually-hidden">: {team.faces.map((face) => face.name).join(', ')}</span>}
+    {team.faces.length > 0 && <span className="visually-hidden">: {team.faces.map((face) => face.name).join(', ')}. </span>}
+    {/* Its column is there with or without a mark, so nothing beside it moves. */}
+    <span className="preset-team-issues"><FigureMarks marks={team.marks} /></span>
   </>;
 }

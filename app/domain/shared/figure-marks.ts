@@ -2,6 +2,7 @@ import { artifactMainPropertyOrder } from '../artifacts/artifact-properties';
 import type { GearKind, GearMainAdvice, MainStatAdvice, MainStatBasis } from '../combat/main-stat-model';
 import { contradictsAdvice, honouredMainStat, mainStatStatement } from '../combat/main-stat-model';
 import type { MonsterCopyPreferences } from '../profiles/monster-preferences';
+import type { PresetIssues } from '../speed/preset-issues';
 import type { Shortfall } from '../monsters/monster-shortfall';
 import type { CombatBonuses, LedStat, MonsterStatSheet, StatFigure, TeammateSets } from '../combat/monster-stats';
 import { alwaysCritsFloor, chosenSkillAccuracy, elementAdvantageLift, teamSetBonuses } from '../combat/monster-stats';
@@ -172,6 +173,17 @@ export function sharedInPoolMarks(shared: number, what: 'runes' | 'artifacts'): 
   if (shared === 0) return [];
   const reading = `${shared} ${shared === 1 ? what.slice(0, -1) : what} shared with another team.`;
   return [{ key: 'shared-in-pool', tone: 'red', reading, glyph: 'ring' }];
+}
+
+/**
+ * The one mark beside a preset in the preset menu: red where anything is an
+ * error, yellow where there are only warnings, none where nothing is missing. A
+ * menu is scanned down, so a preset gets one mark rather than one for each
+ * fault; what it says still names every one, errors first.
+ */
+export function presetIssueMarks({ errors, warnings }: PresetIssues): FigureMark[] {
+  if (errors.length + warnings.length === 0) return [];
+  return [{ key: 'preset-issues', tone: errors.length > 0 ? 'red' : 'yellow', reading: [...errors, ...warnings].join('\n'), glyph: 'ring' }];
 }
 
 /**

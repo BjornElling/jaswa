@@ -210,6 +210,51 @@ test('the page opens on Scenario, and a content\'s presets are chosen by their f
   expect(await fields()).toEqual(still);
 });
 
+test('a preset\'s one mark says what it lacks: red over yellow, and moving nothing', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await freshWorkspace(page);
+  await importAccount(page);
+  await openPresets(page);
+  const mark = (within: Locator) => within.locator('.preset-team-issues [role="img"]');
+
+  /* 12 has three runes here; the artifacts and relics missing are named too, under the one red mark. */
+  await choosePreset(page, 'Arena Attack', 'Arena Attack 4');
+  await expect(mark(presetChoice(page))).toHaveCount(1);
+  await expect(mark(presetChoice(page))).toHaveAttribute('data-tone', 'red');
+  await expect(mark(presetChoice(page))).toHaveAttribute('aria-label', /Missing runes: .+ 3\/6\.[^]*Missing artifacts: [^]*Missing relic: /);
+  await presetChoice(page).click();
+  await expect(mark(teamOption(page, 'Arena Attack 4'))).toHaveAttribute('data-tone', 'red');
+  await page.screenshot({ path: testInfo.outputPath('preset-mark-red.png') });
+  await page.keyboard.press('Escape');
+
+  /* Six runes, but the enemies get in first: red until the team is said not to be tuned, then yellow. */
+  await choosePreset(page, "Giant's Keep", "Giant's Keep 1");
+  await expect(mark(presetChoice(page))).toHaveAttribute('data-tone', 'red');
+  await expect(mark(presetChoice(page))).toHaveAttribute('aria-label', /^Speed tuning: Enemy can cut in/);
+  const parts = async () => [await box(presetChoice(page)), await box(chosenPreset(page)), await box(presetChoice(page).locator('.preset-team-faces'))];
+  const still = await parts();
+  await page.getByRole('button', { name: "Speed tuning for Giant's Keep 1" }).click();
+  await page.getByRole('checkbox', { name: 'No speed tuning' }).check();
+  await page.getByRole('dialog').getByRole('button', { name: 'Save changes' }).click();
+  await expect(mark(presetChoice(page))).toHaveAttribute('data-tone', 'yellow');
+  await expect(mark(presetChoice(page))).toHaveAttribute('aria-label', /^Missing artifacts: /);
+  expect(await parts()).toEqual(still);
+  await page.screenshot({ path: testInfo.outputPath('preset-mark-yellow.png') });
+
+  /* A new preset with nobody in it lacks nothing yet. */
+  await page.getByRole('button', { name: 'Add preset' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Add preset' }).click();
+  await expect(chosenPreset(page)).toHaveText("Giant's Keep 2");
+  await expect(mark(presetChoice(page))).toHaveCount(0);
+
+  /* Monster Overview's field is the same one. */
+  await page.getByRole('navigation').getByRole('button', { name: 'Monster Overview', exact: true }).click();
+  await contentChoice(page).selectOption('Arena');
+  await expect(mark(presetChoice(page))).toHaveAttribute('data-tone', 'red');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: testInfo.outputPath('preset-mark-narrow.png') });
+});
+
 test('Scenario\'s list is built from the menu, ordered three ways, and kept', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await freshWorkspace(page);

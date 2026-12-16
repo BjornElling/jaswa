@@ -531,6 +531,41 @@ export function outOfPlaceCount(reading: TeamReading): number {
   return reading.members.filter((member) => member.verdict.kind === 'early' || member.verdict.kind === 'late').length;
 }
 
+/**
+ * A team's verdict in one sentence, for Speed Tuning's lines and the preset
+ * menu's mark (`preset-issues.ts`) alike. Both only ever read the runes the
+ * preset engraves — a what-if lives and dies inside the open editor — so the
+ * sentence need not say which reading it is.
+ */
+export function speedTeamStatus(reading: TeamReading): { text: string; state: 'good' | 'bad' } {
+  const { noSpeedTuning } = reading.team;
+  if (reading.missingUnitIds.length) {
+    const missing = reading.missingUnitIds.length;
+    return { text: `${missing} monster${missing === 1 ? ' is' : 's are'} not in this import`, state: 'bad' };
+  }
+  /* Turning off tuning removes the enemy question, not the team's own order. */
+  const cut = noSpeedTuning ? null : cutInText(reading);
+  /* An enemy that gets in before a member puts it out of the place the user
+     gave it, in arena and on every dungeon stage alike, so it fails the team. */
+  const outOfPlace = outOfPlaceCount(reading);
+  const tied = reading.members.some((member) => member.verdict.kind === 'tie');
+  const order = outOfPlace > 0 ? `${outOfPlace} of ${reading.members.length} out of place`
+    : tied ? 'Tied · position decides' : cut === null ? 'Turn order holds' : null;
+  return {
+    text: [order, noSpeedTuning ? 'No speed tuning' : cut].filter((part) => part !== null).join(' · '),
+    state: outOfPlace > 0 || cut !== null ? 'bad' : 'good',
+  };
+}
+
+/* Whether an enemy moves before the team's last monster has had its first
+   turn, read off the same traces the Ticks view draws — boosts, buffs and
+   Leo's cap included. A dungeon names its stages; arena and siege have the one worst case. */
+function cutInText(reading: TeamReading): string | null {
+  const stages = reading.enemies.flatMap((enemy, at) => enemy.cutsBefore.length > 0 ? [at + 1] : []);
+  if (stages.length === 0) return null;
+  return reading.content.opponent === 'worst-case' ? 'Enemy can cut in' : `Enemy can cut in (stage ${stages.join(', ')})`;
+}
+
 /** What an interval asks for, in the words a member's verdict line uses, or `null` where no combat speed of that monster alone puts it right: then the line says nothing more. */
 export function combatSpeedIntervalText(interval: CombatSpeedInterval | null, general: GeneralSettings): string | null {
   if (interval === null) return null;

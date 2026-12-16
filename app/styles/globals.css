@@ -947,7 +947,7 @@ label[for] {
    so the chooser reads alike on every page that offers it. */
 .data-table-lead {
   display: grid;
-  grid-template-columns: minmax(0, 56ch) minmax(0, 40ch);
+  grid-template-columns: minmax(0, calc(56ch + var(--glyph-small) + var(--s3))) minmax(0, 40ch);
   grid-template-areas: "content area" "preset .";
   justify-content: start;
   align-items: end;
@@ -2442,7 +2442,7 @@ label[for] {
    largest team's faces. */
 .monster-priority-add-panel {
   display: grid;
-  grid-template-columns: minmax(0, 56ch) minmax(0, 40ch) minmax(0, 1fr) max-content;
+  grid-template-columns: minmax(0, calc(56ch + var(--glyph-small) + var(--s3))) minmax(0, 40ch) minmax(0, 1fr) max-content;
   grid-template-areas: "content area . actions" "preset add . actions" "about about about actions";
   align-items: end;
   gap: var(--s4) var(--s7);
@@ -2462,16 +2462,17 @@ label[for] {
 /* As tall and as wide as Rune Optimization's monster field, and fixed, so no
    name in the menu can widen it. The width is the column's, counted in the
    panel's characters: counted in the field's own larger ones it ran into the
-   text beside it. */
+   text beside it. The column is wider than 56ch by the mark a preset may carry,
+   so the mark takes nothing from the name. */
 .monster-priority-add, .preset-choice-field { width: 100%; }
 .jaswa-select.monster-priority-select, .jaswa-select.preset-choice-select { width: 100%; height: 52px; }
-/* The preset field and its list share one pair of columns — the name, then
-   room for the largest team's faces — so every name starts and every row of
+/* The preset field and its list share their columns — the name, the mark
+   for what the preset lacks, then room for the largest team's faces — so every name starts and every row of
    faces starts on the same vertical, in the field and down the list. */
 .preset-team-picker { position: relative; width: 100%; }
 .preset-team-button, .preset-team-option {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) calc(var(--preset-team-portrait-count) * (28px + var(--s1)) - var(--s1));
+  grid-template-columns: minmax(0, 1fr) var(--glyph-small) calc(var(--preset-team-portrait-count) * (28px + var(--s1)) - var(--s1));
   align-items: center;
   column-gap: var(--s3);
   text-align: left;
@@ -2479,7 +2480,8 @@ label[for] {
 .jaswa-select.preset-team-button { display: grid; height: 52px; cursor: pointer; }
 .jaswa-select.preset-team-button:disabled { cursor: default; }
 .preset-team-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.preset-team-faces { display: flex; gap: var(--s1); }
+.preset-team-faces { display: flex; gap: var(--s1); grid-column: 3; grid-row: 1; }
+.preset-team-issues { display: flex; grid-column: 2; grid-row: 1; }
 .preset-team-list {
   list-style: none;
   right: 0;
