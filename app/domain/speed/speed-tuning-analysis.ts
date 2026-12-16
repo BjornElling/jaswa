@@ -424,7 +424,8 @@ export function readSpeedTeam({ team, monsters, totemPercent, whatIfs, ranges = 
 }): TeamReading {
   const content = speedContent(team.content);
   /* What the team is measured against: nothing at all where the user says it
-     is not speed tuned, so its places, ranges and verdicts are its own order's. */
+     is not speed tuned. Only the enemies go: a member out of the team's own order
+     is still out of place, and as much a fault. */
   const faced: SpeedContent = team.noSpeedTuning ? { ...content, opponent: 'none' } : content;
   const missingUnitIds = team.members.filter((member) => !monsters.has(member.unitId)).map((member) => member.unitId);
   const leaderMonster = team.leaderUnitId === null ? undefined : monsters.get(team.leaderUnitId);
@@ -535,13 +536,15 @@ export function outOfPlaceCount(reading: TeamReading): number {
  * A team's verdict in one sentence, for Speed Tuning's lines and the preset
  * menu's mark (`preset-issues.ts`) alike. Both only ever read the runes the
  * preset engraves — a what-if lives and dies inside the open editor — so the
- * sentence need not say which reading it is.
+ * sentence need not say which reading it is. `faults` are the parts that fail the
+ * team, empty exactly where `state` is good.
  */
-export function speedTeamStatus(reading: TeamReading): { text: string; state: 'good' | 'bad' } {
+export function speedTeamStatus(reading: TeamReading): { text: string; state: 'good' | 'bad'; faults: readonly string[] } {
   const { noSpeedTuning } = reading.team;
   if (reading.missingUnitIds.length) {
     const missing = reading.missingUnitIds.length;
-    return { text: `${missing} monster${missing === 1 ? ' is' : 's are'} not in this import`, state: 'bad' };
+    const text = `${missing} monster${missing === 1 ? ' is' : 's are'} not in this import`;
+    return { text, state: 'bad', faults: [text] };
   }
   /* Turning off tuning removes the enemy question, not the team's own order. */
   const cut = noSpeedTuning ? null : cutInText(reading);
@@ -549,11 +552,14 @@ export function speedTeamStatus(reading: TeamReading): { text: string; state: 'g
      gave it, in arena and on every dungeon stage alike, so it fails the team. */
   const outOfPlace = outOfPlaceCount(reading);
   const tied = reading.members.some((member) => member.verdict.kind === 'tie');
-  const order = outOfPlace > 0 ? `${outOfPlace} of ${reading.members.length} out of place`
+  const misplaced = outOfPlace > 0 ? `${outOfPlace} of ${reading.members.length} out of place` : null;
+  const order = misplaced !== null ? misplaced
     : tied ? 'Tied · position decides' : cut === null ? 'Turn order holds' : null;
+  const faults = [misplaced, cut].filter((part) => part !== null);
   return {
     text: [order, noSpeedTuning ? 'No speed tuning' : cut].filter((part) => part !== null).join(' · '),
-    state: outOfPlace > 0 || cut !== null ? 'bad' : 'good',
+    state: faults.length > 0 ? 'bad' : 'good',
+    faults,
   };
 }
 

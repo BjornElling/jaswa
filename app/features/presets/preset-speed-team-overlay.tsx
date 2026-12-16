@@ -7,6 +7,8 @@ import { profilesIn } from '../../domain/profiles/monster-preferences';
 import { accountItems } from '../../domain/placements/presets';
 import type { Preset } from '../../domain/placements/presets';
 import type { SkyTribeTotem } from '../../domain/account/account-buildings';
+import { presetIssueMarks } from '../../domain/shared/figure-marks';
+import { presetSetupIssues } from '../../domain/speed/preset-issues';
 import { monstersByUnitId, presetTeam } from '../../domain/speed/speed-team';
 import { isSpeedTeam, withTeamSpeedTuning } from '../../domain/profiles/speed-tuning-preferences';
 import type { SpeedTuningPreferences } from '../../domain/profiles/speed-tuning-preferences';
@@ -61,6 +63,8 @@ export function PresetSpeedTeamOverlay({ presetId, game, monsters, preferences, 
   return <SpeedTeamOverlay key={preset.id} initial={team} slots={preset.members} title={preset.name}
     monsters={line.monsters} totemShare={totemShare} names={names} general={preferences.general}
     leading={leadingIn(preset, canChangePresets)}
+    presetMarksUnder={(leaderUnitId) => presetIssueMarks(presetSetupIssues({ preset: { ...preset, leaderUnitId }, monsterById, items,
+      nameOf: (unitId) => names[unitId]?.name ?? unitId }))}
     onSave={(saved) => {
       onWrite((current) => withTeamSpeedTuning(current, saved));
       if (saved.leaderUnitId !== team.leaderUnitId) onLead(saved.id, saved.leaderUnitId);

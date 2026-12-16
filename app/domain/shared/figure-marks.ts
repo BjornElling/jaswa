@@ -176,10 +176,10 @@ export function sharedInPoolMarks(shared: number, what: 'runes' | 'artifacts'): 
 }
 
 /**
- * The one mark beside a preset in the preset menu: red where anything is an
+ * The one mark a preset carries, in the preset menu and beside the ways to its
+ * team and its speed: red where anything is an
  * error, yellow where there are only warnings, none where nothing is missing. A
- * menu is scanned down, so a preset gets one mark rather than one for each
- * fault; what it says still names every one, errors first.
+ * preset is scanned for, so it gets one mark rather than one for each fault; what it says still names every one, errors first.
  */
 export function presetIssueMarks({ errors, warnings }: PresetIssues): FigureMark[] {
   if (errors.length + warnings.length === 0) return [];

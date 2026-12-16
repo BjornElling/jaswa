@@ -543,8 +543,10 @@ in, has a red cross. A saved team always has a green check or a red cross.
 With *No speed tuning* selected (§9), the team's own first-turn order still
 decides the summary and its mark. The summary keeps the order verdict,
 followed by ` · No speed tuning` instead of an enemy cut-in verdict; enemy
-turns are not counted in this reading. The preset menu's mark reads the same
-verdict and leaves such a team's speed out of it (`DECK-PRESETS.md` §5).
+turns are not counted in this reading. The switch is about the enemy cutting in
+and nothing else (the user's rule, December 16, 2026): a wrong turn order is a
+fault with it on as with it off, on every page and in a preset's mark
+(`DECK-PRESETS.md` §5).
 
 **Where it moves.** The verdict names a member's absolute place on the field,
 `moves 5th`, with every turn before it counted — enemy turns and a teammate's
@@ -673,7 +675,7 @@ Which presets are teams, and whose monsters, gear and leader they carry, is
   the leader until the user moves a monster; *Reset turn order* hands it back.
 - Every figure is derived from the current import on each render.
 - *No speed tuning*, under a team's last slot and off by default, is the
-  user's word that the team is not speed tuned. Saved with the team's tuning,
+  user's word that the team is not tuned against its enemies. Saved with the team's tuning,
   it reads the team against no enemy: each monster still says whether it is in
   place and which of the team's turns it takes, and the *Enemy cut in* section
   and Ticks leave the overlay (§7).

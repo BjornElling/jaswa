@@ -17,11 +17,11 @@ import { reorderKeyStep, useDragReorder } from '../../ui/use-drag-reorder';
 import { WorkspacePage } from '../../ui/workspace-page';
 import { alwaysSynchronizedReason } from '../../domain/placements/always-synchronized';
 import type { GameRecord } from '../../domain/account/game-record';
-import { sharedInPoolMarks } from '../../domain/shared/figure-marks';
+import { presetIssueMarks, sharedInPoolMarks } from '../../domain/shared/figure-marks';
 import { moveItem } from '../../domain/shared/list-order';
 import { monsterPresentation } from '../../domain/monsters/monster-catalog';
 import { artifactSlotCount, engravedCounts, monsterNameCollator } from '../../domain/monsters/monster-grid';
-import { canEngraveRelics, relicMinimumMonsterLevel } from '../../domain/monsters/monster-engrave-eligibility';
+import { artifactMinimumMonsterStars, canEngraveArtifacts, canEngraveRelics, relicMinimumMonsterLevel } from '../../domain/monsters/monster-engrave-eligibility';
 import { runeSlotCount } from '../../domain/runes/rune-set-pairs';
 import { monsterCopyNames } from '../../domain/monsters/monster-names';
 import { profilesIn } from '../../domain/profiles/monster-preferences';
@@ -34,6 +34,8 @@ import { accountItems, monsterInPreset, newOwnPresetId, presetMenu } from '../..
 import type { OwnPreset, Preset } from '../../domain/placements/presets';
 import { resolvePresetChoice } from '../../domain/placements/preset-choice';
 import type { PresetChoice } from '../../domain/placements/preset-choice';
+import { presetSpeedIssues } from '../../domain/speed/preset-issues';
+import { monstersByUnitId } from '../../domain/speed/speed-team';
 import type { ImportedGame, Preferences } from '../../domain/model';
 
 type MonsterChoice = { unitId: string; masterId: string; name: string; record: GameRecord };
@@ -130,6 +132,14 @@ export function PresetsSection({ game, monsters, preferences, presets, selectedI
   const editable = preset !== null && (preset.kind !== 'game' || gameEditable);
   const deletable = own !== null || gameEditable;
   const tunable = preset !== null && isSpeedTeam(preset);
+
+  /* The button that opens the team's speed says whether anything waits there;
+     everything else the preset lacks is said in its field and in the list. */
+  const totem = game?.snapshot.skyTribeTotem;
+  const totemPercent = totem?.state === 'built' ? totem.percent : 0;
+  const speedMarks = useMemo(() => (preset === null ? [] : presetIssueMarks(presetSpeedIssues({ preset, presets,
+    tuning: preferences.speedTuning, monsterById: monstersByUnitId(monsters), items, totemPercent }))),
+  [preset, presets, preferences.speedTuning, monsters, items, totemPercent]);
 
   /* A preset added here joins the chosen content as the game's own do, and is
      offered the name the game would give the next one: the content and the
@@ -273,9 +283,12 @@ export function PresetsSection({ game, monsters, preferences, presets, selectedI
           <Button tone="danger" disabled={!deletable} title={syncedGame} onClick={deletePreset}>Delete preset</Button>
           {/* One per preset, since it opens the whole team; always here and
               disabled where there is no team, so the panel keeps one shape. */}
-          <Button className="monster-priority-speed" disabled={!tunable} aria-haspopup="dialog"
-            aria-label={preset ? `Speed tuning for ${preset.name}` : 'Speed tuning'}
-            onClick={(event) => { if (preset) onTuneSpeed(preset.id, event.currentTarget); }}>Speed tuning</Button>
+          <div className="monster-priority-speed">
+            <span className="monster-priority-speed-issues"><FigureMarks marks={speedMarks} /></span>
+            <Button disabled={!tunable} aria-haspopup="dialog"
+              aria-label={preset ? `Speed tuning for ${preset.name}` : 'Speed tuning'}
+              onClick={(event) => { if (preset) onTuneSpeed(preset.id, event.currentTarget); }}>Speed tuning</Button>
+          </div>
         </div>
       </div>
 
@@ -379,37 +392,42 @@ function presetWarnings(preset: Preset, shrineNames: ReadonlyMap<string, string>
 }
 
 /* Three cells: what the copy has engraved in this preset against what it can
-   take, and a tick only when every slot is filled. The relic is Scenario's in
-   every preset, as the game reads it. */
+   take: a tick when every slot is filled, a red cross for missing runes and a
+   yellow one for a missing artifact or relic, as the preset's own mark ranks them
+   (`preset-issues.ts`), and a dash where the game refuses the piece. The relic is
+   Scenario's in every preset, as the game reads it. */
 function Gear({ monster, preset, unitId }: { monster: GameRecord; preset: Preset; unitId: string }) {
   const engraved = engravedCounts(monster);
   const among = (ids: readonly string[] | undefined, listed: readonly string[]) => (ids ?? []).filter((id) => listed.includes(id)).length;
   const runeIds = preset.runesOf.get(unitId);
   const artifactIds = preset.artifactsOf.get(unitId);
   /* Below Lv. 40 the missing relic is not one to go and engrave: the game
-     refuses it, and the levelling is the thing to do. Only the wording says so,
-     so the cell keeps its one mark and its size. */
+     refuses it, and the levelling is the thing to do. */
   const relicReading = engraved.relic ? 'Relic engraved'
     : canEngraveRelics(monster) ? 'No relic' : `No relic: needs Lv. ${relicMinimumMonsterLevel}`;
   return <>
     <Engraved count={engraved.runes} sold={among(runeIds, preset.missingRuneIds)} shared={among(runeIds, preset.poolConflicts.runeIds)}
-      of={runeSlotCount} what="runes" />
+      of={runeSlotCount} what="runes" short="bad" />
     <Engraved count={engraved.artifacts} sold={among(artifactIds, preset.missingArtifactIds)} shared={among(artifactIds, preset.poolConflicts.artifactIds)}
-      of={artifactSlotCount} what="artifacts" />
+      of={artifactSlotCount} what="artifacts" short={canEngraveArtifacts(monster) ? 'warn' : 'none'} />
     <span className="monster-priority-gear" role="img" title={relicReading} aria-label={relicReading}>
-      <SpeedVerdictMark state={engraved.relic ? 'good' : 'bad'} small />
+      <SpeedVerdictMark state={engraved.relic ? 'good' : canEngraveRelics(monster) ? 'warn' : 'none'} small />
     </span>
   </>;
 }
 
-function Engraved({ count, sold, shared, of, what }: { count: number; sold: number; shared: number; of: number; what: 'runes' | 'artifacts' }) {
-  const reading = `${count} of ${of} ${what} engraved${sold > 0 ? `, and ${sold} sold` : ''}`;
+function Engraved({ count, sold, shared, of, what, short }: {
+  count: number; sold: number; shared: number; of: number; what: 'runes' | 'artifacts';
+  /** What an unfilled slot is: an error, a warning, or nothing the game would let be filled. */
+  short: 'bad' | 'warn' | 'none';
+}) {
+  const reading = `${count} of ${of} ${what} engraved${sold > 0 ? `, and ${sold} sold` : ''}${short === 'none' && count < of ? `: needs ${artifactMinimumMonsterStars}★` : ''}`;
   /* Gear another team holds too is the fault to fix first, so its mark stands
      where the verdict would, rather than a tick saying all is well beside it. */
   const sharedMarks = sharedInPoolMarks(shared, what);
   return <span className="monster-priority-gear">
     <span className="monster-priority-count" role="img" title={reading} aria-label={reading}>{count}/{of}</span>
-    {sharedMarks.length > 0 ? <FigureMarks marks={sharedMarks} /> : <SpeedVerdictMark state={count >= of ? 'good' : 'bad'} small />}
+    {sharedMarks.length > 0 ? <FigureMarks marks={sharedMarks} /> : <SpeedVerdictMark state={count >= of ? 'good' : short} small />}
   </span>;
 }
 

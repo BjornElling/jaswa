@@ -63,8 +63,9 @@ export type SpeedTeam = {
   /** How many places the team has: its preset content's, or its own count where that is unknown. */
   size: number;
   /**
-   * The user's word that this team is not speed tuned — a team that simply
-   * hits hard enough — so its order and enemies are no verdict on it.
+   * The user's word that this team is not tuned against its enemies — a team
+   * that simply hits hard enough — so an enemy cutting in is no fault of it. Its
+   * own turn order is judged all the same.
    */
   noSpeedTuning: boolean;
 };

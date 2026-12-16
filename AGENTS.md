@@ -309,9 +309,9 @@ parts an agent must not quietly break:
     (`app/ui/figure-marks.tsx`): red for something wrong, yellow for
     something left to do, green for a fact in the figure's favour. Every mark that
     applies is shown, side by side on the figure's own line, red first, then
-    yellow, then green; none hides another, and none is uncoloured. The preset
-    menu alone gives a preset one mark for all it lacks, red over yellow, and
-    names every fault in its reading (`docs/DECK-PRESETS.md` §5).
+    yellow, then green; none hides another, and none is uncoloured. A preset
+    alone gets one mark for all it lacks, red over yellow, which names every
+    fault in its reading (`docs/DECK-PRESETS.md` §5).
   - **An artifact's score, in three bands** (`docs/ARTIFACT-CANONICAL.md`
     §18) — the one place a fact wears the accent, because at the top band the
     number *is* the invitation to act. `artifactValueBands` is the single set

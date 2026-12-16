@@ -230,22 +230,35 @@ test('a preset\'s one mark says what it lacks: red over yellow, and moving nothi
   /* Six runes, but the enemies get in first: red until the team is said not to be tuned, then yellow. */
   await choosePreset(page, "Giant's Keep", "Giant's Keep 1");
   await expect(mark(presetChoice(page))).toHaveAttribute('data-tone', 'red');
-  await expect(mark(presetChoice(page))).toHaveAttribute('aria-label', /^Speed tuning: Enemy can cut in/);
-  const parts = async () => [await box(presetChoice(page)), await box(chosenPreset(page)), await box(presetChoice(page).locator('.preset-team-faces'))];
+  await expect(mark(presetChoice(page))).toHaveAttribute('aria-label', /^Speed tuning: Enemy can cut in[^]*Team not full: 1\/5 monsters\./);
+  /* Beside the way to the speed, the speed alone, and the button where it was. */
+  const speedMark = page.locator('.monster-priority-speed-issues [role="img"]');
+  const speedButton = page.getByRole('button', { name: "Speed tuning for Giant's Keep 1" });
+  await expect(speedMark).toHaveAttribute('aria-label', /^Speed tuning: [^\n]+$/);
+  await page.screenshot({ path: testInfo.outputPath('speed-button-red.png') });
+  const parts = async () => [await box(presetChoice(page)), await box(chosenPreset(page)), await box(presetChoice(page).locator('.preset-team-faces')), await box(speedButton)];
   const still = await parts();
-  await page.getByRole('button', { name: "Speed tuning for Giant's Keep 1" }).click();
+  await speedButton.click();
+  /* The overlay's way back names everything but the speed, under the leader chosen in the draft. */
+  const presetMark = page.getByRole('dialog').locator('.speed-edit-preset-way [role="img"]');
+  await expect(presetMark).toHaveAttribute('data-tone', 'yellow');
+  await expect(presetMark).not.toHaveAttribute('aria-label', /Speed tuning/);
+  await expect(presetMark).toHaveAttribute('aria-label', /Team not full: 1\/5 monsters\./);
+  await page.screenshot({ path: testInfo.outputPath('overlay-mark.png') });
   await page.getByRole('checkbox', { name: 'No speed tuning' }).check();
   await page.getByRole('dialog').getByRole('button', { name: 'Save changes' }).click();
   await expect(mark(presetChoice(page))).toHaveAttribute('data-tone', 'yellow');
-  await expect(mark(presetChoice(page))).toHaveAttribute('aria-label', /^Missing artifacts: /);
+  await expect(mark(presetChoice(page))).toHaveAttribute('aria-label', /^Team not full: 1\/5 monsters\.[^]*Missing artifacts: /);
+  await expect(speedMark).toHaveCount(0);
   expect(await parts()).toEqual(still);
   await page.screenshot({ path: testInfo.outputPath('preset-mark-yellow.png') });
 
-  /* A new preset with nobody in it lacks nothing yet. */
+  /* A new preset with nobody in it lacks its team, and has no speed to judge. */
   await page.getByRole('button', { name: 'Add preset' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Add preset' }).click();
   await expect(chosenPreset(page)).toHaveText("Giant's Keep 2");
-  await expect(mark(presetChoice(page))).toHaveCount(0);
+  await expect(mark(presetChoice(page))).toHaveAttribute('aria-label', 'Team not full: 0/5 monsters.');
+  await expect(speedMark).toHaveCount(0);
 
   /* Monster Overview's field is the same one. */
   await page.getByRole('navigation').getByRole('button', { name: 'Monster Overview', exact: true }).click();
@@ -298,7 +311,7 @@ test('Scenario\'s list is built from the menu, ordered three ways, and kept', as
   await expect(firstEntry.getByRole('img', { name: '0 of 2 artifacts engraved' })).toHaveText('0/2');
   await expect(firstEntry.getByRole('img', { name: 'No relic' })).toBeVisible();
   expect(await firstEntry.locator('.speed-summary-mark').evaluateAll((marks) => marks.map((mark) => mark.getAttribute('data-state'))))
-    .toEqual(['good', 'bad', 'bad']);
+    .toEqual(['good', 'warn', 'warn']);
   /* The column names stand over their cells. */
   const head = await box(page.locator('.monster-priority-head > span').nth(4));
   const runesCell = await box(firstEntry.locator('.monster-priority-gear').first());

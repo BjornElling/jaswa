@@ -454,14 +454,23 @@ the choice. Rune Optimization offers Scenario and every preset in one list.
 Each preset in *Preset*, in the field and down its list, carries one mark before
 its faces for what it lacks, and none where nothing is missing (the developer's
 rule, December 16, 2026; `preset-issues.ts`):
-- **red, an error** — a member with fewer than six runes, or a team Speed Tuning
-  gives a red cross, unless *No speed tuning* is ticked for it;
-- **yellow, a warning** — no error, but a member with fewer than two artifacts, or
-  one at Lv. 40 without a relic.
+- **red, an error** — a member with fewer than six runes; a rune, artifact or
+  monster another team of its pool holds too; or a team Speed Tuning gives a red
+  cross. *No speed tuning* clears an enemy cutting in, never a wrong turn order;
+- **yellow, a warning** — no error, but fewer monsters than the content's team;
+  no leader, where a member has a leader skill that counts in the content; a 6★
+  member with fewer than two artifacts; or one at Lv. 40 without a relic.
 
 The mark's reading names every fault and the monsters it is on, errors first,
 warnings too where the mark is red. Its column is always there, so a mark that
 comes or goes moves nothing.
+
+The ways between the two pages carry the same mark, each for what waits at the
+other end: the speed alone before *Speed tuning* on Presets, and everything but
+the speed before *Edit preset* on the team's overlay, where the leader is the
+draft's. On Presets' own list a missing rune is a red cross, a missing artifact
+or relic a yellow one, and a piece the game refuses the monster a dash. Speed
+Tuning's lines keep their one verdict on speed.
 A page that makes presets — Presets — offers every content, empty ones
 included, because a preset is added to the content chosen; a page that only
 reads them offers only the tabs and contents holding one. The profile editor

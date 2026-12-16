@@ -2451,7 +2451,9 @@ label[for] {
 /* The preset's own buttons at the top, and the way out to its team at the
    bottom, the full height of the panel apart. */
 .monster-priority-actions { grid-area: actions; display: flex; flex-direction: column; gap: var(--s2); align-self: stretch; }
-.monster-priority-speed { margin-top: auto; }
+.monster-priority-speed { position: relative; display: grid; margin-top: auto; }
+/* In the gap beside the button, out of the flow, so the buttons keep their one width. */
+.monster-priority-speed-issues { position: absolute; right: calc(100% + var(--s2)); top: 50%; translate: 0 -50%; display: flex; }
 /* `PresetChooser`'s three fields, the one way a preset is chosen anywhere:
    each names its grid area, and the page that holds them lays the areas out.
    Content beside Area, above Preset, wherever they stand. */
@@ -7268,6 +7270,7 @@ th.align-center .rank-heading { justify-content: center; }
 .speed-summary-mark { grid-area: mark; display: block; width: 24px; height: 24px; color: var(--text-muted); }
 .speed-summary-mark svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
 .speed-summary-mark[data-state='good'] { color: var(--state-good); }
+.speed-summary-mark[data-state='warn'] { color: var(--state-warn); }
 .speed-summary-mark[data-state='bad'] { color: var(--state-bad); }
 /* The names wrap as words do: a line of five long names is still read in
    order, and nothing on the line changes when it is clicked. */
@@ -7308,7 +7311,8 @@ th.align-center .rank-heading { justify-content: center; }
   display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: center;
   padding: var(--s4) 0; margin-bottom: var(--s3);
 }
-.speed-edit-preset { justify-self: end; gap: var(--s2); }
+.speed-edit-preset-way { justify-self: end; display: flex; align-items: center; gap: var(--s2); }
+.speed-edit-preset { gap: var(--s2); }
 .speed-dungeon-pick { display: flex; align-items: center; gap: var(--s3); }
 .speed-dungeon-choice .filter-label { margin: 0; align-self: center; }
 .speed-dungeon-select { width: 24ch; }

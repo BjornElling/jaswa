@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Button } from '../../ui/button';
+import { FigureMarks } from '../../ui/figure-marks';
 import { Overlay, OverlayAction } from '../../ui/overlay';
 import { PencilIcon } from '../../ui/pencil-icon';
 import { SpeedTeamEditor } from './speed-team-editor';
@@ -8,6 +9,7 @@ import { SpeedTurnOrderDialog } from './speed-turn-order-dialog';
 import type { OpenMonsterOverlay } from '../../ui/gear/monster-link';
 import type { GameRecord } from '../../domain/account/game-record';
 import type { MonsterCopyName } from '../../domain/monsters/monster-names';
+import type { FigureMark } from '../../domain/shared/figure-marks';
 import { formatNumber } from '../../domain/shared/formatting';
 import { fastestEnemySpeed, isDungeonId } from '../../domain/speed/speed-contents';
 import { usefulAccuracy } from '../../domain/combat/accuracy-ceiling';
@@ -30,7 +32,7 @@ function TicksIcon() {
  * every keystroke behind the overlay would be the page moving while the reader
  * looks at something else.
  */
-export function SpeedTeamOverlay({ initial, slots, title, monsters, totemShare, names, general, leading, onSave, onClose, onOpenMonster, onEditPreset }: {
+export function SpeedTeamOverlay({ initial, slots, title, monsters, totemShare, names, general, leading, presetMarksUnder, onSave, onClose, onOpenMonster, onEditPreset }: {
   initial: SpeedTeam;
   /** The preset's members in its own slots: the field position that settles a tie. */
   slots: readonly string[];
@@ -43,6 +45,8 @@ export function SpeedTeamOverlay({ initial, slots, title, monsters, totemShare, 
   general: GeneralSettings;
   /** How the leader may be changed here: `'synced'` where live sync keeps the game's, absent where it may not for another reason. */
   leading?: 'free' | 'kept' | 'synced';
+  /** What the preset lacks apart from its speed, under the draft's leader: the one part of it chosen here. */
+  presetMarksUnder: (leaderUnitId: string | null) => readonly FigureMark[];
   onSave: (team: SpeedTeam) => void;
   onClose: () => void;
   onOpenMonster: OpenMonsterOverlay;
@@ -148,7 +152,9 @@ export function SpeedTeamOverlay({ initial, slots, title, monsters, totemShare, 
       <div className="overlay-body">
         {/* The way to the preset itself sits at the far edge of the area's facts,
             in the quiet box, as it is a way out rather than this panel's work. It
-            waits while a draft is unsaved, since leaving would drop it. */}
+            waits while a draft is unsaved, since leaving would drop it. The
+            preset's mark stands before it, as the speed's does before Presets'
+            *Speed tuning*: each way says what waits at the other end. */}
         <div className="speed-dungeon-choice">
           {dungeon !== null ? <dl className="speed-dungeon-facts" data-shown="true">
             <dt className="type-caption">Fastest enemy</dt>
@@ -156,9 +162,12 @@ export function SpeedTeamOverlay({ initial, slots, title, monsters, totemShare, 
             <dt className="type-caption">Acc needed</dt>
             <dd>{usefulAccuracy(dungeon)}%</dd>
           </dl> : <span aria-hidden="true" />}
-          <Button size="compact" className="speed-edit-preset" disabled={dirty} onClick={onEditPreset}>
-            <PencilIcon /><span>Edit preset</span>
-          </Button>
+          <div className="speed-edit-preset-way">
+            <FigureMarks marks={presetMarksUnder(draft.leaderUnitId)} reserve={1} />
+            <Button size="compact" className="speed-edit-preset" disabled={dirty} onClick={onEditPreset}>
+              <PencilIcon /><span>Edit preset</span>
+            </Button>
+          </div>
         </div>
         <SpeedTeamEditor reading={reading} title={title} names={names} general={general} intervalState={intervalState}
           turnOrderAction={<Button ref={turnOrderOpener} tone="important" size="prominent" className="speed-ticks-button"

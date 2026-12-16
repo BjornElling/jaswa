@@ -44,7 +44,8 @@ export type SpeedContent = {
   teamSize: number | null;
   /**
    * What is set against the team (`SpeedOpponent`). A team the user says is
-   * not speed tuned is read as facing nothing, wherever it fights.
+   * not speed tuned is read as facing nothing, wherever it fights; its own
+   * turn order is judged all the same.
    */
   opponent: SpeedOpponent;
   /**
