@@ -119,10 +119,18 @@ it is max skilled. Other copies of the same monster have no bearing on the match
 
 ### 4.3 *Fodder mon* finds spare skill-up material
 
-The candidate must be below Lv. 40, have skill-ups left and be able to feed a
-Lv. 40 copy that needs skill-ups. Skill-up groups follow Swarfarm and include
+The candidate must be below Lv. 40, have skill-ups left and be able to feed
+another copy that needs skill-ups. Skill-up groups follow Swarfarm and include
 both collaboration and original releases where the game shares the group. A
 second-awakened target takes only second-awakened material from its group.
+
+**Developer decision, December 17, 2026.** A target is any copy above Lv. 1
+that is not max skilled — Lv. 40 is not required. A Lv. 38 monster missing
+every skill-up wants fodder as much as a Lv. 40 one does; requiring Lv. 40 hid
+its fodder entirely. A copy whose level the export does not state is not a
+target. A levelled copy below Lv. 40 can be both target and candidate, but
+never its own target. *Not needed* reads the same targets, so the two filters
+stay disjoint. *Needs skill-ups* (§4.2) still asks about Lv. 40 copies only.
 
 **Developer decision, December 13, 2026.** Until the account has levelled a
 lineage or its same-element alternate release to Lv. 40, the filter keeps **one

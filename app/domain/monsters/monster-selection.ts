@@ -48,6 +48,9 @@ export type MonsterCopyIndex = {
   copies: (masterId: unknown) => number;
 };
 
+/** A copy that still wants skill-ups, which fodder of its family can feed. */
+type SkillUpTarget = { key: string; awakeningTier: number | undefined; copies: number };
+
 /** A levelled alternate release can safeguard a candidate of the same element. */
 function fodderTwinKey(monster: MonsterIdentity): string | undefined {
   if (monster.skillFamilyId === undefined || monster.skillFamilyId <= 0 || !/[01][1-5]$/.test(monster.masterId)) return undefined;
@@ -88,8 +91,26 @@ export function createMonsterSelectionIndex(records: readonly MonsterSelectionRe
   const level40Families = new Map<number, { allMaxSkilled: boolean }>();
   const level40CopiesByIdentity = new Map<string, number>();
   const level40SecondAwakeningCopiesByIdentity = new Map<string, number>();
-  const unskilledLevel40FamilyTiers = new Map<number, Set<number | undefined>>();
+  const skillUpTargetsByFamily = new Map<number, SkillUpTarget[]>();
   const level40FodderTwinKeys = new Set<string>();
+
+  for (const record of records) {
+    /* A copy wants skill-ups once the user has started raising it: any level
+       above 1 marks it as kept rather than fresh (developer decision, December
+       17, 2026). Lv. 40 is no longer required; it only meant that a Lv. 38
+       monster missing every skill-up was treated as though nothing wanted
+       fodder. A level the export never states is not evidence of a choice. */
+    const targetFamily = monsterIdentity(record.masterId).skillFamilyId;
+    if (targetFamily !== undefined && !record.maxSkilled && record.level !== null && record.level > 1) {
+      const targets = skillUpTargetsByFamily.get(targetFamily) ?? [];
+      targets.push({
+        key: record.key,
+        awakeningTier: monsterIdentity(record.masterId).awakeningTier,
+        copies: Number.isSafeInteger(record.copies) && record.copies > 0 ? record.copies : 1,
+      });
+      skillUpTargetsByFamily.set(targetFamily, targets);
+    }
+  }
 
   for (const record of records) {
     /* Skill-up fodder can be an unawakened form of the same monster, so the
@@ -117,11 +138,6 @@ export function createMonsterSelectionIndex(records: readonly MonsterSelectionRe
     const state = level40Families.get(familyId) ?? { allMaxSkilled: true };
     state.allMaxSkilled &&= record.maxSkilled;
     level40Families.set(familyId, state);
-    if (!record.maxSkilled) {
-      const tiers = unskilledLevel40FamilyTiers.get(familyId) ?? new Set<number | undefined>();
-      tiers.add(canonical.awakeningTier);
-      unskilledLevel40FamilyTiers.set(familyId, tiers);
-    }
   }
 
   /* With nothing levelled to stand for a monster, Fodder mon keeps one copy of
@@ -165,7 +181,6 @@ export function createMonsterSelectionIndex(records: readonly MonsterSelectionRe
       const familyId = canonical.skillFamilyId;
       const candidateIdentity = canonical.identityId;
       const candidateTier = canonical.awakeningTier;
-      const fodderTiers = familyId === undefined ? undefined : unskilledLevel40FamilyTiers.get(familyId);
       const level40Copies = candidateTier === 3
         ? level40SecondAwakeningCopiesByIdentity.get(candidateIdentity) ?? 0
         : level40CopiesByIdentity.get(candidateIdentity) ?? 0;
@@ -182,27 +197,28 @@ export function createMonsterSelectionIndex(records: readonly MonsterSelectionRe
       const safeSpecificMonster = requirements.candidateLevel !== null && requirements.candidateLevel >= 40
         ? alreadyHaveAnotherLevel40
         : !keptBackKeys.has(requirements.candidateKey) || (copiesByKey.get(requirements.candidateKey) ?? 1) > 1;
-      const hasNonSecondAwakeningTarget = fodderTiers !== undefined
-        && [...fodderTiers].some((tier) => tier !== 3);
-      const hasSecondAwakeningTarget = fodderTiers?.has(3) === true;
-      const suitableForUnskilledTarget = hasNonSecondAwakeningTarget
-        || (hasSecondAwakeningTarget && candidateTier === 3);
+      /* A 2A target can only take another 2A family member as skill-up; a
+         non-2A target keeps the game's broader family rule and takes any
+         awakening stage. The target must be another copy: a levelled copy
+         below Lv. 40 is both a target and a candidate, and cannot feed itself. */
+      const hasSkillUpTarget = familyId !== undefined
+        && (skillUpTargetsByFamily.get(familyId) ?? []).some((target) =>
+          (target.key !== requirements.candidateKey || target.copies > 1)
+          && (target.awakeningTier !== 3 || candidateTier === 3));
       const familyAllMaxSkilled = familyId !== undefined && level40Families.get(familyId)?.allMaxSkilled === true;
       return (!requirements.alreadyHaveLevel40 || (identity !== undefined && level40Identities.has(identity)))
         && (!requirements.familyFullySkilled || familyAllMaxSkilled)
-        /* A 2A target can only take another 2A family member as skill-up. A
-           non-2A target keeps the game's broader family rule and can take any
-           awakening stage. The second gate keeps one copy of a monster back
-           unless the account has levelled its lineage or its same-element
-           collaboration twin. */
-        && (!requirements.fodderMon || (suitableForUnskilledTarget && safeSpecificMonster))
+        /* The second gate keeps one copy of a monster back unless the account
+           has levelled its lineage or its same-element collaboration twin. */
+        && (!requirements.fodderMon || (hasSkillUpTarget && safeSpecificMonster))
         /* The mirror of the condition above: the monster is already levelled in
            another copy — read the same tier-aware way, so a 2A is not declared
-           spare on the strength of its 1A — and no Lv. 40 of the family has a
-           skill left to take. A family without any Lv. 40 stays out, because
-           nothing yet says what it will be wanted for. That keeps the two
-           disjoint: fodder needs an unskilled target, this needs there to be none. */
-        && (!requirements.notNeeded || (alreadyHaveAnotherLevel40 && familyAllMaxSkilled));
+           spare on the strength of its 1A — every Lv. 40 of the family is max
+           skilled, and no other copy it could feed wants a skill-up. A family
+           without any Lv. 40 stays out, because nothing yet says what it will
+           be wanted for. That keeps the two disjoint: fodder needs a target,
+           this needs there to be none. */
+        && (!requirements.notNeeded || (alreadyHaveAnotherLevel40 && familyAllMaxSkilled && !hasSkillUpTarget));
     },
   };
 }

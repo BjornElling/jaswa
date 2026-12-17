@@ -477,10 +477,10 @@ export function MonsterStorage({ monsters, snapshot, preferences, onOpenMonster 
       if (!filterIncludes(selectedElements, row.element, storageElementOptions)) return false;
       if (!filterIncludes(selectedArchetypes, row.archetype, monsterFilterArchetypes)) return false;
       if (!filterIncludes(selectedGrades, row.grade, storageGradeOptions)) return false;
-      /* Level 40 is the target that consumes fodder, never the fodder itself;
-         a fully skilled copy is finished and cannot be fodder either. The
-         account-level selection index still uses level-40 copies as evidence
-         for lower rows. */
+      /* A Lv. 40 copy is finished levelling and only ever a target, never the
+         fodder; a fully skilled copy is finished and cannot be fodder either.
+         The account-level selection index still reads both as evidence for
+         lower rows. */
       if (fodderMon && (row.maxSkilled || (row.level !== null && row.level >= storageMaximumLevel))) return false;
       /* The Lv. 40 copies are what this filter's verdict rests on, and a copy
          the user levelled is one they chose to keep; only the rest can be spare.

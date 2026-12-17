@@ -92,8 +92,8 @@ try {
   assert.equal(createMonsterCopyIndex([{ masterId: 10101, copies: 1 }]).copies(10102), 0,
     'a monster the list does not hold has no copies');
 
-  /* Fodder has a real target: at least one Lv. 40 family member must still
-     need skill-ups. A unique specific monster stays out, while a duplicate or
+  /* Fodder has a real target: at least one other family member above Lv. 1
+     must still need skill-ups. A unique specific monster stays out, while a duplicate or
      an already-levelled specific monster is useful. A 2A target narrows the
      acceptable candidates to 2A forms of that family. */
   const fodder = selectionIndex([
@@ -220,8 +220,37 @@ try {
   assert.equal(twoLevel40Copies.matches(10112, { alreadyHaveLevel40: false, familyFullySkilled: false, fodderMon: true, notNeeded: false, candidateLevel: 40 }), true,
     'two copies of a specific Lv. 40 monster satisfy the current duplicate rule');
 
-  /* Not needed mirrors Fodder mon: a levelled copy exists and no Lv. 40 of the
-     family has a skill left to take, so there is nothing for this one to feed. */
+  /* A target need not be Lv. 40: any copy above Lv. 1 that still wants
+     skill-ups takes fodder (`ACCOUNT-TABLES.md` §4.3, December 17, 2026). The
+     Tomb Warden case: a Lv. 38 Dark missing skill-ups, a finished Lv. 40 Fire,
+     and two fresh Water copies of which one is kept back. */
+  const tombWarden = createMonsterSelectionIndex([
+    { key: 'fire', masterId: 31412, level: 40, maxSkilled: true, skillUps: 11, copies: 1, keepRank: 3 },
+    { key: 'dark', masterId: 31415, level: 38, maxSkilled: false, skillUps: 6, copies: 1, keepRank: 3 },
+    { key: 'water-summoned', masterId: 31401, level: 1, maxSkilled: false, skillUps: 0, copies: 1, keepRank: 1 },
+    { key: 'water-normal', masterId: 31401, level: 1, maxSkilled: false, skillUps: 0, copies: 1, keepRank: 0 },
+  ]);
+  assert.equal(tombWarden.matches(31401, fodderFor('water-summoned')), true,
+    'a Lv. 38 copy missing skill-ups is a target for spare family fodder');
+  assert.equal(tombWarden.matches(31401, fodderFor('water-normal')), false,
+    'the kept copy stays kept when the target is below Lv. 40');
+  const freshOnly = createMonsterSelectionIndex([
+    { key: 'fresh', masterId: 31401, level: 1, maxSkilled: false, skillUps: 0, copies: 1, keepRank: 0 },
+    { key: 'fresh-2', masterId: 31401, level: 1, maxSkilled: false, skillUps: 0, copies: 1, keepRank: 1 },
+    { key: 'unknown', masterId: 31402, level: null, maxSkilled: false, skillUps: null, copies: 1, keepRank: 0 },
+  ]);
+  assert.equal(freshOnly.matches(31401, fodderFor('fresh-2')), false,
+    'a Lv. 1 copy or a copy of unknown level is no target');
+  const loneLevelled = createMonsterSelectionIndex([
+    { key: 'finished', masterId: 31411, level: 40, maxSkilled: true, skillUps: 12, copies: 1, keepRank: 3 },
+    { key: 'raised', masterId: 31401, level: 20, maxSkilled: false, skillUps: 0, copies: 1, keepRank: 3 },
+  ]);
+  assert.equal(loneLevelled.matches(31401, { ...fodderFor('raised'), candidateLevel: 20 }), false,
+    'a levelled copy is never its own target');
+
+  /* Not needed mirrors Fodder mon: a levelled copy exists, no Lv. 40 of the
+     family has a skill left to take, and no other copy wants one, so there is
+     nothing for this one to feed. */
   const notNeededOnly = { alreadyHaveLevel40: false, familyFullySkilled: false, fodderMon: false, notNeeded: true, candidateLevel: 1 };
   const finishedFamily = selectionIndex([
     { masterId: 10111, level: 40, maxSkilled: true, copies: 1 },
@@ -242,6 +271,15 @@ try {
   ]).matches(10131, notNeededOnly), false, 'a Lv. 40 1A does not make its 2A spare');
   assert.equal(noLevel40.matches(20002, notNeededOnly), false,
     'a family without any Lv. 40 is not settled yet');
+  const raisedSibling = selectionIndex([
+    { masterId: 10111, level: 40, maxSkilled: true, copies: 1 },
+    { masterId: 10102, level: 25, maxSkilled: false, copies: 1 },
+    { masterId: 10101, level: 1, maxSkilled: false, copies: 1 },
+  ]);
+  assert.equal(raisedSibling.matches(10101, notNeededOnly), false,
+    'a raised family member below Lv. 40 still needs the fodder');
+  assert.equal(raisedSibling.matches(10101, fodderOnly), true,
+    'and the same copy is its fodder');
   for (const [masterId, candidateLevel] of [[10101, 1], [10102, 1], [10113, 1], [10105, 1], [10104, 40]]) {
     const requirements = { alreadyHaveLevel40: false, familyFullySkilled: false, candidateLevel };
     assert.ok(!(fodder.matches(masterId, { ...requirements, fodderMon: true, notNeeded: false })
