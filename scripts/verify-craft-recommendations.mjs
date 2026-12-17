@@ -450,5 +450,37 @@ const cleared = extendCraftCalculation(returned, [], [], []);
 assert.deepEqual(cleared.items, []);
 assert.deepEqual(cleared.runes, []);
 assert.deepEqual(cleared.result.candidates, [], 'an empty account must publish an empty answer');
+/* An unchanged account reconciles to the very rows it holds; the page compares
+   them by identity, so a copy would publish again and again. */
+assert.ok(reconcileCraftCalculation(remembered, firstBox, firstRunes).result.candidates
+  .every((row, at) => row === firstAnswer.candidates[at]), 'an unchanged account rewrote its own rows');
+/* The last stone of a stack spent: What's missing asks about the same item under
+   its `missing:` id, which is no new question — the grind that emptied a stack
+   once re-judged that item on every rune. */
+const sameKind = (a, b) => ['kind', 'lineage', 'setId', 'statId', 'grade'].every((field) => a[field] === b[field]);
+const lastStone = firstBox.find((item) => firstAnswer.candidates.some((row) => row.item === item)
+  && missingCraftItems(firstBox.filter((other) => other !== item), firstRunes).some((entry) => sameKind(entry, item)));
+assert.ok(lastStone, 'no stack could become a missing item');
+const emptiedBox = firstBox.filter((item) => item !== lastStone);
+const nowMissing = missingCraftItems(emptiedBox, firstRunes);
+const afterLastStone = reconcileCraftCalculation(remembered, [...emptiedBox, ...nowMissing], firstRunes);
+assert.deepEqual(afterLastStone.addedItems.filter((item) => sameKind(item, lastStone)), [],
+  'an emptied stack was judged again as the item it left missing');
+const emptiedFresh = await recommendRuneCraft({ ...emptyRequest, runes: firstRunes, items: emptiedBox, missing: nowMissing, roles, roll: 'two-thirds' });
+const judgedBefore = new Set(firstBox.map(craftItemKey));
+assert.equal(sorted(afterLastStone.result.candidates),
+  sorted(emptiedFresh.candidates.filter((row) => judgedBefore.has(craftItemKey(row.item)))),
+  'an emptied stack\'s rows differ from a fresh answer about the missing item');
+assert.ok(afterLastStone.result.candidates.some((row) => row.item.amount === 0 && craftItemKey(row.item) === craftItemKey(lastStone)),
+  'an emptied stack\'s rows did not move to the missing item');
+/* Two stacks of one kind are one question, answered on both. */
+const twinBox = [...firstBox, { ...lastStone, id: 'twin', amount: 2 }];
+const twins = reconcileCraftCalculation(remembered, twinBox, firstRunes);
+assert.equal(twins.addedItems.length, 0, 'a second stack of a judged kind was asked about again');
+const twinFresh = await recommendRuneCraft({ ...emptyRequest, runes: firstRunes, items: twinBox, roles, roll: 'two-thirds' });
+assert.equal(sorted(twins.result.candidates), sorted(twinFresh.candidates), 'two stacks of one kind differ from a fresh answer');
+const twinsHeld = extendCraftCalculation(remembered, [], twinBox, firstRunes);
+assert.ok(reconcileCraftCalculation(twinsHeld, twinBox, firstRunes).result.candidates
+  .every((row, at) => row === twinsHeld.result.candidates[at]), 'two stacks of one kind never settle');
 console.log(`PASS: What's missing judged ${missing.length} absent items on ${runes.length} runes in ${Math.round(missingMs)} ms without moving a held answer.`);
 console.log(`PASS: ${comparisons.toLocaleString('en-US')} craft/build comparisons agree with exhaustive role readings; every optimizer variant, stat-specific ranking and empty case holds.`);

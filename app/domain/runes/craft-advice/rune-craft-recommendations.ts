@@ -337,11 +337,15 @@ export type CraftCalculation = {
 };
 
 /**
- * What an item contributes to the arithmetic: everything but how many are held.
- * A pair is judged on the rune and the item alone, never on the rest of the box,
- * so spending one of three stones changes no answer — only the stack it names.
+ * What an item contributes to the arithmetic: everything but which stack it is
+ * and how many it holds. A pair is judged on the rune and the item alone, never
+ * on the rest of the box, so spending one of three stones changes no answer —
+ * only the stack it names. Nor does spending the last: What's missing then asks
+ * about the same item under a `missing:` id, and an id in the key made that read
+ * as a new item and judged it again on every rune — seconds of work after the
+ * one grind that emptied a stack, for an answer it already held.
  */
-export const craftItemKey = (item: CraftItem): string => JSON.stringify({ ...item, amount: undefined });
+export const craftItemKey = (item: CraftItem): string => JSON.stringify({ ...item, id: undefined, amount: undefined });
 
 /**
  * A rune as the arithmetic sees it. Everything is in it, its placement included,
@@ -364,20 +368,40 @@ export type ReconciledCraftCalculation = {
  * The remembered answer brought up to the account as it is now, without asking
  * again for anything already judged: a row whose item has left the box, or whose
  * rune is gone or has changed, is dropped — not kept greyed — and a row whose
- * stack merely changed size names the stack as it is now. What is new is listed
- * for `craftExtensionRequests` to ask about alone.
+ * stack merely changed size, or became the missing item of its kind, names the
+ * item as it is now. What is new is listed for `craftExtensionRequests` to ask
+ * about alone.
  */
 export function reconcileCraftCalculation(calculation: CraftCalculation, items: readonly CraftItem[],
   runes: readonly Rune[]): ReconciledCraftCalculation {
-  const currentItems = new Map(items.map((item) => [craftItemKey(item), item]));
+  const currentItems = new Map<string, CraftItem[]>();
+  for (const item of items) {
+    const key = craftItemKey(item);
+    currentItems.set(key, [...currentItems.get(key) ?? [], item]);
+  }
   const currentRunes = new Map(runes.map((rune) => [craftRuneKey(rune), rune]));
   const judgedItems = new Set(calculation.items);
   const judgedRunes = new Set(calculation.runes);
-  const candidates = calculation.result.candidates.flatMap((row) => {
-    const item = currentItems.get(craftItemKey(row.item));
+  /* One judgement per rune and kind of item, read onto every stack of that kind
+     now in the box. A row keeps its own stack where that stack is still there,
+     so an unchanged answer reconciles to the very same rows. */
+  const pairs = new Map<string, { rune: Rune; stacks: readonly CraftItem[]; rows: Map<string, CraftRecommendation> }>();
+  for (const row of calculation.result.candidates) {
+    const key = craftItemKey(row.item);
+    const stacks = currentItems.get(key);
     const rune = currentRunes.get(craftRuneKey(row.rune));
-    if (!item || !rune) return [];
-    return [item === row.item && rune === row.rune ? row : { ...row, item, rune }];
+    if (!stacks || !rune) continue;
+    const pair = `${rune.id}\0${key}`;
+    const entry = pairs.get(pair) ?? { rune, stacks, rows: new Map<string, CraftRecommendation>() };
+    if (!entry.rows.has(row.item.id)) entry.rows.set(row.item.id, row);
+    pairs.set(pair, entry);
+  }
+  const candidates = [...pairs.values()].flatMap(({ rune, stacks, rows }) => {
+    const [judged] = rows.values();
+    return stacks.map((item) => {
+      const row = rows.get(item.id) ?? judged;
+      return item === row.item && rune === row.rune ? row : { ...row, item, rune };
+    });
   });
   return {
     result: { ...calculation.result, candidates },
