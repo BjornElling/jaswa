@@ -298,8 +298,15 @@ Filtering and ranking are immediate projections of this complete answer; each
 displayed ranking includes a rune at most once. Item, kind, family, grade, rune
 set, stat, Location, Level, already-crafted state, Only keep-runes and count never
 invalidate an answer or start the craft worker.
-The two disclosures share one answer through `compute/craft-result-memory.ts`,
-including after workspace navigation. Reset filters resets only filters.
+Recommendations and Best use for this share one answer through
+`app/workspace/jobs/craft-result-memory.ts`, including after navigation.
+The same memory owns Calculate and live updates. For the same scoring question
+and account revision, both disclosures see one job, its progress and any error.
+Either stop button cancels that job. Closing one disclosure leaves the other
+one working. Closing the last matching reader releases the worker. A different
+Assumed roll sees its own status, and a new Calculate supersedes the earlier
+job. What's missing has a separate memory because it also judges absent items.
+Reset filters resets only filters.
 
 ### 5.2 No Grindstone on a line the Gem will replace
 
@@ -467,13 +474,13 @@ the same held averages.
 **A change to the box or the runes never does.** Every rune/item pair is judged
 on that rune and that item alone, so the remembered answer is keyed by
 everything but the items and runes, and lists the items and runes it has judged
-(`craftItemKey`: the item without its amount; `craftRuneKey`: the whole rune).
-`reconcileCraftCalculation` prepares the next answer: a stack that has left the
-box, and a rune gone or changed, takes its old rows with it; a stack whose
-amount merely changed keeps its rows under its new size. What is new — an item held, or in What's missing newly
-absent; a rune new or changed — is calculated alone, without pressing
-Calculate: every item on each new rune, and each new item on the runes already
-judged (`craftExtensionRequests`), folded in by `extendCraftCalculation`. The
+(`craftItemKey` excludes stack ID and amount, and `craftRuneKey` covers the whole rune).
+`reconcileCraftCalculation` maps each judgement to every matching stack in
+the current box. Spending the last stone removes it from the box. In What's
+missing the absent stone can reuse that same judgement under its new ID.
+Only unseen pairs need scoring. `craftExtensionRequests` asks about every item
+on each new or changed rune and each new item on the remaining runes.
+`extendCraftCalculation` folds the replies into the complete answer. The
 extended answer is exactly a fresh calculation's, which
 `verify:craft-recommendations` holds. All three views keep the previous complete
 answer on screen until every extension is finished, then publish the complete
@@ -503,7 +510,7 @@ build/slot/star class. Thirty-two rune matrices are combined before dispatch so
 small questions do not each pay for a separate card readback. The score matrix goes through `runAccelerated`, with a
 card agreement gate and bounded passes of at most 16,384 jobs (under 2 MiB per
 storage binding). Every buffer offset and workgroup size comes from
-`compute/webgpu/craft-score-layout.ts`. The card narrows the contenders within
+`app/domain/runes/craft-advice/craft-score-layout.ts`. The card narrows the contenders within
 0.001 percentage point plus a conservative relative allowance of 2⁻¹⁶; the
 processor rechecks every possible winner in double
 precision and makes the final ranking. The result reports the engine used.

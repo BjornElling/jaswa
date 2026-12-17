@@ -1,8 +1,6 @@
 import { filterIncludes, filterPair } from '../../domain/shared/filter-selection';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { askCraftRecommendations, CraftWorkerCrashed } from '../../workspace/jobs/craft-recommendation-client';
-import type { CraftRecommendationJob } from '../../workspace/jobs/craft-recommendation-client';
-import { isCalculationCancelled } from '../../workspace/jobs/cancellable-worker';
+import { Fragment, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { craftQuestion, craftResultMemory, missingCraftResultMemory, sameCraftQuestion } from '../../workspace/jobs/craft-result-memory';
 import type { ReactNode } from 'react';
 import { AncientName } from '../../ui/gear/ancient-mark';
 import { Button, FilterButton, InlineButton, LabelSwap } from '../../ui/button';
@@ -33,9 +31,9 @@ import type { Rune } from '../../domain/runes/runes';
 import type { RuneRole } from '../../domain/profiles/rune-roles';
 import type { GeneralSettings, RunePotentialSettings } from '../../domain/model';
 import { referenceLines } from '../../domain/reference/rune-reference-stats';
-import type { CraftBenchmark, CraftRecommendation, CraftRecommendationRequest, CraftCalculation, CraftRecommendations, GemStatChoice } from '../../domain/runes/craft-advice/rune-craft-recommendations';
-import { grindLines, grindPlan, craftCalculationKey, craftExtensionRequests, craftItemKey, craftRecommendationRankings, craftRuneKey, craftMatchesChangeFilter,
-  desirableGemStats, extendCraftCalculation, heldCraftBenchmark, reconcileCraftCalculation,
+import type { CraftBenchmark, CraftRecommendation, GemStatChoice } from '../../domain/runes/craft-advice/rune-craft-recommendations';
+import { grindLines, grindPlan, craftRecommendationRankings, craftMatchesChangeFilter,
+  desirableGemStats, heldCraftBenchmark,
   isHeldCraft, onDesirableGemStat, runeAsItStands, wantedCraftItems } from '../../domain/runes/craft-advice/rune-craft-recommendations';
 import { useRuneKeepers } from '../rune-cleanup/public';
 import { craftIgnoreKey } from '../../domain/profiles/craft-ignores';
@@ -87,12 +85,11 @@ const ignoredName = (entry: CraftIgnore) => `${runeStatName(entry.statId) ?? `St
 const immemorialAlternative = (item: CraftItem) => item.amount === 0 && item.lineage === 'standard'
   ? `A ${item.grade} Immemorial ${item.statName} ${craftKindLabels[item.kind]} works too` : undefined;
 
-export function CraftItemBestUse({ mode, items, runes, monsters, profiles, roles, general, settings, hardwareAcceleration, onOpenRune, calculation, onCalculated, ignores, onIgnore, choice: state, onChoiceChange: setState }: {
+export function CraftItemBestUse({ mode, items, runes, monsters, profiles, roles, general, settings, hardwareAcceleration, onOpenRune, ignores, onIgnore, choice: state, onChoiceChange: setState }: {
   mode: CraftViewMode;
   items: readonly CraftItem[]; runes: readonly Rune[]; monsters: readonly GameRecord[];
   profiles: MonsterPreferences; roles: readonly RuneRole[]; general: GeneralSettings;
   settings: RunePotentialSettings; hardwareAcceleration: boolean; onOpenRune: OpenRuneOverlay;
-  calculation: CraftCalculation | null; onCalculated: (value: CraftCalculation | null) => void;
   /** The same waved-away suggestions in every Gems & Grinds view. */
   ignores: readonly CraftIgnore[];
   /** Adds an entry, or with `null` clears the shared list. */
@@ -131,82 +128,15 @@ export function CraftItemBestUse({ mode, items, runes, monsters, profiles, roles
   /* What's missing judges every absent item. Which Gem stat a rune should take is
      the placement rule's, carried on every row, so no view needs unseen entrants. */
   const missing = useMemo(() => mode === 'missing' ? missingCraftItems(items, runes) : noItems, [mode, items, runes]);
-  const request = useMemo<CraftRecommendationRequest | null>(() => base ? {
+  const question = useMemo(() => base ? craftQuestion({
     items, missing, runes, roles, base, settings, roll: state.roll, preferGpu: hardwareAcceleration,
-  } : null, [base, items, missing, runes, roles, settings, state.roll, hardwareAcceleration]);
-  const calculationKey = useMemo(() => request ? craftCalculationKey(request) : '', [request]);
-  const job = useRef<CraftRecommendationJob | null>(null);
-  const jobRequest = useRef<CraftRecommendationRequest | null>(null);
-  const [work, setWork] = useState<{ request: CraftRecommendationRequest; busy: boolean; progress: number; error?: string } | null>(null);
-  const current = work?.request === request ? work : null;
-  useEffect(() => () => {
-    // A late cleanup of an older question must not terminate its replacement.
-    if (jobRequest.current !== request) return;
-    job.current?.cancel(); job.current = null; jobRequest.current = null;
-  }, [request]);
-  /* Reconciliation plans the next answer. It must not publish a partial one:
-     a changed rune can still lead the same ranking once its new answer is in. */
-  const reconciled = useMemo(() => request && calculation?.key === calculationKey
-    ? reconcileCraftCalculation(calculation, [...request.items, ...request.missing], request.runes) : null, [request, calculation, calculationKey]);
-  const extensions = useMemo(() => request && reconciled ? craftExtensionRequests(request, reconciled) : [], [request, reconciled]);
-  /* The question a cancel stopped, so the account-change extension below does
-     not start the very work the user just cancelled. */
-  const [stopped, setStopped] = useState<CraftRecommendationRequest | null>(null);
-  function stop() { job.current?.cancel(); job.current = null; jobRequest.current = null; setWork(null); }
-  function clear() { stop(); onCalculated(null); }
-  /* Leaves the stored answer alone: whatever stood before Calculate stands again. */
-  function cancel() { stop(); setStopped(request); }
-  /**
-   * Asks the worker each of `asks` in turn on behalf of `request`, whose status it
-   * reports, and stores what `settle` makes of the answers once all are in.
-   */
-  function run(request: CraftRecommendationRequest, asks: readonly CraftRecommendationRequest[],
-    settle: (results: CraftRecommendations[]) => CraftCalculation) {
-    job.current?.cancel();
-    const started = askCraftRecommendations(asks, (progress) =>
-      setWork((previous) => previous?.request === request ? { ...previous, progress } : previous));
-    job.current = started;
-    jobRequest.current = request;
-    setWork({ request, busy: true, progress: 0 });
-    void started.result.then((results) => {
-      if (job.current !== started) return;
-      job.current = null; jobRequest.current = null;
-      setWork({ request, busy: false, progress: 1 });
-      onCalculated(settle(results));
-    }, (error: unknown) => {
-      if (job.current !== started || isCalculationCancelled(error)) return;
-      job.current = null; jobRequest.current = null;
-      setWork({ request, busy: false, progress: error instanceof CraftWorkerCrashed ? 0 : 1,
-        error: error instanceof Error ? error.message : new CraftWorkerCrashed().message });
-    });
-  }  function calculate() {
-    if (!request) return;
-    const keepers = keepWanted;
-    run(request, [request], ([result]) => ({ key: calculationKey, base: request.base, keepers,
-      items: [...request.items, ...request.missing].map(craftItemKey), runes: request.runes.map(craftRuneKey), result }));
-  }
-  /* Only what the answer has never judged is asked, once per account state: a
-     failed extension is reported rather than retried in a loop. */
-  useEffect(() => {
-    if (!request || !calculation || !reconciled || work?.request === request || stopped === request) return;
-    const asks = extensions;
-    /* Removals and quantity-only changes need no worker, but must retire the
-       old snapshot too: a later addition must not bring a sold rune back. */
-    const items = [...request.items, ...request.missing];
-    const same = (left: readonly string[], right: readonly string[]) => left.length === right.length && left.every((key, at) => key === right[at]);
-    if (!asks.length && same(calculation.items, items.map(craftItemKey)) && same(calculation.runes, request.runes.map(craftRuneKey))
-      && reconciled.result.candidates.length === calculation.result.candidates.length
-      && reconciled.result.candidates.every((row, at) => row === calculation.result.candidates[at])) return;
-    let current = true;
-    /* Started from a microtask, as the worker's own answers are, so the effect never sets state as it runs. */
-    void Promise.resolve().then(() => {
-      if (!current) return;
-      if (asks.length) run(request, asks, (results) => extendCraftCalculation(calculation, results, items, request.runes));
-      else onCalculated(extendCraftCalculation(calculation, [], items, request.runes));
-    });
-    return () => { current = false; };
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `run` is redeclared every render; the answer it extends is in the list.
-  }, [request, calculation, reconciled, extensions, work?.request, stopped]);
+  }) : null, [base, items, missing, runes, roles, settings, state.roll, hardwareAcceleration]);
+  const memory = mode === 'missing' ? missingCraftResultMemory : craftResultMemory;
+  const { calculation, work } = useSyncExternalStore(memory.subscribe, memory.getSnapshot, memory.getSnapshot);
+  useLayoutEffect(() => question ? memory.watch(question) : undefined, [memory, question]);
+  const current = work && question && sameCraftQuestion(work.question, question) ? work : null;
+  function calculate() { if (question) memory.calculate(question, keepWanted); }
+  function clear() { memory.remember(null); }
   const update = <K extends keyof State,>(key: K, value: State[K]) => setState((previous) => ({ ...previous, [key]: value }));
   const toggle = <K extends 'lineages' | 'grades' | 'already' | 'gemmed',>(key: K, value: State[K][number]) => setState((previous) => {
     const chosen = previous[key] as readonly string[];
@@ -225,7 +155,7 @@ export function CraftItemBestUse({ mode, items, runes, monsters, profiles, roles
      after an answer that never asked Rune Clean-up — and asking the old one again
      shows it again. */
   const keepMissing = keepWanted && calculation !== null && !calculation.keepers;
-  const result = reconciled && !keepMissing ? extensions.length ? calculation?.result : reconciled.result : undefined;
+  const result = calculation && calculation.key === question?.key && !keepMissing ? calculation.result : undefined;
   const outdated = calculation !== null && result === undefined && !current?.busy;
   /* Clean-up's Keep is read under the averages the answer holds, so a monster
      reaching Lv. 40 mid-session neither re-asks every rune nor narrows the cards
@@ -516,7 +446,7 @@ export function CraftItemBestUse({ mode, items, runes, monsters, profiles, roles
     </div>
     <aside className="craft-side">
       <CalculationActions className="craft-side-actions" busy={Boolean(current?.busy)} canCalculate={!empty}
-        onCalculate={calculate} onCancel={cancel} canClear={Boolean(current || result)} onClear={clear}
+        onCalculate={calculate} onCancel={memory.cancel} canClear={!work?.busy && Boolean(current || result)} onClear={clear}
         status={status} notice={mode === 'missing' ? statisticsButton : undefined} resets={resets} />
     </aside>
     {statisticsOpen && answered && <CraftMissingStatistics criteria={criteria()} wanted={wanted} format={format} score={score}

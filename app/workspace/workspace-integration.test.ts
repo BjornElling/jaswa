@@ -49,9 +49,9 @@ describe('workspace commands with the browser repository', () => {
     const store = createWorkspaceStore(browserWorkspaceRepository, coordination().port);
     await store.restore();
     await store.importAccount(imported());
-    craftResultMemory.remember({} as NonNullable<ReturnType<typeof craftResultMemory.getSnapshot>>);
+    craftResultMemory.remember({} as NonNullable<ReturnType<typeof craftResultMemory.getSnapshot>['calculation']>);
     await store.removeAccount();
-    expect(craftResultMemory.getSnapshot()).toBeNull();
+    expect(craftResultMemory.getSnapshot().calculation).toBeNull();
   });
 
   it('keeps results through an unidentified account’s live revision, and clears them for another source session', async () => {
@@ -60,12 +60,12 @@ describe('workspace commands with the browser repository', () => {
     store.changePreferences((current) => ({ ...current, importRoute: 'direct' }));
     const game = (sessionId: number) => createImportedGame('helper.json', exportData, validateGameFile(exportData), { instanceId: 'test', sessionId });
     await store.importAccount(game(1));
-    const result = {} as NonNullable<ReturnType<typeof craftResultMemory.getSnapshot>>;
+    const result = {} as NonNullable<ReturnType<typeof craftResultMemory.getSnapshot>['calculation']>;
     craftResultMemory.remember(result);
     await store.importAccount(game(1));
-    expect(craftResultMemory.getSnapshot()).toBe(result);
+    expect(craftResultMemory.getSnapshot().calculation).toBe(result);
     await store.importAccount(game(2));
-    expect(craftResultMemory.getSnapshot()).toBeNull();
+    expect(craftResultMemory.getSnapshot().calculation).toBeNull();
   });
 
   it('rebases a click during a pending preference-file replacement in state and storage', async () => {

@@ -201,3 +201,60 @@ for (const [title, mode] of [['Best use for this', 'selected'], ["What's missing
     await page.screenshot({ path: testInfo.outputPath(`${mode}-scrolled-after.png`) });
   });
 }
+
+test('Both box views share one live update and one stop button', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const workers = await holdWorkerRequests(page);
+  const helper = await liveHelper(page, (data, revision) => {
+    const rune = data.runes.find((entry: { rune_id: number }) => entry.rune_id === 102);
+    rune.upgrade_curr = 15;
+    rune.sec_eff = [[2, 8, 0, 0], [8, 30, 0, revision], [9, 6, 0, 0], [10, 5, 0, 0]];
+  });
+  await page.getByRole('navigation').getByRole('button', { name: 'Gems & Grinds' }).click();
+  await openSection(page, 'Best use for this');
+  const box = page.locator('[data-mode="recommendations"]');
+  const selected = page.locator('[data-mode="selected"]');
+  const views = [box, selected];
+  const status = (view: typeof box) => view.locator('.calculation-actions-status');
+  const ranking = (view: typeof box) => view.locator('.craft-stat-rankings');
+  const speed = (view: typeof box) => ranking(view).locator('.craft-recommendation').first().locator('.rune-sub').filter({ hasText: 'SPD' }).first();
+  const shot = (name: string) => page.screenshot({ path: testInfo.outputPath(name + '.png'), fullPage: true });
+  for (const view of views) {
+    await view.getByRole('combobox', { name: 'Narrow the list to one stat' }).selectOption('8');
+    await expect(view.locator('.craft-recommendation')).toHaveCount(0);
+  }
+  await shot('empty');
+  await box.locator('.calculate-button').click();
+  for (const view of views) await expect(speed(view)).toContainText('+31');
+  await shot('before');
+  const bounds = await Promise.all(views.map(view => ranking(view).boundingBox()));
+  await workers.hold();
+  helper.advance();
+  for (const view of views) await expect(status(view)).toContainText('Calculating');
+  await shot('pending');
+  expect(await workers.craftRequests()).toBe(2);
+  expect(await status(box).textContent()).toEqual(await status(selected).textContent());
+  expect(await Promise.all(views.map(view => ranking(view).boundingBox()))).toEqual(bounds);
+  await workers.release();
+  for (const view of views) await expect(speed(view)).toContainText('+32');
+  await shot('complete');
+  expect(await Promise.all(views.map(view => ranking(view).boundingBox()))).toEqual(bounds);
+  await workers.hold();
+  helper.advance();
+  for (const view of views) await expect(status(view)).toContainText('Calculating');
+  await selected.locator('.calculate-button').click();
+  await workers.release();
+  for (const view of views) {
+    await expect(status(view)).toContainText('Processor');
+    await expect(speed(view)).toContainText('+32');
+  }
+  await shot('cancelled');
+  expect(await workers.craftRequests()).toBe(3);
+  await workers.hold();
+  await selected.locator('.calculate-button').click();
+  for (const view of views) await expect(status(view)).toContainText('Calculating');
+  await page.locator('summary').filter({ hasText: 'Best use for this' }).click();
+  await workers.release();
+  await expect(speed(box)).toContainText('+33');
+  expect(await workers.craftRequests()).toBe(4);
+});

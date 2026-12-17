@@ -1,11 +1,10 @@
 import { Input } from '../../ui/forms/fields';
 import { filterIncludes, filterPair } from '../../domain/shared/filter-selection';
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo } from 'react';
 import { AncientName } from '../../ui/gear/ancient-mark';
 import { FilterButton } from '../../ui/button';
 import { CraftItemBestUse } from './craft-item-best-use';
 import type { CraftViewChoice, CraftViewMode } from '../../domain/profiles/craft-view-choices';
-import { craftResultMemory, missingCraftResultMemory } from '../../workspace/jobs/craft-result-memory';
 import { DataTablePage, TableColumnGroup } from '../../ui/data-table-page';
 import { Dropdown } from '../../ui/dropdown';
 import { FilterSummary } from '../../ui/filter-summary';
@@ -136,8 +135,6 @@ export function GemsSection({ game, roles, preferences, onOpenRune, onIgnoreCraf
   onIgnoreCraft: (entry: CraftIgnore | null) => void;
   onCraftViewChange: (mode: CraftViewMode, update: (current: CraftViewChoice) => CraftViewChoice) => void;
 }) {
-  const craftCalculation = useSyncExternalStore(craftResultMemory.subscribe, craftResultMemory.getSnapshot, craftResultMemory.getSnapshot);
-  const missingCalculation = useSyncExternalStore(missingCraftResultMemory.subscribe, missingCraftResultMemory.getSnapshot, missingCraftResultMemory.getSnapshot);
   const [filters, setFilters] = useSessionStorageState(
     'jaswa.filters.craft-items', defaultCraftFilters, isCraftFilterState,
   );
@@ -232,7 +229,7 @@ export function GemsSection({ game, roles, preferences, onOpenRune, onIgnoreCraf
      view reads the same props; only the question differs. Deferred: `details`
      renders its children open or shut, so a closed bar would otherwise mount
      a second copy of the empty state and its controls. */
-  const craftView = (mode: CraftViewMode, memory: typeof craftCalculation) => <CraftItemBestUse
+  const craftView = (mode: CraftViewMode) => <CraftItemBestUse
     mode={mode}
     items={items}
     runes={runes}
@@ -243,8 +240,6 @@ export function GemsSection({ game, roles, preferences, onOpenRune, onIgnoreCraf
     settings={preferences.runePotential}
     hardwareAcceleration={preferences.hardwareAcceleration}
     onOpenRune={onOpenRune}
-    calculation={memory}
-    onCalculated={mode === 'missing' ? missingCraftResultMemory.remember : craftResultMemory.remember}
     ignores={preferences.craftIgnores}
     onIgnore={onIgnoreCraft}
     choice={preferences.craftViews[mode]}
@@ -262,7 +257,7 @@ export function GemsSection({ game, roles, preferences, onOpenRune, onIgnoreCraf
       tagline="Cosmetic surgery for runes. One stat removed, three lifted, zero questions asked." />}
   >
     <Disclosure title="Recommendations" sessionKey="gems.recommendations" defaultOpen deferContent>
-      {!items.length ? noItems : craftView('recommendations', craftCalculation)}
+      {!items.length ? noItems : craftView('recommendations')}
     </Disclosure>
     <Disclosure title="Your box" sessionKey="gems.box">
       {!items.length ? noItems : <div className="craft-library">
@@ -404,12 +399,12 @@ export function GemsSection({ game, roles, preferences, onOpenRune, onIgnoreCraf
     </Disclosure>
 
     <Disclosure title="Best use for this" sessionKey="gems.best-use" deferContent>
-      {!items.length ? noItems : craftView('selected', craftCalculation)}
+      {!items.length ? noItems : craftView('selected')}
     </Disclosure>
     {/* An empty box is the one with the most missing, so this view needs
         runes, not items. */}
     <Disclosure title="What's missing" sessionKey="gems.missing" deferContent>
-      {!runes.length ? noRunesMessage : craftView('missing', missingCalculation)}
+      {!runes.length ? noRunesMessage : craftView('missing')}
     </Disclosure>
   </WorkspacePage>;
 }
