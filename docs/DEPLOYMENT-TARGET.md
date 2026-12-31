@@ -45,6 +45,11 @@ served by Cloudflare Workers Static Assets, with one exception:
   one; `verify:helper-version` fails if the tracked file is missing, is not
   the recorded release, or has company.
 
+`jaswa.net` is the only address. `workers_dev` and `preview_urls` are off,
+because the IP restriction belongs to the `jaswa.net` zone and would not cover
+a `workers.dev` address. Workers Logs (`observability`) are on, so an error in
+the artwork Worker can be read in the Cloudflare dashboard.
+
 ## After fetching new artwork
 
 `npm run fetch:monster-images`, `fetch:rune-images` and
